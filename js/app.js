@@ -25,9 +25,11 @@
     { id: "tetris", name: "俄罗斯方块", icon: "🧱", desc: "经典俄罗斯方块", path: "games/tetris/index.html" }
   ];
 
-  // 网络发音双源（有道优先，失败切百度）
+  // 发音源：有道快但约 1/4 的字返回 500；换一套参数再覆盖一部分；百度作为主兜底
+  // 注意：页面必须带 <meta name="referrer" content="no-referrer">，否则百度 gettts 带 Referer 会返回空 HTML
   var TTS_SOURCES = [
     function (t) { return "https://dict.youdao.com/dictvoice?audio=" + encodeURIComponent(t) + "&type=2&le=zh"; },
+    function (t) { return "https://dict.youdao.com/dictvoice?audio=" + encodeURIComponent(t) + "&type=1&le=zh"; },
     function (t) { return "https://fanyi.baidu.com/gettts?lan=zh&text=" + encodeURIComponent(t) + "&spd=3&source=web"; }
   ];
 
@@ -112,14 +114,33 @@
     return pyIndex;
   }
 
-  // ---------- 发音：网络双源（每次点击独立实例，避免竞态导致不发音）----------
+  // ---------- 发音：多源自动切换 + 超时重试 + 系统 TTS 兜底 ----------
   var activeAudios = [];
   var ttsToken = 0;
+  var speakSeq = 0;
+  var ttsPref = {}; // 文本 -> 下次优先使用的源索引（记住上次可用的源 / 失败后该换的源）
+  var TTS_TIMEOUT = 3500;
+
   function stopSpeaking() {
+    speakSeq++;
     ttsToken++;
     activeAudios.forEach(function (a) { try { a.pause(); } catch (e) {} });
     activeAudios = [];
   }
+
+  // 系统自带 TTS（最后兜底，不依赖网络）
+  function systemSpeak(text, onDone, onFail) {
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { if (onFail) onFail(); return; }
+    try {
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = "zh-CN";
+      u.onend = function () { if (onDone) onDone(); };
+      u.onerror = function () { if (onFail) onFail(); };
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    } catch (e) { if (onFail) onFail(); }
+  }
+
   function speak(text, onDone, onFail) {
     if (!state.soundOn || !text) { if (onFail) onFail(); return; }
     var token = ++ttsToken;
@@ -127,40 +148,88 @@
     activeAudios.forEach(function (a) { try { a.pause(); } catch (e) {} });
     activeAudios = [];
 
-    var srcIdx = 0;
-    function trySource() {
+    var srcIdx = ttsPref[text] || 0;
+    var tried = 0;
+    var timer = null;
+    function clearTimer() { if (timer) { clearTimeout(timer); timer = null; } }
+
+    function nextSource() {
+      clearTimer();
       if (token !== ttsToken) return; // 已被新请求取代
-      if (srcIdx >= TTS_SOURCES.length) {
-        if (onFail) onFail();
+      if (tried >= TTS_SOURCES.length) {
+        // 网络源全部失败 → 系统 TTS 兜底
+        systemSpeak(text,
+          function () { if (token === ttsToken && onDone) onDone(); },
+          function () { if (token === ttsToken && onFail) onFail(); });
         return;
       }
-      var url = TTS_SOURCES[srcIdx++](text);
+      var idx = srcIdx % TTS_SOURCES.length;
+      srcIdx++; tried++;
       // 每次换源都创建全新 Audio 实例（复用同一实例时 onerror 后状态不可靠）
       var audio = new Audio();
+      audio.preload = "auto";
       activeAudios.push(audio);
-      var failed = false; // onerror 与 play().catch 可能同时触发，只允许跳一次源
-      function fail() {
-        if (failed) return;
-        failed = true;
-        if (token === ttsToken) trySource();
+      var settled = false;   // 本源已成功或已失败
+      var started = false;   // 已开始出声
+      function failThis() {
+        if (settled) return;
+        settled = true;
+        clearTimer();
+        try { audio.pause(); } catch (e) {}
+        if (token !== ttsToken) return;
+        ttsPref[text] = (idx + 1) % TTS_SOURCES.length; // 记住这个源不行，下次直接跳过
+        nextSource();
       }
-      audio.onerror = fail;
-      audio.onended = function () { if (token === ttsToken && onDone) onDone(); };
-      audio.src = url;
+      function okThis() {
+        if (settled) return;
+        settled = true;
+        clearTimer();
+        ttsPref[text] = idx; // 记住可用源，下次直接用
+      }
+      audio.onerror = failThis;
+      audio.onplaying = function () { started = true; okThis(); };
+      audio.onended = function () {
+        if (!started) { failThis(); return; }
+        if (token === ttsToken && onDone) onDone();
+      };
+      // 迟迟不出声（网络卡住）也要换源，不能无限等
+      timer = setTimeout(function () { if (!started) failThis(); }, TTS_TIMEOUT);
+      audio.src = TTS_SOURCES[idx](text);
       var p = audio.play();
-      if (p && p.catch) {
-        p.catch(function () {
-          // 自动播放被拦截 → 静音重试当前源，仍失败则换源
-          if (token !== ttsToken) return;
-          try {
-            audio.muted = true;
-            var p2 = audio.play();
-            if (p2 && p2.catch) p2.catch(fail);
-          } catch (e) { fail(); }
-        });
-      }
+      if (p && p.catch) p.catch(function () { if (!started) failThis(); });
     }
-    trySource();
+    nextSource();
+  }
+
+  // 顺序朗读多段文本（先读字，再读组词短语）
+  function speakSequence(parts, onFinish, onAllFail) {
+    var seq = ++speakSeq;
+    var i = 0, ok = 0;
+    function step() {
+      if (seq !== speakSeq) return;
+      if (i >= parts.length) {
+        if (ok === 0 && onAllFail) onAllFail();
+        if (onFinish) onFinish();
+        return;
+      }
+      var text = parts[i++];
+      speak(text, function () { ok++; step(); }, function () { step(); });
+    }
+    step();
+  }
+
+  // ---------- 点字 + 组词 连读 ----------
+  // 组词短语：“天” → “天空的天”；无组词数据时沿用“X X 的 X”兜底（与数学弹窗显示保持一致）
+  function charWordPhrase(ch) {
+    var g = (window.WORD_GROUPS && window.WORD_GROUPS[ch]) || (ch + ch);
+    return g + "的" + ch;
+  }
+  function speakCharWithGroup(ch, onAllFail, onFinish) {
+    if (!ch) return;
+    var parts = [ch];
+    var phrase = charWordPhrase(ch);
+    if (phrase && phrase !== ch) parts.push(phrase);
+    speakSequence(parts, onFinish, onAllFail);
   }
 
   // 简单音效（答对/答错）
@@ -294,16 +363,19 @@
     showScreen("reader");
   }
 
-  // 点字弹窗：显示拼音 + 发音
+  // 点字弹窗：显示拼音 + 组词短语，先读字再读“组词的X”
   function showCharPopup(ch, py) {
     if (readingLesson) stopReading();
     $("popupChar").textContent = ch;
     $("popupPinyin").textContent = py || "";
+    $("popupWord").textContent = charWordPhrase(ch);
     $("popupCharScreen").classList.remove("hidden");
     // 自动发音（先设提示文字，再调用，避免被同步 onFail 覆盖）
     $("popupTip").textContent = "正在发音…";
-    speak(ch, null, function () {
+    speakCharWithGroup(ch, function () {
       $("popupTip").textContent = "发音加载失败，请检查网络";
+    }, function () {
+      if ($("popupChar").textContent === ch) $("popupTip").textContent = "";
     });
   }
   function closeCharPopup() {
@@ -782,7 +854,7 @@
     $("quizBtnReader").addEventListener("click", function () { startQuiz(state.currentLesson.id, false); });
     $("readBtn").addEventListener("click", readWholeLesson);
     $("closePopup").addEventListener("click", closeCharPopup);
-    $("popupSpeak").addEventListener("click", function () { speak($("popupChar").textContent); });
+    $("popupSpeak").addEventListener("click", function () { speakCharWithGroup($("popupChar").textContent); });
 
     $("backFromQuiz").addEventListener("click", function () {
       if (state.quizIsReview) { renderReview(); showScreen("review"); }
@@ -878,6 +950,9 @@
 
   // 暴露给数学模块
   window.speak = speak;
+  window.speakSequence = speakSequence;
+  window.charWordPhrase = charWordPhrase;
+  window.speakCharWithGroup = speakCharWithGroup;
   window.beep = beep;
   window.charPinyinAny = charPinyinAny;
   window.showMathScreen = function () { showScreen("math"); };

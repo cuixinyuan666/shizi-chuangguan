@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#ff8a3d" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
+  <!-- 必须：去掉 Referer，否则百度 TTS 反盗链返回空内容，备用发音源全部失效 -->
+  <meta name="referrer" content="no-referrer" />
   <meta name="description" content="一年级课文识字工具：点字发音、看拼音、每课测试、智能复习。" />
   <title>识字闯关 · 课文版</title>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -39,7 +41,7 @@
         <button id="debugVideoBtn" class="debug-btn">🎬 直接看视频</button>
         <button id="debugGameBtn" class="debug-btn">🎮 直接玩游戏</button>
       </div>
-      <p class="version-tag">v2.7 · 修复优化版</p>
+      <p class="version-tag">v2.8 · 发音与组词连读增强版</p>
     </div>
     <div class="review-card">
       <h3 id="reviewTitle">📌 复习建议</h3>
@@ -232,6 +234,7 @@
     <button id="closePopup" class="popup-close">✕</button>
     <div id="popupChar" class="popup-char">字</div>
     <div id="popupPinyin" class="popup-pinyin">pīn yīn</div>
+    <div id="popupWord" class="popup-word"></div>
     <button id="popupSpeak" class="big-btn small">🔊 再听一次</button>
     <p id="popupTip" class="popup-tip"></p>
   </div>

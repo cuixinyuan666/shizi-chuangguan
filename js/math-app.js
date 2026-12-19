@@ -55,9 +55,10 @@
     $("mathPinyin").textContent = py || "";
     var group = (window.WORD_GROUPS && window.WORD_GROUPS[ch]) || ch + ch;
     // 组词每个字都可点、可发音（如“天空的天”四个字）
+    var phrase = window.charWordPhrase ? window.charWordPhrase(ch) : (group + "的" + ch);
     var box = $("mathWord");
     box.innerHTML = "";
-    (group + "的" + ch).split('').forEach(function (c) {
+    phrase.split('').forEach(function (c) {
       if (!c.trim()) return;
       var span = document.createElement("span");
       span.className = "mw-char";
@@ -72,8 +73,9 @@
       box.appendChild(span);
     });
     $("mathCharModal").classList.remove("hidden");
-    // 主字发音
-    speak(ch);
+    // 主字发音：先读字，再读“组词的X”
+    if (window.speakCharWithGroup) window.speakCharWithGroup(ch);
+    else speak(ch);
     // 点击的汉字加入复习池
     if (window.Progress) window.Progress.recordClick(ch);
   }
