@@ -1,0 +1,19 @@
+{
+  "name": "shizi-chuangguan",
+  "version": "2.6.0",
+  "description": "小学生识字闯关：看汉字选拼音和声调，一轮10字全对播放奖励小视频。网页 + 可编译安卓APP。",
+  "private": true,
+  "scripts": {
+    "build": "node build-www.js",
+    "serve": "node serve.js",
+    "cap:sync": "npm run build && npx cap sync android",
+    "cap:open": "npm run build && npx cap open android"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^5.7.0"
+  },
+  "dependencies": {
+    "@capacitor/core": "^5.7.0",
+    "@capacitor/android": "^5.7.0"
+  }
+}

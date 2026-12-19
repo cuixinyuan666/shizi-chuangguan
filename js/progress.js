@@ -1,0 +1,144 @@
+/* =========================================================
+   学习进度与复习策略 + 奖励进度 + 媒体/游戏进度保存
+   ========================================================= */
+(function () {
+  "use strict";
+
+  var KEY = "shizi_progress_v2";
+  var REWARD_KEY = "shizi_reward_v2";
+  var data = {};       // { 字: {clicks, wrong, right, last} }
+  var reward = null;   // 奖励进度状态
+
+  var W_WRONG = 25, W_CLICK = 5, W_RIGHT = 8;
+  var DECAY_DAYS = 3;
+  var REVIEW_THRESHOLD = 60;
+  var REWARD_GOAL = 20; // 累计答对 20 个触发奖励
+
+  function load() {
+    try { var r = localStorage.getItem(KEY); if (r) data = JSON.parse(r) || {}; } catch (e) { data = {}; }
+    try { var rr = localStorage.getItem(REWARD_KEY); if (rr) reward = JSON.parse(rr); } catch (e) { reward = null; }
+    if (!reward) reward = { pending: false, totalRight: 0, video: {}, game: {}, watched: {}, lastRound: 0 };
+    if (!reward.watched) reward.watched = {};
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+  }
+  function saveReward() {
+    try { localStorage.setItem(REWARD_KEY, JSON.stringify(reward)); } catch (e) {}
+  }
+  function get(ch) {
+    if (!data[ch]) data[ch] = { clicks: 0, wrong: 0, right: 0, last: 0 };
+    return data[ch];
+  }
+
+  function recordClick(ch) {
+    var d = get(ch); d.clicks++; d.last = Date.now(); d.review = 1; // 点击过的字标记为常复习
+    save();
+  }
+  function recordRight(ch) {
+    var d = get(ch); d.right++; d.last = Date.now(); save();
+    // 累计答对计数（用于满20奖励）
+    reward.totalRight++;
+    saveReward();
+  }
+  function recordWrong(ch) { var d = get(ch); d.wrong++; d.last = Date.now(); save(); }
+
+  function mastery(ch) {
+    var d = data[ch];
+    if (!d || (!d.right && !d.wrong && !d.clicks)) return 0;
+    var score = 100 - d.wrong * W_WRONG - d.clicks * W_CLICK + d.right * W_RIGHT;
+    score = Math.max(0, Math.min(100, score));
+    if (d.last) {
+      var days = (Date.now() - d.last) / 86400000;
+      if (days > DECAY_DAYS) score = score * Math.max(0.5, 1 - (days - DECAY_DAYS) * 0.08);
+    }
+    return Math.round(score);
+  }
+
+  function reviewPool(limit) {
+    var arr = [];
+    Object.keys(data).forEach(function (ch) {
+      var d = data[ch];
+      if (!d.right && !d.wrong && !d.clicks) return;
+      var m = mastery(ch);
+      if (m < REVIEW_THRESHOLD || d.review) arr.push({ ch: ch, score: m, wrong: d.wrong, clicks: d.clicks, right: d.right });
+    });
+    arr.sort(function (a, b) {
+      if (a.score === b.score) return b.wrong - a.wrong;
+      return a.score - b.score;
+    });
+    return limit ? arr.slice(0, limit) : arr;
+  }
+
+  function stats() {
+    var learned = 0, totalWrong = 0, totalRight = 0, mastered = 0;
+    Object.keys(data).forEach(function (ch) {
+      var d = data[ch];
+      if (d.right || d.wrong || d.clicks) {
+        learned++; totalWrong += d.wrong; totalRight += d.right;
+        if (mastery(ch) >= 80) mastered++;
+      }
+    });
+    return {
+      learned: learned, wrong: totalWrong, right: totalRight, mastered: mastered,
+      reviewCount: reviewPool().length,
+      rewardRight: reward.totalRight, rewardGoal: REWARD_GOAL
+    };
+  }
+
+  // ---------- 奖励进度 ----------
+  function markRewardPending() { reward.pending = true; saveReward(); }
+  function clearRewardPending() { reward.pending = false; saveReward(); }
+  function isRewardPending() { return !!reward.pending; }
+  function rewardProgress() { return { right: reward.totalRight, goal: REWARD_GOAL }; }
+  function resetRewardCounter() { reward.totalRight = 0; saveReward(); }
+
+  // ---------- 视频进度（按视频URL记录）----------
+  function saveVideoProgress(url, time, duration) {
+    reward.video[url] = { time: time, duration: duration, updated: Date.now() };
+    saveReward();
+  }
+  function getVideoProgress(url) {
+    var v = reward.video[url];
+    if (!v) return null;
+    // 超过7天的进度作废（避免过期）
+    if (Date.now() - (v.updated || 0) > 7 * 86400000) { delete reward.video[url]; saveReward(); return null; }
+    return v;
+  }
+
+  // ---------- 已看完的视频（不再重复播放）----------
+  function markWatched(url) {
+    reward.watched[url] = Date.now();
+    saveReward();
+  }
+  function isWatched(url) { return !!reward.watched[url]; }
+  function watchedCount() { return Object.keys(reward.watched).length; }
+  function resetWatched() { reward.watched = {}; saveReward(); }
+
+  // ---------- 游戏进度（按游戏ID记录）----------
+  function saveGameProgress(gameId, state) {
+    reward.game[gameId] = { state: state, updated: Date.now() };
+    saveReward();
+  }
+  function getGameProgress(gameId) {
+    var g = reward.game[gameId];
+    if (!g) return null;
+    if (Date.now() - (g.updated || 0) > 30 * 86400000) { delete reward.game[gameId]; saveReward(); return null; }
+    return g.state;
+  }
+
+  function reset() { data = {}; reward = { pending: false, totalRight: 0, video: {}, game: {}, watched: {}, lastRound: 0 }; save(); saveReward(); }
+
+  load();
+
+  window.Progress = {
+    recordClick: recordClick, recordRight: recordRight, recordWrong: recordWrong,
+    mastery: mastery, reviewPool: reviewPool, stats: stats, reset: reset, get: get,
+    REVIEW_THRESHOLD: REVIEW_THRESHOLD, REWARD_GOAL: REWARD_GOAL,
+    markRewardPending: markRewardPending, clearRewardPending: clearRewardPending,
+    isRewardPending: isRewardPending, rewardProgress: rewardProgress, resetRewardCounter: resetRewardCounter,
+    saveVideoProgress: saveVideoProgress, getVideoProgress: getVideoProgress,
+    markWatched: markWatched, isWatched: isWatched, watchedCount: watchedCount, resetWatched: resetWatched,
+    saveGameProgress: saveGameProgress, getGameProgress: getGameProgress
+  };
+})();

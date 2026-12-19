@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#ff8a3d" />
+  <meta name="description" content="一年级课文识字工具：点字发音、看拼音、每课测试、智能复习。" />
+  <title>识字闯关 · 课文版</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
+  <link rel="icon" type="image/png" href="assets/icon-192.png" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div id="app">
+
+  <!-- 顶部栏 -->
+  <header class="topbar">
+    <div class="brand">🌟 识字闯关</div>
+    <div class="topbar-actions">
+      <button id="soundBtn" class="icon-btn" title="声音开关" aria-label="声音开关">🔊</button>
+      <button id="settingsBtn" class="icon-btn" title="设置" aria-label="设置">⚙️</button>
+    </div>
+  </header>
+
+  <!-- 首页 -->
+  <section id="home-screen" class="screen active">
+    <div class="home-card">
+      <div class="start-emoji">📚✨</div>
+      <h1>课文识字闯关</h1>
+      <p class="lead">一年级上下册课文，点字就能听发音、看拼音；每课一测，全对看奖励！</p>
+      <div id="homeStats" class="stats-row"></div>
+      <button id="startReadBtn" class="big-btn">📖 开始读课文</button>
+      <button id="startQuizHomeBtn" class="big-btn ghost big-margin">✏️ 直接测试</button>
+      <div class="debug-entry">
+        <p class="debug-label">🔧 调试入口（直接体验）</p>
+        <button id="debugVideoBtn" class="debug-btn">🎬 直接看视频</button>
+        <button id="debugGameBtn" class="debug-btn">🎮 直接玩游戏</button>
+      </div>
+      <p class="version-tag">v2.6 · 修复增强版</p>
+    </div>
+    <div class="review-card">
+      <h3 id="reviewTitle">📌 复习建议</h3>
+      <div id="homeReview" class="chips"></div>
+      <button id="homeReviewBtn" class="big-btn small">进入复习闯关 ➡</button>
+    </div>
+  </section>
+
+  <!-- 课文列表 -->
+  <section id="list-screen" class="screen">
+    <div class="list-head">
+      <button id="backFromList" class="back-btn">‹ 返回</button>
+      <div class="term-switch">
+        <button id="termShang" class="term-btn sel">上册</button>
+        <button id="termXia" class="term-btn">下册</button>
+      </div>
+    </div>
+    <h2 class="list-title">一年级语文 · 课文</h2>
+    <div id="lessonList" class="lesson-list"></div>
+  </section>
+
+  <!-- 课文阅读器 -->
+  <section id="reader-screen" class="screen">
+    <div class="list-head">
+      <button id="backFromReader" class="back-btn">‹ 返回</button>
+      <div class="reader-actions">
+        <button id="readBtn" class="small-btn">🔊 朗读全文</button>
+        <button id="quizBtnReader" class="small-btn primary">✏️ 本课测试</button>
+      </div>
+    </div>
+    <div class="reader-head">
+      <h2 id="readerTitle">课文</h2>
+      <p id="readerMeta" class="reader-meta"></p>
+    </div>
+    <div id="readerText" class="reader-text"></div>
+    <p class="reader-tip">💡 点任意汉字：看拼音 + 听发音（需联网）</p>
+  </section>
+
+  <!-- 测试 -->
+  <section id="quiz-screen" class="screen">
+    <div class="progress-wrap">
+      <div class="progress-text"><span id="quizProgress">第 1 / 10 字</span> <span id="quizStars" class="stars">🌱</span></div>
+      <div class="progress-bar"><div id="quizFill" class="progress-fill"></div></div>
+    </div>
+    <div class="quiz-source" id="quizSource"></div>
+    <div class="char-card">
+      <button id="quizSpeakBtn" class="speak-char" aria-label="听读音">🔊</button>
+      <div id="quizChar" class="char-display">字</div>
+      <div id="quizFeedback" class="feedback"></div>
+    </div>
+    <div id="quizOptions" class="options-grid"></div>
+    <button id="backFromQuiz" class="back-btn center">‹ 退出测试</button>
+  </section>
+
+  <!-- 小结 -->
+  <section id="summary-screen" class="screen">
+    <div class="summary-card">
+      <div id="summaryEmoji" class="summary-emoji">🎈</div>
+      <h2 id="summaryTitle">这一轮结束啦</h2>
+      <p id="summaryText" class="summary-text"></p>
+      <button id="summaryNextBtn" class="big-btn">下一轮 ➡</button>
+      <button id="summaryBackBtn" class="big-btn ghost big-margin">回首页</button>
+    </div>
+  </section>
+
+  <!-- 复习页 -->
+  <section id="review-screen" class="screen">
+    <div class="list-head">
+      <button id="backFromReview" class="back-btn">‹ 返回</button>
+      <h2 class="list-title-inline">复习计划</h2>
+    </div>
+    <p id="reviewSummary" class="review-summary"></p>
+    <div class="review-explain">
+      <b>复习策略：</b>根据每个字的点击次数、答错次数、答对次数计算掌握度，并按遗忘曲线衰减。分数低于 60 的字进入复习池，优先练习。
+    </div>
+    <div id="reviewList" class="review-list"></div>
+    <button id="reviewStartBtn" class="big-btn">开始复习闯关 ➡</button>
+    <button id="resetBtn" class="small-btn danger">清空学习记录</button>
+  </section>
+
+  <!-- 数学应用题 -->
+  <section id="math-screen" class="screen">
+    <div id="mathListScreen">
+      <div class="math-head">
+        <h2 class="list-title-inline">➕ 数学应用题</h2>
+        <div class="term-switch">
+          <button id="termShangMath" class="term-btn sel">上册</button>
+          <button id="termXiaMath" class="term-btn">下册</button>
+        </div>
+      </div>
+      <p id="mathProgress" class="review-summary"></p>
+      <div class="review-explain">
+        <b>读题做题：</b>每道题的文字都可以点，点一下听发音、看组词；选择题点选项，填空题直接输入数字（会自动弹数字键盘）。提交后立刻知道对不对。
+      </div>
+      <div id="mathList" class="math-list"></div>
+    </div>
+
+    <div id="mathQuizScreen" class="hidden">
+      <div class="list-head">
+        <button id="mathBackBtn" class="back-btn">‹ 返回题目列表</button>
+        <span id="mathTypeLabel" class="math-type-label"></span>
+      </div>
+      <div class="math-stem-card">
+        <div id="mathStem" class="math-stem"></div>
+        <div id="mathImage" class="math-image hidden"></div>
+      </div>
+      <div id="mathAnswerArea" class="math-answer-area"></div>
+      <div id="mathFeedback" class="math-feedback"></div>
+      <div id="mathExplain" class="math-explain hidden">
+        <b>💡 解析：</b>
+        <div id="mathExplainText" class="math-explain-text"></div>
+      </div>
+      <button id="mathBackBtn2" class="big-btn small hidden">返回题目列表 ➡</button>
+      <p class="reader-tip">💡 点题目里的汉字：听发音 + 看组词</p>
+    </div>
+  </section>
+
+  <!-- 奖励层 -->
+  <section id="reward-screen" class="screen reward">
+    <div class="reward-inner">
+      <!-- 奖励选择面板 -->
+      <div id="rewardChoice" class="reward-choice hidden">
+        <button id="rewardHomeBtn" class="ghost-btn" style="align-self:flex-start">🏠 回首页</button>
+        <div class="celebrate-emoji">🎉🌟🎊</div>
+        <h2>奖励时间！</h2>
+        <p id="rewardReason" class="reward-reason">你真棒！</p>
+        <button id="rewardVideoBtn" class="reward-option">
+          <span class="ro-icon">🎬</span>
+          <span class="ro-text"><b>看奖励视频</b><small id="rewardVideoSub">有趣的卡通短片</small></span>
+          <span class="ro-arrow">›</span>
+        </button>
+        <button id="rewardGameBtn" class="reward-option">
+          <span class="ro-icon">🧩</span>
+          <span class="ro-text"><b>玩趣味游戏</b><small id="rewardGameSub">拖偏旁组汉字，边玩边学</small></span>
+          <span class="ro-arrow">›</span>
+        </button>
+        <p class="reward-note">没看完/没玩完也没关系，下次奖励会接着来～</p>
+      </div>
+
+      <!-- 视频播放区 -->
+      <div id="rewardVideoWrap" class="reward-media hidden">
+        <div id="rewardLoading" class="reward-loading">🌐 正在联网加载奖励小视频…</div>
+        <video id="rewardVideo" class="reward-video" playsinline webkit-playsinline controls></video>
+        <button id="rewardVideoBackBtn" class="ghost-btn">‹ 返回选择</button>
+      </div>
+
+      <!-- 游戏中心列表 -->
+      <div id="gameCenterWrap" class="reward-media hidden">
+        <div class="game-head">
+          <button id="gameCenterBackBtn" class="ghost-btn">‹ 返回</button>
+          <span class="game-title">🎮 游戏中心</span>
+          <button id="gameCenterHomeBtn" class="ghost-btn">🏠 首页</button>
+        </div>
+        <div id="gameList" class="game-list"></div>
+      </div>
+
+      <!-- 游戏区 -->
+      <div id="rewardGameWrap" class="reward-media hidden">
+        <div class="game-head">
+          <button id="gameBackBtn" class="ghost-btn">‹ 返回游戏列表</button>
+          <span id="gameTitle" class="game-title">趣味游戏</span>
+        </div>
+        <iframe id="gameFrame" class="game-frame" src="" frameborder="0"></iframe>
+      </div>
+
+      <!-- 兜底庆祝 -->
+      <div id="rewardFallback" class="reward-fallback hidden">
+        <div class="celebrate-emoji">🎉🌟🎊</div>
+        <h2>你真棒！</h2>
+        <p>全部答对啦，给自己鼓鼓掌！</p>
+        <div id="confetti" class="confetti"></div>
+      </div>
+      <button id="rewardNextBtn" class="big-btn hidden">下一轮 ➡</button>
+    </div>
+  </section>
+
+  <!-- 底部导航 -->
+  <nav class="bottom-nav">
+    <button id="navHome" class="nav-btn active">🏠 首页</button>
+    <button id="navList" class="nav-btn">📖 课文</button>
+    <button id="navMath" class="nav-btn">➕ 数学</button>
+    <button id="navReview" class="nav-btn">📌 复习</button>
+  </nav>
+
+</div>
+
+<!-- 点字弹窗 -->
+<div id="popupCharScreen" class="modal hidden">
+  <div class="modal-card char-popup">
+    <button id="closePopup" class="popup-close">✕</button>
+    <div id="popupChar" class="popup-char">字</div>
+    <div id="popupPinyin" class="popup-pinyin">pīn yīn</div>
+    <button id="popupSpeak" class="big-btn small">🔊 再听一次</button>
+    <p id="popupTip" class="popup-tip"></p>
+  </div>
+</div>
+
+<!-- 数学点字弹窗：拼音 + 组词 + 发音 -->
+<div id="mathCharModal" class="modal hidden">
+  <div class="modal-card char-popup">
+    <button id="mathCloseModal" class="popup-close">✕</button>
+    <div id="mathChar" class="popup-char">字</div>
+    <div id="mathPinyin" class="popup-pinyin">pīn yīn</div>
+    <div id="mathWord" class="math-word">天空的天</div>
+    <p id="mathTip" class="popup-tip">🔊 正在发音…</p>
+  </div>
+</div>
+
+<!-- 设置弹窗 -->
+<div id="settingsModal" class="modal hidden">
+  <div class="modal-card">
+    <h3>⚙️ 设置</h3>
+    <label class="field-label">奖励小视频地址（公开网址，以 .mp4 结尾）</label>
+    <input id="videoUrlInput" class="text-input" type="text" placeholder="https://.../reward.mp4" />
+    <p class="field-tip">想换更喜欢的奖励视频，把网址贴在这里。留空则使用默认公开视频；断网时会自动播放庆祝动画。</p>
+    <div class="preset-row">
+      <span>快速选择：</span>
+      <button class="preset-btn" data-url="https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4">大雄兔卡通</button>
+      <button class="preset-btn" data-url="https://test-videos.co.uk/vids/jellyfish/mp4/h264/360/Jellyfish_360_10s_1MB.mp4">水母短片</button>
+      <button class="preset-btn" data-url="https://media.w3.org/2010/05/sintel/trailer.mp4">Sintel 预告</button>
+    </div>
+    <p class="field-tip">💡 默认从上面 3 个视频里每轮随机播放、失败自动换下一个。想固定只看某一个，点上方按钮或粘贴你自己的网址保存即可。</p>
+    <div class="modal-actions">
+      <button id="settingsCancel" class="ghost-btn">取消</button>
+      <button id="settingsSave" class="big-btn small">保存</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/lessons.js"></script>
+<script src="js/progress.js"></script>
+<script src="js/app.js"></script>
+<script src="js/math.js"></script>
+<script src="js/words.js"></script>
+<script src="js/math-app.js"></script>
+</body>
+</html>

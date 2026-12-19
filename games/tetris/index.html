@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>俄罗斯方块</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(160deg,#fff7ec,#ffead6);font-family:"PingFang SC",sans-serif;overflow:hidden;padding:8px}
+h1{font-size:18px;color:#f5701c;margin:0 0 6px}
+.info{font-size:14px;color:#3a2e25;font-weight:800;margin-bottom:6px}
+#c{background:#2d2a3e;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.ctrl{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;justify-content:center}
+button{border:none;border-radius:10px;padding:9px 14px;font-size:15px;font-weight:800;cursor:pointer;background:#ff8a3d;color:#fff}
+button.g{background:#fff;color:#f5701c;border:2px solid #ffd9b8}
+</style></head><body>
+<h1>🧱 俄罗斯方块</h1>
+<div class="info">得分 <span id="sc">0</span></div>
+<canvas id="c" width="180" height="300"></canvas>
+<div class="ctrl">
+  <button class="g" onclick="move(-1)">←</button>
+  <button class="g" onclick="rotate()">↻</button>
+  <button class="g" onclick="move(1)">→</button>
+  <button onclick="drop()">↓</button>
+  <button class="g" onclick="restart()">重开</button>
+</div>
+<script>
+var C=document.getElementById('c'),X=C.getContext('2d'),COLS=10,ROWS=20,S=15;
+var SHAPES=[[[1,1,1,1]],[[1,1],[1,1]],[[0,1,0],[1,1,1]],[[1,0,0],[1,1,1]],[[0,0,1],[1,1,1]],[[1,1,0],[0,1,1]],[[0,1,1],[1,1,0]]];
+var COLORS=['#ff5d6c','#ffca28','#4fc3f7','#3ec46d','#ab7bf5','#ff8a3d','#29b6f6'];
+var board,cur,score,timer,over=false;
+function mk(){var s=Math.floor(Math.random()*SHAPES.length);return{shape:SHAPES[s],color:COLORS[s],x:3,y:0};}
+function reset(){board=Array.from({length:ROWS},function(){return Array(COLS).fill(0);});cur=mk();score=0;over=false;document.getElementById('sc').textContent='0';clearInterval(timer);timer=setInterval(step,500);draw();}
+function collide(s,px,py){for(var y=0;y<s.length;y++)for(var x=0;x<s[y].length;x++)if(s[y][x]){var nx=px+x,ny=py+y;if(nx<0||nx>=COLS||ny>=ROWS||(ny>=0&&board[ny][nx]))return true;}return false;}
+function merge(){cur.shape.forEach(function(row,y){row.forEach(function(v,x){if(v&&cur.y+y>=0)board[cur.y+y][cur.x+x]=cur.color;});});var lines=0;for(var y=ROWS-1;y>=0;y--){if(board[y].every(function(c){return c;})){board.splice(y,1);board.unshift(Array(COLS).fill(0));lines++;y++;}}if(lines){score+=lines*100;document.getElementById('sc').textContent=score;}cur=mk();if(collide(cur.shape,cur.x,cur.y)){over=true;clearInterval(timer);}}
+function step(){if(over)return;if(!collide(cur.shape,cur.x,cur.y+1))cur.y++;else merge();draw();}
+function move(d){if(over)return;if(!collide(cur.shape,cur.x+d,cur.y))cur.x+=d;draw();}
+function rotate(){if(over)return;var s=cur.shape[0].map(function(_,i){return cur.shape.map(function(r){return r[i];}).reverse();});if(!collide(s,cur.x,cur.y))cur.shape=s;draw();}
+function drop(){if(over)return;while(!collide(cur.shape,cur.x,cur.y+1))cur.y++;merge();draw();}
+function draw(){X.fillStyle='#2d2a3e';X.fillRect(0,0,180,300);for(var y=0;y<ROWS;y++)for(var x=0;x<COLS;x++)if(board[y][x]){X.fillStyle=board[y][x];X.fillRect(x*S,y*S,S-1,S-1);}cur.shape.forEach(function(row,y){row.forEach(function(v,x){if(v){X.fillStyle=cur.color;X.fillRect((cur.x+x)*S,(cur.y+y)*S,S-1,S-1);}});});}
+document.addEventListener('keydown',function(e){if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1);if(e.key==='ArrowDown')drop();if(e.key==='ArrowUp')rotate();});
+function restart(){reset();}
+reset();
+</script></body></html>

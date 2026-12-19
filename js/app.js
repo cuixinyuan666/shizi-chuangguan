@@ -1,0 +1,816 @@
+/* =========================================================
+   小学生识字闯关 —— 课文版主逻辑
+   课文阅读 / 点字发音 / 每课测试 / 奖励 / 复习策略
+   ========================================================= */
+(function () {
+  "use strict";
+
+  // ---------- 配置 ----------
+  // 奖励视频池：可直连的公开卡通/自然短片，每轮随机一个；失败自动换下一个
+  var REWARD_VIDEOS = [
+    { name: "奖励动画1（75秒）", url: "videos/reward1.mp4" },
+    { name: "奖励动画2（70秒）", url: "videos/reward2.mp4" },
+    { name: "Sintel 预告（52秒）", url: "https://media.w3.org/2010/05/sintel/trailer.mp4" }
+  ];
+  var DEFAULT_REWARD_VIDEO = REWARD_VIDEOS[0].url;
+  var REWARD_TIMEOUT = 12000;
+  var QUIZ_COUNT = 10;
+
+  // 内置游戏清单（随 APP 打包，可离线玩）
+  var GAMES = [
+    { id: "hanzi-slider", name: "汉字抽抽乐", icon: "🧩", desc: "拖偏旁组汉字，带拼音", path: "games/hanzi-slider/index.html" },
+    { id: "hanzi-study", name: "识字小达人", icon: "✏️", desc: "听音识字、笔顺书写、古诗数学", path: "games/hanzi-study/index.html" },
+    { id: "math-games", name: "趣味数学", icon: "🎮", desc: "比大小、加法、数一数、找不同", path: "games/math-games/index.html" },
+    { id: "snake", name: "贪吃蛇", icon: "🐍", desc: "经典贪吃蛇，方向键或滑动", path: "games/snake/index.html" },
+    { id: "tetris", name: "俄罗斯方块", icon: "🧱", desc: "经典俄罗斯方块", path: "games/tetris/index.html" }
+  ];
+
+  // 网络发音双源（有道优先，失败切百度）
+  var TTS_SOURCES = [
+    function (t) { return "https://dict.youdao.com/dictvoice?audio=" + encodeURIComponent(t) + "&type=2&le=zh"; },
+    function (t) { return "https://fanyi.baidu.com/gettts?lan=zh&text=" + encodeURIComponent(t) + "&spd=3&source=web"; }
+  ];
+
+  // ---------- 状态 ----------
+  var state = {
+    screen: "home",
+    term: "上",
+    soundOn: true,
+    rewardSrc: DEFAULT_REWARD_VIDEO,
+    currentLesson: null,
+    quizWords: [],
+    quizIdx: 0,
+    quizFirstTry: 0,
+    quizMissed: false,
+    quizResolved: false,
+    quizLessonId: null,
+    quizIsReview: false
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var SCREENS = ["home", "list", "reader", "quiz", "summary", "review", "reward", "math"];
+  function showScreen(name) {
+    state.screen = name;
+    SCREENS.forEach(function (s) {
+      var el = $(s + "-screen");
+      if (el) el.classList.toggle("active", s === name);
+    });
+  }
+
+  // ---------- 工具 ----------
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function repeat(s, n) { var o = ""; for (var i = 0; i < n; i++) o += s; return o; }
+  function isHan(ch) { return ch && '\u4e00' <= ch && ch <= '\u9fff'; }
+  function findLesson(id) {
+    for (var i = 0; i < window.LESSONS.length; i++) if (window.LESSONS[i].id === id) return window.LESSONS[i];
+    return null;
+  }
+  // 收集课文里所有 (字,拼音)，去重按字
+  function lessonChars(lesson) {
+    var map = {};
+    lesson.paras.forEach(function (para) {
+      para.forEach(function (item) {
+        if (item[1]) { if (!map[item[0]]) map[item[0]] = item[1]; }
+      });
+    });
+    return map; // {字:拼音}
+  }
+
+  // ---------- 发音：网络双源（每次点击独立实例，避免竞态导致不发音）----------
+  var activeAudios = [];
+  var ttsToken = 0;
+  function speak(text, onDone, onFail) {
+    if (!state.soundOn || !text) { if (onFail) onFail(); return; }
+    var token = ++ttsToken;
+    // 停止上一个，但保留引用防止被GC；每个实例独立回调
+    activeAudios.forEach(function (a) { try { a.pause(); } catch (e) {} });
+    activeAudios = [];
+
+    var srcIdx = 0;
+    var audio = new Audio();
+    activeAudios.push(audio);
+
+    function trySource() {
+      if (token !== ttsToken) return; // 已被新请求取代
+      if (srcIdx >= TTS_SOURCES.length) {
+        if (onFail) onFail();
+        return;
+      }
+      var url = TTS_SOURCES[srcIdx++](text);
+      // 每次换源都创建全新 Audio 实例（复用同一实例时 onerror 后状态不可靠）
+      audio = new Audio();
+      activeAudios.push(audio);
+      audio.onerror = function () { if (token === ttsToken) trySource(); };
+      audio.onended = function () { if (token === ttsToken && onDone) onDone(); };
+      audio.src = url;
+      var p = audio.play();
+      if (p && p.catch) {
+        p.catch(function () {
+          // 自动播放被拦截 → 静音重试当前源，仍失败则换源
+          if (token !== ttsToken) return;
+          try { audio.muted = true; var p2 = audio.play(); if (p2 && p2.catch) p2.catch(function () { if (token === ttsToken) trySource(); }); }
+          catch (e) { if (token === ttsToken) trySource(); }
+        });
+      }
+    }
+    trySource();
+  }
+
+  // 简单音效（答对/答错）
+  var audioCtx = null;
+  function ensureAudio() {
+    if (!audioCtx) {
+      try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+    }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  }
+  function beep(freq, type, dur) {
+    if (!state.soundOn || !audioCtx) return;
+    try {
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || "sine"; o.frequency.value = freq;
+      o.connect(g); g.connect(audioCtx.destination);
+      var t = audioCtx.currentTime;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 0.18));
+      o.start(t); o.stop(t + (dur || 0.18) + 0.02);
+    } catch (e) {}
+  }
+
+  var PRAISE = ["真棒！", "太厉害了！", "答对啦！", "你真聪明！", "好样的！", "了不起！"];
+  function pickPraise() { return PRAISE[Math.floor(Math.random() * PRAISE.length)]; }
+
+  // =========================================================
+  // 首页
+  // =========================================================
+  function renderHome() {
+    var s = window.Progress.stats();
+    $("homeStats").innerHTML =
+      '<div class="stat"><b>' + s.learned + '</b><span>学过字数</span></div>' +
+      '<div class="stat"><b>' + s.mastered + '</b><span>已掌握</span></div>' +
+      '<div class="stat"><b>' + s.reviewCount + '</b><span>待复习</span></div>';
+
+    var pool = window.Progress.reviewPool(8);
+    var box = $("homeReview");
+    if (pool.length) {
+      $("reviewTitle").textContent = "📌 今日复习建议（" + window.Progress.reviewPool().length + " 字）";
+      box.innerHTML = pool.map(function (it) {
+        return '<span class="review-chip" data-ch="' + it.ch + '">' + it.ch + '<small>' + it.score + '</small></span>';
+      }).join('');
+      box.querySelectorAll(".review-chip").forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          var ch = chip.getAttribute("data-ch");
+          showCharPopup(ch, charPinyinAny(ch));
+        });
+      });
+    } else {
+      $("reviewTitle").textContent = "📌 复习建议";
+      box.innerHTML = '<p class="empty-tip">还没产生复习记录。先去课文里点字、做测试吧！</p>';
+    }
+  }
+
+  // 查任意字的拼音（从课文数据里找，取第一个）
+  function charPinyinAny(ch) {
+    for (var i = 0; i < window.LESSONS.length; i++) {
+      var map = lessonChars(window.LESSONS[i]);
+      if (map[ch]) return map[ch];
+    }
+    return "";
+  }
+
+  // =========================================================
+  // 课文列表
+  // =========================================================
+  function renderList() {
+    var wrap = $("lessonList");
+    wrap.innerHTML = "";
+    var lessons = window.LESSONS.filter(function (l) { return l.term === state.term; });
+    // 按类型分组
+    var groups = [];
+    lessons.forEach(function (l) {
+      var g = groups.find(function (x) { return x.type === l.type; });
+      if (!g) { g = { type: l.type, items: [] }; groups.push(g); }
+      g.items.push(l);
+    });
+    groups.forEach(function (g) {
+      var h = document.createElement("div");
+      h.className = "group-title";
+      h.textContent = g.type === "识字" ? "🔤 识字" : g.type === "古诗" ? "📜 古诗" : "📖 课文";
+      wrap.appendChild(h);
+      var grid = document.createElement("div");
+      grid.className = "lesson-grid";
+      g.items.forEach(function (l) {
+        var card = document.createElement("button");
+        card.className = "lesson-card";
+        card.innerHTML = '<span class="lesson-num">' + l.id.split('-')[1] + '</span>' +
+          '<span class="lesson-name">' + l.title + '</span>';
+        card.addEventListener("click", function () { openLesson(l); });
+        grid.appendChild(card);
+      });
+      wrap.appendChild(grid);
+    });
+    // 册别切换按钮状态
+    $("termShang").classList.toggle("sel", state.term === "上");
+    $("termXia").classList.toggle("sel", state.term === "下");
+  }
+
+  // =========================================================
+  // 课文阅读器
+  // =========================================================
+  function openLesson(lesson) {
+    state.currentLesson = lesson;
+    $("readerTitle").textContent = lesson.title;
+    $("readerMeta").textContent = "一年级" + lesson.term + "册 · " + lesson.type;
+    var box = $("readerText");
+    box.innerHTML = "";
+    lesson.paras.forEach(function (para) {
+      var p = document.createElement("p");
+      p.className = "reader-para";
+      para.forEach(function (item) {
+        var ch = item[0], py = item[1];
+        if (py) {
+          var span = document.createElement("span");
+          span.className = "hz";
+          span.textContent = ch;
+          span.setAttribute("data-ch", ch);
+          span.setAttribute("data-py", py);
+          span.addEventListener("click", function () {
+            window.Progress.recordClick(ch);
+            showCharPopup(ch, py);
+          });
+          p.appendChild(span);
+        } else if (ch === '　') {
+          p.appendChild(document.createTextNode('　　'));
+        } else {
+          p.appendChild(document.createTextNode(ch));
+        }
+      });
+      box.appendChild(p);
+    });
+    showScreen("reader");
+  }
+
+  // 点字弹窗：显示拼音 + 发音
+  function showCharPopup(ch, py) {
+    $("popupChar").textContent = ch;
+    $("popupPinyin").textContent = py || "";
+    $("popupCharScreen").classList.remove("hidden");
+    // 自动发音
+    speak(ch, null, function () {
+      $("popupTip").textContent = "发音加载失败，请检查网络";
+    });
+    $("popupTip").textContent = "正在发音…";
+  }
+  function closeCharPopup() {
+    $("popupCharScreen").classList.add("hidden");
+    ttsToken++; // 取消当前发音
+    if (audio) { try { audio.pause(); } catch (e) {} }
+  }
+
+  // 朗读整篇课文（逐句）
+  function readWholeLesson() {
+    var lesson = state.currentLesson;
+    if (!lesson) return;
+    var sentences = [];
+    lesson.paras.forEach(function (para) {
+      var txt = para.map(function (x) { return x[0]; }).join('').replace(/　/g, '');
+      if (txt) sentences.push(txt);
+    });
+    var i = 0;
+    function next() {
+      if (i >= sentences.length) { $("readBtn").textContent = "🔊 朗读全文"; return; }
+      $("readBtn").textContent = "🔊 朗读中 " + (i + 1) + "/" + sentences.length;
+      speak(sentences[i], function () { i++; setTimeout(next, 250); }, function () { i++; setTimeout(next, 250); });
+    }
+    next();
+  }
+
+  // =========================================================
+  // 测试（每课 / 复习通用）
+  // =========================================================
+  function startQuiz(lessonId, isReview) {
+    state.quizLessonId = lessonId;
+    state.quizIsReview = !!isReview;
+    state.quizIdx = 0;
+    state.quizFirstTry = 0;
+    state.quizMissed = false;
+
+    if (isReview) {
+      var pool = window.Progress.reviewPool(QUIZ_COUNT);
+      if (!pool.length) { alert("还没有复习记录，先去课文里学习吧！"); return; }
+      state.quizWords = pool.map(function (it) { return { ch: it.ch, py: charPinyinAny(it.ch) }; })
+        .filter(function (x) { return x.py; });
+    } else {
+      var lesson = findLesson(lessonId);
+      var map = lessonChars(lesson);
+      var chars = Object.keys(map).map(function (ch) { return { ch: ch, py: map[ch] }; });
+      state.quizWords = shuffle(chars).slice(0, Math.min(QUIZ_COUNT, chars.length));
+    }
+    renderQuiz();
+    showScreen("quiz");
+  }
+
+  function buildOptions(correctPy) {
+    var base = stripTone(correctPy);
+    var all = [];
+    window.LESSONS.forEach(function (l) {
+      var m = lessonChars(l);
+      Object.keys(m).forEach(function (ch) { if (all.indexOf(m[ch]) === -1) all.push(m[ch]); });
+    });
+    var sameTone = shuffle(all.filter(function (p) { return stripTone(p) === base && p !== correctPy; }));
+    var diffTone = shuffle(all.filter(function (p) { return stripTone(p) !== base; }));
+    var picks = [];
+    sameTone.forEach(function (p) { if (picks.length < 2 && picks.indexOf(p) === -1) picks.push(p); });
+    diffTone.forEach(function (p) { if (picks.length < 3 && picks.indexOf(p) === -1) picks.push(p); });
+    while (picks.length < 3) {
+      var r = all[Math.floor(Math.random() * all.length)];
+      if (r !== correctPy && picks.indexOf(r) === -1) picks.push(r);
+    }
+    return shuffle([correctPy].concat(picks.slice(0, 3)));
+  }
+  function stripTone(py) {
+    var M = { 'ā':'a','á':'a','ǎ':'a','à':'a','ē':'e','é':'e','ě':'e','è':'e','ī':'i','í':'i','ǐ':'i','ì':'i','ō':'o','ó':'o','ǒ':'o','ò':'o','ū':'u','ú':'u','ǔ':'u','ù':'u','ǖ':'ü','ǘ':'ü','ǚ':'ü','ǜ':'ü' };
+    var s = '';
+    for (var i = 0; i < py.length; i++) s += (M[py[i]] || py[i]);
+    return s;
+  }
+
+  function renderQuiz() {
+    var item = state.quizWords[state.quizIdx];
+    state.quizResolved = false;
+    state.quizMissed = false;
+    $("quizProgress").textContent = "第 " + (state.quizIdx + 1) + " / " + state.quizWords.length + " 字";
+    $("quizFill").style.width = (state.quizIdx / state.quizWords.length * 100) + "%";
+    $("quizChar").textContent = item.ch;
+    $("quizStars").textContent = state.quizFirstTry > 0 ? repeat("⭐", state.quizFirstTry) : "🌱";
+    $("quizSource").textContent = state.quizIsReview ? "复习闯关" : (findLesson(state.quizLessonId) || {}).title || "";
+
+    var grid = $("quizOptions");
+    grid.innerHTML = "";
+    buildOptions(item.py).forEach(function (py) {
+      var b = document.createElement("button");
+      b.className = "opt-btn";
+      b.textContent = py;
+      b.addEventListener("click", function () { selectQuizOption(py, b); });
+      grid.appendChild(b);
+    });
+    setFeedback("", "");
+  }
+
+  function setFeedback(text, cls) {
+    var f = $("quizFeedback");
+    f.textContent = text;
+    f.className = "feedback" + (cls ? " " + cls : "");
+  }
+
+  function selectQuizOption(py, btn) {
+    if (state.quizResolved) return;
+    var item = state.quizWords[state.quizIdx];
+    if (py === item.py) {
+      state.quizResolved = true;
+      btn.classList.add("correct");
+      // 最终答对就记一次 right（用于掌握度）；是否一次答对单独统计
+      window.Progress.recordRight(item.ch);
+      if (!state.quizMissed) {
+        state.quizFirstTry++;
+        $("quizStars").textContent = repeat("⭐", state.quizFirstTry);
+      }
+      setFeedback(pickPraise(), "good");
+      beep(880, "sine", 0.16);
+      speak(item.ch);
+      setTimeout(advanceQuiz, 750);
+    } else {
+      // 答错：只标红所点项，不揭示答案、不锁定；稍后重新洗牌从头再选
+      state.quizMissed = true;
+      window.Progress.recordWrong(item.ch);
+      btn.classList.add("wrong");
+      beep(300, "triangle", 0.2);
+      setFeedback("再想想～", "bad");
+      var cur = item;
+      setTimeout(function () {
+        if (state.quizResolved) return;
+        var grid = $("quizOptions");
+        grid.innerHTML = "";
+        buildOptions(cur.py).forEach(function (p) {
+          var b = document.createElement("button");
+          b.className = "opt-btn"; b.textContent = p;
+          b.addEventListener("click", function () { selectQuizOption(p, b); });
+          grid.appendChild(b);
+        });
+        setFeedback("", "");
+      }, 700);
+    }
+  }
+
+  function advanceQuiz() {
+    state.quizIdx++;
+    if (state.quizIdx < state.quizWords.length) renderQuiz();
+    else endQuiz();
+  }
+
+  function endQuiz() {
+    var total = state.quizWords.length;
+    var rp = window.Progress.rewardProgress();
+    var allFirst = state.quizFirstTry === total;
+    var cumulativeFull = rp.right >= rp.goal;
+
+    if (allFirst || cumulativeFull) {
+      // 全对 或 累计答对满20 → 奖励
+      if (!allFirst && cumulativeFull) {
+        state.reason = "累计答对 " + rp.right + " 个字，解锁奖励！";
+        window.Progress.resetRewardCounter();
+      } else {
+        state.reason = "全部一次答对，太厉害啦！";
+      }
+      window.Progress.markRewardPending();
+      showRewardChoice();
+    } else {
+      showScreen("summary");
+      $("summaryEmoji").textContent = state.quizFirstTry >= total - 2 ? "🎈" : "💪";
+      $("summaryTitle").textContent = state.quizFirstTry >= total - 2 ? "这一轮很棒！" : "再接再厉！";
+      var miss = total - state.quizFirstTry;
+      $("summaryText").textContent = "本轮一次答对 " + state.quizFirstTry + " / " + total + " 个字，" +
+        "累计奖励进度 " + rp.right + "/" + rp.goal +
+        (miss > 0 ? "。有 " + miss + " 个字进了复习池，下次优先练它们～" : "。全对就能立刻看奖励！");
+    }
+  }
+
+  // =========================================================
+  // 奖励（视频 / 游戏 二选一，均支持进度保留）
+  // =========================================================
+  var rewardTimer = null, videoStarted = false;
+  var currentVideoUrl = null;
+
+  // 奖励选择面板
+  function showRewardChoice() {
+    showScreen("reward");
+    $("rewardChoice").classList.remove("hidden");
+    $("rewardVideoWrap").classList.add("hidden");
+    $("rewardGameWrap").classList.add("hidden");
+    $("rewardLoading").classList.add("hidden");
+    $("rewardFallback").classList.add("hidden");
+    $("rewardReason").textContent = state.reason || "你真棒！";
+    // 视频续播提示
+    var lastVid = lastVideoUrl();
+    var vp = lastVid ? window.Progress.getVideoProgress(lastVid) : null;
+    $("rewardVideoSub").textContent = (vp && vp.time > 0)
+      ? "上次看到 " + fmtTime(vp.time) + "，可接着看"
+      : "看一段有趣的卡通短片";
+    // 游戏进度提示
+    var gp = window.Progress.getGameProgress("hanzi-slider");
+    $("rewardGameSub").textContent = gp ? "上次玩过，接着玩" : "拖偏旁组汉字，边玩边学";
+  }
+
+  function fmtTime(sec) {
+    sec = Math.floor(sec || 0);
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return m + ":" + (s < 10 ? "0" : "") + s;
+  }
+
+  // 上次播放的视频地址（从进度里取最近更新的）
+  function lastVideoUrl() {
+    var best = null, bestT = 0;
+    try {
+      var raw = localStorage.getItem("shizi_reward_v2");
+      if (!raw) return null;
+      var videos = (JSON.parse(raw).video) || {};
+      Object.keys(videos).forEach(function (u) { if (videos[u].updated > bestT) { bestT = videos[u].updated; best = u; } });
+    } catch (e) {}
+    return best;
+  }
+
+  function playReward() {
+    $("rewardChoice").classList.add("hidden");
+    $("rewardGameWrap").classList.add("hidden");
+    $("rewardVideoWrap").classList.remove("hidden");
+    var video = $("rewardVideo"), loading = $("rewardLoading"), fallback = $("rewardFallback"), nextBtn = $("rewardNextBtn");
+    loading.classList.remove("hidden"); fallback.classList.add("hidden"); nextBtn.classList.add("hidden");
+    video.classList.remove("hidden"); videoStarted = false;
+
+    // 判断家长是否自定义了视频地址（不在内置池里即为自定义）
+    var isCustom = !REWARD_VIDEOS.some(function (v) { return v.url === state.rewardSrc; });
+    var queue;
+    if (isCustom) {
+      queue = [{ name: "自定义视频", url: state.rewardSrc }];
+    } else {
+      // 只看没看过的视频（已看完的不再重复播放）
+      var fresh = REWARD_VIDEOS.filter(function (v) { return !window.Progress.isWatched(v.url); });
+      if (fresh.length) {
+        queue = shuffle(fresh);
+      } else {
+        // 全部看过了：显示提示，不重复播放
+        $("rewardVideoWrap").classList.add("hidden");
+        $("rewardChoice").classList.add("hidden");
+        $("rewardFallback").classList.remove("hidden");
+        $("rewardNextBtn").classList.remove("hidden");
+        $("rewardFallback").querySelector("h2").textContent = "视频都看完啦！";
+        $("rewardFallback").querySelector("p").textContent = "所有奖励视频都看过了，去玩游戏吧～";
+        launchConfetti();
+        return;
+      }
+    }
+    var qIdx = 0;
+
+    function playCurrent() {
+      videoStarted = false;
+      var item = queue[qIdx];
+      currentVideoUrl = item.url;
+      loading.textContent = "🌐 正在加载奖励视频（" + (qIdx + 1) + "/" + queue.length + "）…";
+      clearRewardTimer();
+
+      var saved = window.Progress.getVideoProgress(item.url);
+      function onMeta() {
+        if (saved && saved.time > 1 && saved.time < (video.duration || 0) - 2) {
+          try { video.currentTime = saved.time; loading.textContent = "▶️ 从 " + fmtTime(saved.time) + " 接着看…"; } catch (e) {}
+        }
+      }
+      function onTime() {
+        if (video.currentTime > 0) window.Progress.saveVideoProgress(item.url, video.currentTime, video.duration);
+      }
+      function onPlaying() {
+        videoStarted = true; loading.classList.add("hidden");
+        clearRewardTimer();
+      }
+      function onEnded() {
+        window.Progress.saveVideoProgress(item.url, 0, video.duration); // 看完清零
+        window.Progress.markWatched(item.url); // 标记已看完，以后不再播放
+        cleanup(); afterReward();
+      }
+      function onError() { nextVideo(); }
+      video.onloadedmetadata = onMeta;
+      video.ontimeupdate = onTime;
+      video.onplaying = onPlaying; video.onended = onEnded; video.onerror = onError;
+      video.src = item.url;
+      video.load();
+      var p = video.play();
+      if (p && p.catch) p.catch(function () {
+        try { video.muted = true; video.play().catch(function () {}); } catch (e) {}
+      });
+      rewardTimer = setTimeout(function () { if (!videoStarted) nextVideo(); }, REWARD_TIMEOUT);
+    }
+
+    function nextVideo() {
+      clearRewardTimer();
+      qIdx++;
+      if (qIdx < queue.length) playCurrent();
+      else showFallback(); // 全部失败才回退庆祝动画
+    }
+
+    function clearRewardTimer() {
+      if (rewardTimer) { clearTimeout(rewardTimer); rewardTimer = null; }
+    }
+    function cleanup() {
+      clearRewardTimer();
+      video.onloadedmetadata = video.ontimeupdate = video.onplaying = video.onended = video.onerror = null;
+    }
+    window.__rewardCleanup = cleanup;
+    playCurrent();
+  }
+
+  // 游戏中途退出：保存进度
+  function finishGame() {
+    window.Progress.clearRewardPending();
+    $("rewardGameWrap").classList.add("hidden");
+    afterReward();
+  }
+
+  function showFallback() {
+    if (window.__rewardCleanup) window.__rewardCleanup();
+    $("rewardChoice").classList.add("hidden");
+    $("rewardVideoWrap").classList.add("hidden");
+    $("rewardVideo").classList.add("hidden");
+    $("rewardLoading").classList.add("hidden");
+    $("rewardFallback").classList.remove("hidden");
+    $("rewardNextBtn").classList.remove("hidden");
+    launchConfetti();
+    speak("你真棒");
+    beep(660, "sine", 0.2);
+    setTimeout(function () { beep(880, "sine", 0.25); }, 220);
+  }
+  function launchConfetti() {
+    var box = $("confetti"); box.innerHTML = "";
+    var emojis = ["🎉", "⭐", "🌟", "🎊", "💛", "🌈", "🍎", "🍊"];
+    for (var i = 0; i < 40; i++) {
+      var s = document.createElement("span");
+      s.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+      s.style.left = Math.random() * 100 + "vw";
+      s.style.animationDuration = (2 + Math.random() * 2.5) + "s";
+      s.style.animationDelay = (Math.random() * 1.5) + "s";
+      box.appendChild(s);
+    }
+    setTimeout(function () { box.innerHTML = ""; }, 6500);
+  }
+  // ---------- 游戏中心 ----------
+  function openGameCenter() {
+    $("rewardChoice").classList.add("hidden");
+    $("rewardVideoWrap").classList.add("hidden");
+    $("rewardGameWrap").classList.add("hidden");
+    $("gameCenterWrap").classList.remove("hidden");
+    renderGameList();
+  }
+
+  function renderGameList() {
+    var box = $("gameList");
+    box.innerHTML = "";
+    GAMES.forEach(function (g) {
+      var gp = window.Progress.getGameProgress(g.id);
+      var card = document.createElement("button");
+      card.className = "game-card";
+      card.innerHTML = '<span class="gc-icon">' + g.icon + '</span>' +
+        '<span class="gc-text"><b>' + g.name + '</b><small>' + g.desc + '</small>' +
+        (gp ? '<em>💾 上次玩过，可继续</em>' : '') + '</span>' +
+        '<span class="gc-arrow">›</span>';
+      card.addEventListener("click", function () { launchGame(g); });
+      box.appendChild(card);
+    });
+  }
+
+  function launchGame(g) {
+    $("gameCenterWrap").classList.add("hidden");
+    $("rewardGameWrap").classList.remove("hidden");
+    $("gameTitle").textContent = g.name;
+    $("gameFrame").src = g.path;
+  }
+
+  // 接收游戏进度上报
+  window.addEventListener("message", function (e) {
+    if (e.data && e.data.type === "gameProgress" && e.data.game) {
+      window.Progress.saveGameProgress(e.data.game, e.data.state);
+    }
+  });
+
+  function afterReward() {
+    if (window.__rewardCleanup) { window.__rewardCleanup(); window.__rewardCleanup = null; }
+    window.Progress.clearRewardPending();
+    // 全对后自动开启下一轮（同类型）
+    if (state.quizIsReview) startQuiz(null, true);
+    else startQuiz(state.quizLessonId, false);
+  }
+
+  // =========================================================
+  // 复习页
+  // =========================================================
+  function renderReview() {
+    var pool = window.Progress.reviewPool();
+    var box = $("reviewList");
+    if (!pool.length) {
+      box.innerHTML = '<p class="empty-tip">还没有复习记录。先去课文里点字、做测试吧！</p>';
+      $("reviewSummary").textContent = "";
+      return;
+    }
+    $("reviewSummary").textContent = "共 " + pool.length + " 个字需要复习（分数越低越优先）";
+    box.innerHTML = "";
+    pool.forEach(function (it) {
+      var row = document.createElement("div");
+      row.className = "review-row";
+      var bar = Math.max(0, Math.min(100, it.score));
+      row.innerHTML = '<span class="rr-ch">' + it.ch + '</span>' +
+        '<span class="rr-py">' + (charPinyinAny(it.ch) || '') + '</span>' +
+        '<div class="rr-bar"><div style="width:' + bar + '%"></div></div>' +
+        '<span class="rr-score">' + it.score + '分</span>' +
+        '<span class="rr-meta">错' + it.wrong + ' 点' + it.clicks + '</span>';
+      row.querySelector('.rr-ch').addEventListener('click', function () {
+        showCharPopup(it.ch, charPinyinAny(it.ch));
+      });
+      box.appendChild(row);
+    });
+  }
+
+  // =========================================================
+  // 设置
+  // =========================================================
+  function openSettings() { $("videoUrlInput").value = state.rewardSrc; $("settingsModal").classList.remove("hidden"); }
+  function closeSettings() { $("settingsModal").classList.add("hidden"); }
+  function saveSettings() {
+    var v = $("videoUrlInput").value.trim();
+    if (v) state.rewardSrc = v;
+    try { localStorage.setItem("rewardVideoUrl", state.rewardSrc); } catch (e) {}
+    closeSettings();
+  }
+
+  // =========================================================
+  // 事件绑定
+  // =========================================================
+  function bind() {
+    $("navHome").addEventListener("click", function () { renderHome(); showScreen("home"); });
+    $("navList").addEventListener("click", function () { renderList(); showScreen("list"); });
+    $("navReview").addEventListener("click", function () { renderReview(); showScreen("review"); });
+    $("backFromList").addEventListener("click", function () { renderHome(); showScreen("home"); });
+    $("backFromReview").addEventListener("click", function () { renderHome(); showScreen("home"); });
+    $("reviewStartBtn").addEventListener("click", function () { startQuiz(null, true); });
+
+    $("startReadBtn").addEventListener("click", function () { renderList(); showScreen("list"); });
+    $("startQuizHomeBtn").addEventListener("click", function () {
+      // 默认从当前册第一篇开始测试
+      var first = window.LESSONS.find(function (l) { return l.term === state.term; });
+      if (first) startQuiz(first.id, false);
+    });
+    $("homeReviewBtn").addEventListener("click", function () { renderReview(); showScreen("review"); });
+
+    $("termShang").addEventListener("click", function () { state.term = "上"; renderList(); });
+    $("termXia").addEventListener("click", function () { state.term = "下"; renderList(); });
+
+    $("backFromReader").addEventListener("click", function () { renderList(); showScreen("list"); });
+    $("quizBtnReader").addEventListener("click", function () { startQuiz(state.currentLesson.id, false); });
+    $("readBtn").addEventListener("click", readWholeLesson);
+    $("closePopup").addEventListener("click", closeCharPopup);
+    $("popupSpeak").addEventListener("click", function () { speak($("popupChar").textContent); });
+
+    $("backFromQuiz").addEventListener("click", function () {
+      if (state.quizIsReview) { renderReview(); showScreen("review"); }
+      else if (state.currentLesson) { openLesson(state.currentLesson); }
+      else showScreen("home");
+    });
+    $("quizSpeakBtn").addEventListener("click", function () {
+      var item = state.quizWords[state.quizIdx];
+      if (item) speak(item.ch);
+    });
+
+    $("summaryNextBtn").addEventListener("click", function () {
+      if (state.quizIsReview) startQuiz(null, true);
+      else startQuiz(state.quizLessonId, false);
+    });
+    $("summaryBackBtn").addEventListener("click", function () { renderHome(); showScreen("home"); });
+    $("rewardNextBtn").addEventListener("click", afterReward);
+    // 调试入口：直接看视频 / 玩游戏（不经过答题）
+    $("debugVideoBtn").addEventListener("click", function () {
+      state.reason = "调试模式 · 直接看视频";
+      window.Progress.markRewardPending();
+      showRewardChoice();
+      playReward();
+    });
+    $("debugGameBtn").addEventListener("click", function () {
+      state.reason = "调试模式 · 直接玩游戏";
+      window.Progress.markRewardPending();
+      showRewardChoice();
+      openGameCenter();
+    });
+
+    $("rewardHomeBtn").addEventListener("click", function () {
+      if (window.__rewardCleanup) window.__rewardCleanup();
+      window.Progress.clearRewardPending();
+      renderHome(); showScreen("home");
+    });
+    $("gameCenterHomeBtn").addEventListener("click", function () {
+      $("gameFrame").src = "";
+      window.Progress.clearRewardPending();
+      renderHome(); showScreen("home");
+    });
+    $("rewardVideoBtn").addEventListener("click", playReward);
+    $("rewardGameBtn").addEventListener("click", openGameCenter);
+    $("gameCenterBackBtn").addEventListener("click", function () {
+      $("gameCenterWrap").classList.add("hidden");
+      showRewardChoice();
+    });
+    $("gameBackBtn").addEventListener("click", function () {
+      $("gameFrame").src = ""; // 卸载游戏，触发进度保存
+      openGameCenter();
+    });
+    $("rewardVideoBackBtn").addEventListener("click", function () {
+      if (window.__rewardCleanup) window.__rewardCleanup();
+      showRewardChoice();
+    });
+
+    $("soundBtn").addEventListener("click", function () {
+      state.soundOn = !state.soundOn;
+      this.classList.toggle("off", !state.soundOn);
+      this.textContent = state.soundOn ? "🔊" : "🔇";
+      if (!state.soundOn) ttsToken++;
+    });
+    $("settingsBtn").addEventListener("click", openSettings);
+    $("settingsCancel").addEventListener("click", closeSettings);
+    $("settingsSave").addEventListener("click", saveSettings);
+    document.querySelectorAll(".preset-btn").forEach(function (b) {
+      b.addEventListener("click", function () { $("videoUrlInput").value = b.getAttribute("data-url"); });
+    });
+    $("settingsModal").addEventListener("click", function (e) { if (e.target === this) closeSettings(); });
+
+    $("resetBtn").addEventListener("click", function () {
+      if (confirm("确定要清空所有学习记录和复习数据吗？")) { window.Progress.reset(); renderHome(); }
+    });
+  }
+
+  function init() {
+    try { var saved = localStorage.getItem("rewardVideoUrl"); if (saved) state.rewardSrc = saved; } catch (e) {}
+    bind();
+    renderHome();
+    renderList();
+    showScreen("home");
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+    }
+  }
+  document.addEventListener("DOMContentLoaded", init);
+
+  // 暴露给数学模块
+  window.speak = speak;
+  window.showMathScreen = function () { showScreen("math"); };
+})();

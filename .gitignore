@@ -1,0 +1,27 @@
+# 依赖与构建产物
+node_modules/
+android/.gradle/
+android/build/
+android/app/build/
+android/captures/
+android/.idea/
+*.iml
+.localized
+www/
+apk-download/
+
+# 临时/缓存
+.codebuddy/
+.cloudstudio*
+__pycache__/
+*.pyc
+.DS_Store
+
+# 旧版本打包产物（保留最新 v2.6 APK）
+*.zip
+识字闯关.apk
+识字闯关-v2.1*.apk
+识字闯关-v2.2*.apk
+识字闯关-v2.3*.apk
+识字闯关-v2.4*.apk
+识字闯关-v2.5*.apk

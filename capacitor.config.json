@@ -1,0 +1,8 @@
+{
+  "appId": "com.example.shizi",
+  "appName": "识字闯关",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
