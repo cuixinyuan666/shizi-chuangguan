@@ -10,6 +10,12 @@ function getStorage(key) {
 function setStorage(key, val) {
   if (!val && val !== 0 && val !== false) return localStorage.removeItem(key)
   localStorage.setItem(key, JSON.stringify(val))
+  // 同步一份粗粒度进度给主 APP 的“游戏中心”续玩提示
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'gameProgress', game: 'hanzi-study', state: { lastKey: key } }, '*')
+    }
+  } catch (e) {}
 }
 function delStorage(key) {
   localStorage.removeItem(key)

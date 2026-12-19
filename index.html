@@ -2,8 +2,10 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#ff8a3d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="description" content="一年级课文识字工具：点字发音、看拼音、每课测试、智能复习。" />
   <title>识字闯关 · 课文版</title>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -37,7 +39,7 @@
         <button id="debugVideoBtn" class="debug-btn">🎬 直接看视频</button>
         <button id="debugGameBtn" class="debug-btn">🎮 直接玩游戏</button>
       </div>
-      <p class="version-tag">v2.6 · 修复增强版</p>
+      <p class="version-tag">v2.7 · 修复优化版</p>
     </div>
     <div class="review-card">
       <h3 id="reviewTitle">📌 复习建议</h3>
@@ -260,6 +262,7 @@
       <button class="preset-btn" data-url="https://media.w3.org/2010/05/sintel/trailer.mp4">Sintel 预告</button>
     </div>
     <p class="field-tip">💡 默认从上面 3 个视频里每轮随机播放、失败自动换下一个。想固定只看某一个，点上方按钮或粘贴你自己的网址保存即可。</p>
+    <button id="resetWatchedBtn" class="small-btn" style="margin: 0 0 14px">↺ 重置已看过的奖励视频</button>
     <div class="modal-actions">
       <button id="settingsCancel" class="ghost-btn">取消</button>
       <button id="settingsSave" class="big-btn small">保存</button>

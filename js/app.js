@@ -49,12 +49,21 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var SCREENS = ["home", "list", "reader", "quiz", "summary", "review", "reward", "math"];
+  var NAV_MAP = { home: "navHome", list: "navList", reader: "navList", quiz: "navList", summary: "navList", review: "navReview", math: "navMath" };
   function showScreen(name) {
     state.screen = name;
+    if (name !== "reader" && readingLesson) stopReading();
     SCREENS.forEach(function (s) {
       var el = $(s + "-screen");
       if (el) el.classList.toggle("active", s === name);
     });
+    // 同步底部导航高亮
+    var navId = NAV_MAP[name];
+    if (navId) {
+      ["navHome", "navList", "navMath", "navReview"].forEach(function (id) {
+        $(id).classList.toggle("active", id === navId);
+      });
+    }
   }
 
   // ---------- 工具 ----------
@@ -72,20 +81,45 @@
     for (var i = 0; i < window.LESSONS.length; i++) if (window.LESSONS[i].id === id) return window.LESSONS[i];
     return null;
   }
-  // 收集课文里所有 (字,拼音)，去重按字
+  // 收集课文里所有 (字,拼音)，去重按字（结果缓存在 lesson 上，避免重复遍历）
   function lessonChars(lesson) {
+    if (lesson.__chars) return lesson.__chars;
     var map = {};
     lesson.paras.forEach(function (para) {
       para.forEach(function (item) {
         if (item[1]) { if (!map[item[0]]) map[item[0]] = item[1]; }
       });
     });
+    lesson.__chars = map;
     return map; // {字:拼音}
+  }
+
+  // 全量拼音索引：只在首次使用时遍历一遍全部课文
+  // any: {字: 首个拼音}；list: 去重后的全部拼音（作答选项池）
+  var pyIndex = null;
+  function getPinyinIndex() {
+    if (pyIndex) return pyIndex;
+    var any = {}, list = [], seen = {};
+    window.LESSONS.forEach(function (l) {
+      var m = lessonChars(l);
+      Object.keys(m).forEach(function (ch) {
+        var py = m[ch];
+        if (!any[ch]) any[ch] = py;
+        if (!seen[py]) { seen[py] = true; list.push(py); }
+      });
+    });
+    pyIndex = { any: any, list: list };
+    return pyIndex;
   }
 
   // ---------- 发音：网络双源（每次点击独立实例，避免竞态导致不发音）----------
   var activeAudios = [];
   var ttsToken = 0;
+  function stopSpeaking() {
+    ttsToken++;
+    activeAudios.forEach(function (a) { try { a.pause(); } catch (e) {} });
+    activeAudios = [];
+  }
   function speak(text, onDone, onFail) {
     if (!state.soundOn || !text) { if (onFail) onFail(); return; }
     var token = ++ttsToken;
@@ -94,9 +128,6 @@
     activeAudios = [];
 
     var srcIdx = 0;
-    var audio = new Audio();
-    activeAudios.push(audio);
-
     function trySource() {
       if (token !== ttsToken) return; // 已被新请求取代
       if (srcIdx >= TTS_SOURCES.length) {
@@ -105,9 +136,15 @@
       }
       var url = TTS_SOURCES[srcIdx++](text);
       // 每次换源都创建全新 Audio 实例（复用同一实例时 onerror 后状态不可靠）
-      audio = new Audio();
+      var audio = new Audio();
       activeAudios.push(audio);
-      audio.onerror = function () { if (token === ttsToken) trySource(); };
+      var failed = false; // onerror 与 play().catch 可能同时触发，只允许跳一次源
+      function fail() {
+        if (failed) return;
+        failed = true;
+        if (token === ttsToken) trySource();
+      }
+      audio.onerror = fail;
       audio.onended = function () { if (token === ttsToken && onDone) onDone(); };
       audio.src = url;
       var p = audio.play();
@@ -115,8 +152,11 @@
         p.catch(function () {
           // 自动播放被拦截 → 静音重试当前源，仍失败则换源
           if (token !== ttsToken) return;
-          try { audio.muted = true; var p2 = audio.play(); if (p2 && p2.catch) p2.catch(function () { if (token === ttsToken) trySource(); }); }
-          catch (e) { if (token === ttsToken) trySource(); }
+          try {
+            audio.muted = true;
+            var p2 = audio.play();
+            if (p2 && p2.catch) p2.catch(fail);
+          } catch (e) { fail(); }
         });
       }
     }
@@ -177,13 +217,9 @@
     }
   }
 
-  // 查任意字的拼音（从课文数据里找，取第一个）
+  // 查任意字的拼音（走全局拼音索引，只建一次）
   function charPinyinAny(ch) {
-    for (var i = 0; i < window.LESSONS.length; i++) {
-      var map = lessonChars(window.LESSONS[i]);
-      if (map[ch]) return map[ch];
-    }
-    return "";
+    return getPinyinIndex().any[ch] || "";
   }
 
   // =========================================================
@@ -260,23 +296,30 @@
 
   // 点字弹窗：显示拼音 + 发音
   function showCharPopup(ch, py) {
+    if (readingLesson) stopReading();
     $("popupChar").textContent = ch;
     $("popupPinyin").textContent = py || "";
     $("popupCharScreen").classList.remove("hidden");
-    // 自动发音
+    // 自动发音（先设提示文字，再调用，避免被同步 onFail 覆盖）
+    $("popupTip").textContent = "正在发音…";
     speak(ch, null, function () {
       $("popupTip").textContent = "发音加载失败，请检查网络";
     });
-    $("popupTip").textContent = "正在发音…";
   }
   function closeCharPopup() {
     $("popupCharScreen").classList.add("hidden");
-    ttsToken++; // 取消当前发音
-    if (audio) { try { audio.pause(); } catch (e) {} }
+    stopSpeaking();
   }
 
-  // 朗读整篇课文（逐句）
+  // 朗读整篇课文（逐句，可中途停止）
+  var readingLesson = false;
+  function stopReading() {
+    readingLesson = false;
+    stopSpeaking();
+    $("readBtn").textContent = "🔊 朗读全文";
+  }
   function readWholeLesson() {
+    if (readingLesson) { stopReading(); return; }
     var lesson = state.currentLesson;
     if (!lesson) return;
     var sentences = [];
@@ -284,10 +327,13 @@
       var txt = para.map(function (x) { return x[0]; }).join('').replace(/　/g, '');
       if (txt) sentences.push(txt);
     });
+    if (!sentences.length) return;
+    readingLesson = true;
     var i = 0;
     function next() {
-      if (i >= sentences.length) { $("readBtn").textContent = "🔊 朗读全文"; return; }
-      $("readBtn").textContent = "🔊 朗读中 " + (i + 1) + "/" + sentences.length;
+      if (!readingLesson) return;
+      if (i >= sentences.length) { stopReading(); return; }
+      $("readBtn").textContent = "⏹ 停止朗读（" + (i + 1) + "/" + sentences.length + "）";
       speak(sentences[i], function () { i++; setTimeout(next, 250); }, function () { i++; setTimeout(next, 250); });
     }
     next();
@@ -320,11 +366,7 @@
 
   function buildOptions(correctPy) {
     var base = stripTone(correctPy);
-    var all = [];
-    window.LESSONS.forEach(function (l) {
-      var m = lessonChars(l);
-      Object.keys(m).forEach(function (ch) { if (all.indexOf(m[ch]) === -1) all.push(m[ch]); });
-    });
+    var all = getPinyinIndex().list;
     var sameTone = shuffle(all.filter(function (p) { return stripTone(p) === base && p !== correctPy; }));
     var diffTone = shuffle(all.filter(function (p) { return stripTone(p) !== base; }));
     var picks = [];
@@ -455,8 +497,10 @@
     $("rewardChoice").classList.remove("hidden");
     $("rewardVideoWrap").classList.add("hidden");
     $("rewardGameWrap").classList.add("hidden");
+    $("gameCenterWrap").classList.add("hidden");
     $("rewardLoading").classList.add("hidden");
     $("rewardFallback").classList.add("hidden");
+    $("rewardNextBtn").classList.add("hidden");
     $("rewardReason").textContent = state.reason || "你真棒！";
     // 视频续播提示
     var lastVid = lastVideoUrl();
@@ -588,7 +632,11 @@
     $("rewardVideoWrap").classList.add("hidden");
     $("rewardVideo").classList.add("hidden");
     $("rewardLoading").classList.add("hidden");
-    $("rewardFallback").classList.remove("hidden");
+    // 还原默认兜底文案（可能被“视频都看完啦”分支改写过）
+    var fb = $("rewardFallback");
+    fb.querySelector("h2").textContent = "你真棒！";
+    fb.querySelector("p").textContent = "全部答对啦，给自己鼓鼓掌！";
+    fb.classList.remove("hidden");
     $("rewardNextBtn").classList.remove("hidden");
     launchConfetti();
     speak("你真棒");
@@ -687,12 +735,22 @@
   // =========================================================
   // 设置
   // =========================================================
-  function openSettings() { $("videoUrlInput").value = state.rewardSrc; $("settingsModal").classList.remove("hidden"); }
+  function openSettings() {
+    // 内置池地址不展示在输入框里，留空 = 使用默认奖励视频
+    var isBuiltIn = REWARD_VIDEOS.some(function (v) { return v.url === state.rewardSrc; });
+    $("videoUrlInput").value = isBuiltIn ? "" : state.rewardSrc;
+    var rwBtn = $("resetWatchedBtn");
+    if (rwBtn) rwBtn.textContent = "↺ 重置已看过的奖励视频";
+    $("settingsModal").classList.remove("hidden");
+  }
   function closeSettings() { $("settingsModal").classList.add("hidden"); }
   function saveSettings() {
     var v = $("videoUrlInput").value.trim();
-    if (v) state.rewardSrc = v;
-    try { localStorage.setItem("rewardVideoUrl", state.rewardSrc); } catch (e) {}
+    state.rewardSrc = v || DEFAULT_REWARD_VIDEO; // 清空即恢复默认
+    try {
+      if (state.rewardSrc === DEFAULT_REWARD_VIDEO) localStorage.removeItem("rewardVideoUrl");
+      else localStorage.setItem("rewardVideoUrl", state.rewardSrc);
+    } catch (e) {}
     closeSettings();
   }
 
@@ -700,6 +758,8 @@
   // 事件绑定
   // =========================================================
   function bind() {
+    // 首次触摸/点击时初始化 AudioContext（浏览器要求用户手势后才能出声）
+    document.addEventListener("pointerdown", ensureAudio, { once: true });
     $("navHome").addEventListener("click", function () { renderHome(); showScreen("home"); });
     $("navList").addEventListener("click", function () { renderList(); showScreen("list"); });
     $("navReview").addEventListener("click", function () { renderReview(); showScreen("review"); });
@@ -760,7 +820,8 @@
       renderHome(); showScreen("home");
     });
     $("gameCenterHomeBtn").addEventListener("click", function () {
-      $("gameFrame").src = "";
+      $("gameFrame").src = "about:blank";
+      $("gameCenterWrap").classList.add("hidden");
       window.Progress.clearRewardPending();
       renderHome(); showScreen("home");
     });
@@ -771,7 +832,7 @@
       showRewardChoice();
     });
     $("gameBackBtn").addEventListener("click", function () {
-      $("gameFrame").src = ""; // 卸载游戏，触发进度保存
+      $("gameFrame").src = "about:blank"; // 卸载游戏，触发进度保存（空 src 会把当前页面加载进 iframe）
       openGameCenter();
     });
     $("rewardVideoBackBtn").addEventListener("click", function () {
@@ -783,11 +844,16 @@
       state.soundOn = !state.soundOn;
       this.classList.toggle("off", !state.soundOn);
       this.textContent = state.soundOn ? "🔊" : "🔇";
-      if (!state.soundOn) ttsToken++;
+      if (!state.soundOn) stopSpeaking();
     });
     $("settingsBtn").addEventListener("click", openSettings);
     $("settingsCancel").addEventListener("click", closeSettings);
     $("settingsSave").addEventListener("click", saveSettings);
+    var rwBtn = $("resetWatchedBtn");
+    if (rwBtn) rwBtn.addEventListener("click", function () {
+      window.Progress.resetWatched();
+      this.textContent = "已重置，下次奖励会重新播放 ✓";
+    });
     document.querySelectorAll(".preset-btn").forEach(function (b) {
       b.addEventListener("click", function () { $("videoUrlInput").value = b.getAttribute("data-url"); });
     });
@@ -812,5 +878,7 @@
 
   // 暴露给数学模块
   window.speak = speak;
+  window.beep = beep;
+  window.charPinyinAny = charPinyinAny;
   window.showMathScreen = function () { showScreen("math"); };
 })();

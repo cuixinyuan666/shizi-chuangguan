@@ -31,7 +31,6 @@ html, body {
 }
 
 #app {
-  max-width: 540px;
   margin: 0 auto;
   min-height: 100vh;
   min-height: 100dvh;
@@ -173,7 +172,6 @@ html, body {
   font-size: 20px;
   font-weight: 800;
   min-height: 28px;
-  min-height: 28px;
 }
 .feedback.good { color: var(--good-d); }
 .feedback.bad { color: var(--bad-d); }
@@ -314,6 +312,7 @@ html, body {
 .math-opt:active { transform: scale(.98); }
 .math-opt.correct { background: #e3fbe9; border-color: var(--good); color: var(--good-d); }
 .math-opt.disabled { opacity: .5; pointer-events: none; }
+.math-opt.correct.disabled { opacity: 1; }
 .math-fill-input { width: 100%; border: 3px solid #ffd9b8; border-radius: 14px; padding: 14px 16px; font-size: 24px; font-weight: 800; color: var(--primary-d); outline: none; }
 .math-fill-input:focus { border-color: var(--primary); }
 .math-fill-input:disabled { opacity: .6; }

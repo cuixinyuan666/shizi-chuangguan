@@ -1,4 +1,4 @@
-package com.example.shizi;
+package com.cuixinyuan666.shizi;
 
 import com.getcapacitor.BridgeActivity;
 

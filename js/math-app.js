@@ -1,28 +1,47 @@
 /* =========================================================
    数学应用题模块（一年级上下册）
-   选择题 + 填空题（数字键盘）、点字发音+组词、对错反馈
+   选择题（含图片题）、点字发音+组词、对错反馈、答题记录持久化
    ========================================================= */
 (function () {
   "use strict";
 
   var $ = function (id) { return document.getElementById(id); };
+  var ANSWER_KEY = "shizi_math_answered_v1";
   var term = "上";
   var currentQ = null;
-  var answered = {};
+  var settled = false;   // 当前打开的这道题，本轮是否已经作答（防止重复点选项反复计分）
+  var answered = {};     // { 题目id: true/false }，持久化到 localStorage
   var rightCount = 0;
 
+  // ---------- 答题记录持久化 ----------
+  function loadAnswered() {
+    try {
+      var raw = localStorage.getItem(ANSWER_KEY);
+      if (raw) answered = JSON.parse(raw) || {};
+    } catch (e) { answered = {}; }
+  }
+  function saveAnswered() {
+    try { localStorage.setItem(ANSWER_KEY, JSON.stringify(answered)); } catch (e) {}
+  }
+  loadAnswered();
+
   // ---------- 渲染题干（逐字可点）----------
-  function renderSegments(container, segments) {
+  // interactive=false 用于选项：选项里的字不绑点读，避免“想听发音却直接提交答案”
+  function renderSegments(container, segments, interactive) {
     container.innerHTML = "";
+    if (interactive === undefined) interactive = true;
     segments.forEach(function (item) {
       var ch = item[0], py = item[1];
-      if (py) {
+      if (py && interactive) {
         var span = document.createElement("span");
         span.className = "m-hz";
         span.textContent = ch;
         span.setAttribute("data-ch", ch);
         span.setAttribute("data-py", py);
-        span.addEventListener("click", function () { showCharInfo(ch, py); });
+        span.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          showCharInfo(ch, py);
+        });
         container.appendChild(span);
       } else {
         container.appendChild(document.createTextNode(ch));
@@ -59,26 +78,10 @@
     if (window.Progress) window.Progress.recordClick(ch);
   }
 
-  // 查拼音：优先组词拼音库（覆盖全），其次题目/课文数据
+  // 查拼音：优先组词拼音库（覆盖全），其次主程序的全局索引（带缓存），不再逐题扫描
   function charPinyin(ch) {
     if (window.WORD_PINYIN && window.WORD_PINYIN[ch]) return window.WORD_PINYIN[ch];
-    var srcs = [window.MATH_QUESTIONS, window.LESSONS];
-    for (var s = 0; s < srcs.length; s++) {
-      var arr = srcs[s];
-      if (!arr) continue;
-      for (var i = 0; i < arr.length; i++) {
-        var q = arr[i];
-        var segs = q.stem || q.paras;
-        if (!segs) continue;
-        for (var j = 0; j < segs.length; j++) {
-          var para = segs[j];
-          if (!para || !para.length) continue;
-          for (var k = 0; k < para.length; k++) {
-            if (para[k][0] === ch && para[k][1]) return para[k][1];
-          }
-        }
-      }
-    }
+    if (window.charPinyinAny) return window.charPinyinAny(ch) || "";
     return "";
   }
 
@@ -101,23 +104,26 @@
       var card = document.createElement("button");
       card.className = "math-card";
       var done = answered[q.id];
-      card.innerHTML = '<span class="mc-num">' + q.id.split('-')[1].replace('m','') + '</span>' +
+      var num = q.id.split('-')[1].replace(/^[a-z]+/, ''); // m1 -> 1，img3 -> 3
+      card.innerHTML = '<span class="mc-num">' + num + '</span>' +
         '<span class="mc-text">' + q.stem.map(function (x) { return x[0]; }).join('') + '</span>' +
-        '<span class="mc-badge">' + (done ? (done ? '✅' : '❌') : (q.type === 'image' ? '🖼️' : '☑️')) + '</span>';
+        '<span class="mc-badge">' + (done === undefined ? (q.type === 'image' ? '🖼️' : '☑️') : (done ? '✅' : '❌')) + '</span>';
       card.addEventListener("click", function () { openQuestion(q); });
       box.appendChild(card);
     });
     $("termShangMath").classList.toggle("sel", term === "上");
     $("termXiaMath").classList.toggle("sel", term === "下");
-    $("mathProgress").textContent = "已做 " + Object.keys(answered).filter(function(k){return k.indexOf('-'+term+'-m')>=0;}).length + " / " + qs.length + " 题";
+    var doneCount = qs.filter(function (q) { return answered[q.id] !== undefined; }).length;
+    $("mathProgress").textContent = "已做 " + doneCount + " / " + qs.length + " 题";
   }
 
   // ---------- 打开题目 ----------
   function openQuestion(q) {
     currentQ = q;
+    settled = false;
     $("mathQuizScreen").classList.remove("hidden");
     $("mathListScreen").classList.add("hidden");
-    renderSegments($("mathStem"), q.stem);
+    renderSegments($("mathStem"), q.stem, true);
     $("mathTypeLabel").textContent = q.type === "image" ? "🖼️ 看图数数" : "☑️ 选择题";
     // 图片题：题干下方显示 SVG 图形
     var imgBox = $("mathImage");
@@ -131,47 +137,50 @@
     var ansBox = $("mathAnswerArea");
     ansBox.innerHTML = "";
 
-    // 所有题都是选择题（含图片题），不再有输入填空
+    // 所有题都是选择题（含图片题）
     (q.options || []).forEach(function (opt) {
       var b = document.createElement("button");
       b.className = "math-opt";
-      renderSegments(b, opt);
+      renderSegments(b, opt, false);
       b.addEventListener("click", function () { checkAnswer(opt.map(function (x) { return x[0]; }).join('')); });
       ansBox.appendChild(b);
     });
     $("mathFeedback").textContent = "";
     $("mathFeedback").className = "math-feedback";
-    $("mathExplain").textContent = "";
+    // 只隐藏解析区并清空文字，不能清空 #mathExplain 本身（会连同 #mathExplainText 一起删掉）
     $("mathExplain").classList.add("hidden");
+    $("mathExplainText").innerHTML = "";
     $("mathBackBtn2").classList.add("hidden");
   }
 
   // ---------- 判断对错 ----------
   function checkAnswer(val) {
-    if (!currentQ) return;
+    if (!currentQ || settled) return;
+    settled = true;
     var correct = (val === currentQ.answer);
     answered[currentQ.id] = correct;
+    saveAnswered();
+    var fb = $("mathFeedback");
     if (correct) {
       rightCount++;
-      $("mathFeedback").textContent = "✅ 答对啦！" + currentQ.answer;
-      $("mathFeedback").className = "math-feedback good";
+      fb.textContent = "✅ 答对啦！" + (currentQ.answer || "");
+      fb.className = "math-feedback good";
+      if (window.beep) window.beep(880, "sine", 0.16);
     } else {
-      $("mathFeedback").textContent = "❌ 答错了，正确答案是 " + currentQ.answer;
-      $("mathFeedback").className = "math-feedback bad";
+      fb.textContent = "❌ 答错了，正确答案是 " + (currentQ.answer || "");
+      fb.className = "math-feedback bad";
+      if (window.beep) window.beep(300, "triangle", 0.2);
     }
     // 显示解析（逐字可点）+ 返回按钮（不自动跳下一题）
     $("mathExplain").classList.remove("hidden");
-    renderSegments($("mathExplainText"), currentQ.explain);
+    renderSegments($("mathExplainText"), currentQ.explain || [], true);
     $("mathBackBtn2").classList.remove("hidden");
-    // 选择题/图片题：高亮正确项
-    if (currentQ.options) {
-      var opts = $("mathAnswerArea").querySelectorAll(".math-opt");
-      opts.forEach(function (b) {
-        var t = b.textContent;
-        if (t === currentQ.answer) b.classList.add("correct");
-        else b.classList.add("disabled");
-      });
-    }
+    // 锁定全部选项：正确项高亮，其余置灰，之后点选项不再重复判分
+    var opts = $("mathAnswerArea").querySelectorAll(".math-opt");
+    opts.forEach(function (b) {
+      if (b.textContent === currentQ.answer) b.classList.add("correct");
+      b.classList.add("disabled");
+    });
   }
 
   function backToList() {
