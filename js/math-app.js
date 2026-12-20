@@ -12,6 +12,26 @@
   var settled = false;   // 当前打开的这道题，本轮是否已经作答（防止重复点选项反复计分）
   var answered = {};     // { 题目id: true/false }，持久化到 localStorage
   var rightCount = 0;
+  var autoTimer = null;  // 答完自动跳下一题的倒计时
+  var AUTO_NEXT_SEC = { right: 2, wrong: 4 }; // 答对 2 秒、答错 4 秒（留时间看正确答案与解析）
+
+  function clearAutoNext() {
+    if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+  }
+  // 当前册的题目顺序
+  function termQuestions() {
+    return (window.MATH_QUESTIONS || []).filter(function (q) { return q.term === term; });
+  }
+  // 跳到当前册的下一题；已是最后一题则回到题目列表
+  function nextQuestion() {
+    clearAutoNext();
+    var qs = termQuestions();
+    var idx = -1;
+    for (var i = 0; i < qs.length; i++) if (currentQ && qs[i].id === currentQ.id) { idx = i; break; }
+    var next = idx >= 0 ? qs[idx + 1] : null;
+    if (next) openQuestion(next);
+    else backToList();
+  }
 
   // ---------- 答题记录持久化 ----------
   function loadAnswered() {
@@ -121,6 +141,9 @@
 
   // ---------- 打开题目 ----------
   function openQuestion(q) {
+    clearAutoNext();
+    if (window.stopSpeaking) window.stopSpeaking();
+    $("mathCharModal").classList.add("hidden");
     currentQ = q;
     settled = false;
     $("mathQuizScreen").classList.remove("hidden");
@@ -152,7 +175,9 @@
     // 只隐藏解析区并清空文字，不能清空 #mathExplain 本身（会连同 #mathExplainText 一起删掉）
     $("mathExplain").classList.add("hidden");
     $("mathExplainText").innerHTML = "";
+    $("mathNextBtn").classList.add("hidden");
     $("mathBackBtn2").classList.add("hidden");
+    window.scrollTo(0, 0);
   }
 
   // ---------- 判断对错 ----------
@@ -173,7 +198,7 @@
       fb.className = "math-feedback bad";
       if (window.beep) window.beep(300, "triangle", 0.2);
     }
-    // 显示解析（逐字可点）+ 返回按钮（不自动跳下一题）
+    // 显示解析（逐字可点），随后自动跳下一题；也可点“下一题”立即跳转
     $("mathExplain").classList.remove("hidden");
     renderSegments($("mathExplainText"), currentQ.explain || [], true);
     $("mathBackBtn2").classList.remove("hidden");
@@ -183,9 +208,25 @@
       if (b.textContent === currentQ.answer) b.classList.add("correct");
       b.classList.add("disabled");
     });
+    // 自动下一题倒计时（点字弹窗打开时暂停，关闭后继续）
+    var nextBtn = $("mathNextBtn");
+    var remain = correct ? AUTO_NEXT_SEC.right : AUTO_NEXT_SEC.wrong;
+    nextBtn.textContent = "下一题 (" + remain + "s) ➡";
+    nextBtn.classList.remove("hidden");
+    clearAutoNext();
+    autoTimer = setInterval(function () {
+      var modal = $("mathCharModal");
+      if (modal && !modal.classList.contains("hidden")) return; // 正在点字查看，暂停计时
+      if (!$("math-screen").classList.contains("active")) { clearAutoNext(); return; }
+      remain--;
+      if (remain <= 0) { clearAutoNext(); nextQuestion(); }
+      else nextBtn.textContent = "下一题 (" + remain + "s) ➡";
+    }, 1000);
   }
 
   function backToList() {
+    clearAutoNext();
+    $("mathCharModal").classList.add("hidden");
     $("mathQuizScreen").classList.add("hidden");
     $("mathListScreen").classList.remove("hidden");
     renderMathList();
@@ -199,6 +240,7 @@
     });
     $("mathBackBtn").addEventListener("click", backToList);
     $("mathBackBtn2").addEventListener("click", backToList);
+    $("mathNextBtn").addEventListener("click", nextQuestion);
     $("termShangMath").addEventListener("click", function () { term = "上"; renderMathList(); });
     $("termXiaMath").addEventListener("click", function () { term = "下"; renderMathList(); });
     $("mathCloseModal").addEventListener("click", function () { $("mathCharModal").classList.add("hidden"); });

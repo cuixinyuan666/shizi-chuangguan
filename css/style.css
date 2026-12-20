@@ -308,7 +308,8 @@ html, body {
 .m-hz { display: inline-block; cursor: pointer; border-radius: 5px; padding: 0 1px; }
 .m-hz:active { background: #ffe9d2; }
 .math-answer-area { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.math-explain, .math-feedback, #mathBackBtn2, .math-answer-area ~ .reader-tip { grid-column: 1 / -1; }
+.math-explain, .math-feedback, #mathNextBtn, #mathBackBtn2, .math-answer-area ~ .reader-tip { grid-column: 1 / -1; }
+#mathNextBtn { margin-top: 12px; }
 .math-opt { border: 3px solid #ffd9b8; background: #fff; border-radius: 12px; padding: 10px 14px; font-size: 18px; color: var(--ink); cursor: pointer; text-align: left; line-height: 1.4; }
 .math-opt:active { transform: scale(.98); }
 .math-opt.correct { background: #e3fbe9; border-color: var(--good); color: var(--good-d); }

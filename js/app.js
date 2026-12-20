@@ -951,6 +951,7 @@
   // 暴露给数学模块
   window.speak = speak;
   window.speakSequence = speakSequence;
+  window.stopSpeaking = stopSpeaking;
   window.charWordPhrase = charWordPhrase;
   window.speakCharWithGroup = speakCharWithGroup;
   window.beep = beep;
