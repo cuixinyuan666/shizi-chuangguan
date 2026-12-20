@@ -327,6 +327,34 @@ html, body {
 .math-word { font-size: 24px; font-weight: 800; color: var(--good-d); background: #e3fbe9; border-radius: 12px; padding: 10px 18px; margin: 8px 0 16px; }
 .mw-char { display: inline-block; cursor: pointer; padding: 0 2px; border-radius: 4px; }
 .mw-char:active { background: #b8e9c4; }
+.grade-tabs { margin: 0 0 10px; }
+.grade-tabs .term-btn { flex: 1; padding: 8px 4px; font-size: 14px; white-space: nowrap; }
+.math-pane { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+.math-toolbar { display: flex; gap: 8px; margin-bottom: 10px; }
+.math-toolbar .big-btn { margin: 0; flex: 1; }
+.math-topics { overflow-y: auto; flex: 1 1 auto; min-height: 0; padding-bottom: 8px; }
+.topic-card { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; border: 3px solid #ffd9b8; background: #fff; border-radius: 16px; padding: 12px; margin-bottom: 10px; text-align: left; cursor: pointer; box-shadow: 0 3px 10px rgba(255,138,61,.08); }
+.topic-card:active { transform: scale(.985); }
+.tc-icon { flex: 0 0 auto; width: 42px; height: 42px; border-radius: 13px; background: #fff0e0; font-size: 22px; display: flex; align-items: center; justify-content: center; }
+.tc-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.tc-body b { font-size: 16px; color: var(--ink); }
+.tc-body small { font-size: 12px; color: var(--muted); line-height: 1.4; }
+.tc-meta { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); margin-top: 2px; }
+.tc-bar { flex: 1; height: 7px; background: #ffe6cf; border-radius: 99px; overflow: hidden; min-width: 40px; }
+.tc-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ff8a3d, #ff5d6c); border-radius: 99px; }
+.tc-wrong { font-style: normal; color: var(--bad-d); font-weight: 700; white-space: nowrap; }
+.tc-arrow { flex: 0 0 auto; color: var(--primary); font-size: 24px; font-weight: 800; }
+.mc-tag { display: inline-block; font-size: 11px; font-weight: 700; color: var(--primary-d); background: #fff0e0; border-radius: 6px; padding: 1px 6px; margin-right: 6px; vertical-align: 1px; }
+.mc-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.math-quiz-tools { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.math-quiz-tools .small-btn { padding: 7px 12px; font-size: 13px; }
+.math-quiz-tools .math-type-label { font-size: 13px; max-width: 190px; text-align: right; }
+.math-round-result { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px 4px; }
+.math-round-result h2 { color: var(--primary-d); margin: 4px 0; }
+.math-round-stars { font-size: 34px; letter-spacing: 6px; margin: 6px 0; }
+.math-round-result .big-btn { width: 100%; max-width: 320px; }
+.math-round-result .summary-text { color: var(--muted); font-size: 16px; line-height: 1.7; margin: 4px 0 12px; }
+.math-empty { text-align: center; color: var(--muted); padding: 26px 10px; font-size: 15px; line-height: 1.7; }
 
 /* 奖励选择面板 */
 .reward-choice { width: 100%; max-width: 420px; text-align: center; padding: 0 4px; }
@@ -363,3 +391,11 @@ html, body {
 .screen { padding-bottom: 72px; }
 
 .hidden { display: none !important; }
+
+/* 设置页备份入口 */
+.backup-row { display: flex; gap: 10px; margin: 4px 0 2px; }
+.backup-row .small-btn { flex: 1; text-align: center; }
+.file-btn { display: inline-block; box-sizing: border-box; }
+
+/* 数学点字弹窗提示 */
+#mathTip { margin-top: 10px; }

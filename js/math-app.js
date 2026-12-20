@@ -1,39 +1,41 @@
 /* =========================================================
-   数学应用题模块（一年级上下册）
-   选择题（含图片题）、点字发音+组词、对错反馈、答题记录持久化
+   数学专项练习模块（小学 1~4 年级，按年级 + 专项章节组织）
+   章节练习 / 随机闯关 10 题 / 错题本 / 点字发音+组词 / 读题 / 自动下一题
    ========================================================= */
 (function () {
   "use strict";
 
   var $ = function (id) { return document.getElementById(id); };
   var ANSWER_KEY = "shizi_math_answered_v1";
-  var term = "上";
+  var GRADE_KEY = "shizi_math_grade_v1";
+  var AUTO_NEXT_SEC = { right: 2, wrong: 4 }; // 答对 2 秒、答错 4 秒（留时间看正确答案与解析）
+  var ROUND_SIZE = 10;
+  var ROUND_REWARD_RIGHT = 8; // 随机闯关 10 题一次答对 8 题及以上可领奖励
+  var GRADE_NAMES = { 1: "一年级", 2: "二年级", 3: "三年级", 4: "四年级" };
+
+  var QUESTIONS = window.MATH_QUESTIONS || [];
+  var TOPICS = window.MATH_TOPICS || [];
+  var topicMap = {};
+  TOPICS.forEach(function (t) { topicMap[t.id] = t; });
+
+  var grade = 1;
+  try {
+    var sg = parseInt(localStorage.getItem(GRADE_KEY), 10);
+    if (sg >= 1 && sg <= 4) grade = sg;
+  } catch (e) {}
+
+  var answered = {};     // { 题目id: true/false }，持久化到 localStorage
+  var view = "topics";   // topics | chapter | wrong
+  var activeTopic = null;
+  var playlist = [];     // 当前练习的题目序列（章节 / 错题本 / 随机闯关）
+  var playlistIndex = 0;
+  var playlistReturn = "topics"; // topics | chapter | wrong | round
   var currentQ = null;
   var settled = false;   // 当前打开的这道题，本轮是否已经作答（防止重复点选项反复计分）
-  var answered = {};     // { 题目id: true/false }，持久化到 localStorage
-  var rightCount = 0;
   var autoTimer = null;  // 答完自动跳下一题的倒计时
-  var AUTO_NEXT_SEC = { right: 2, wrong: 4 }; // 答对 2 秒、答错 4 秒（留时间看正确答案与解析）
+  var roundInfo = null;  // 随机闯关状态：{ right, total, grade }
 
-  function clearAutoNext() {
-    if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
-  }
-  // 当前册的题目顺序
-  function termQuestions() {
-    return (window.MATH_QUESTIONS || []).filter(function (q) { return q.term === term; });
-  }
-  // 跳到当前册的下一题；已是最后一题则回到题目列表
-  function nextQuestion() {
-    clearAutoNext();
-    var qs = termQuestions();
-    var idx = -1;
-    for (var i = 0; i < qs.length; i++) if (currentQ && qs[i].id === currentQ.id) { idx = i; break; }
-    var next = idx >= 0 ? qs[idx + 1] : null;
-    if (next) openQuestion(next);
-    else backToList();
-  }
-
-  // ---------- 答题记录持久化 ----------
+  // ---------- 基础数据 ----------
   function loadAnswered() {
     try {
       var raw = localStorage.getItem(ANSWER_KEY);
@@ -45,12 +47,46 @@
   }
   loadAnswered();
 
+  function questionsByGrade(g) {
+    return QUESTIONS.filter(function (q) { return q.grade === g; });
+  }
+  function questionsByTopic(tid) {
+    return QUESTIONS.filter(function (q) { return q.topic === tid; });
+  }
+  function wrongQuestions() {
+    return QUESTIONS.filter(function (q) { return answered[q.id] === false; });
+  }
+  function segText(segments) {
+    return (segments || []).map(function (x) { return x[0]; }).join("");
+  }
+  function problemStemText(q) { return segText(q.stem); }
+  function isJudge(q) {
+    if (!q.options || q.options.length !== 2) return false;
+    var a = segText(q.options[0]), b = segText(q.options[1]);
+    return (a === "对" && b === "错") || (a === "错" && b === "对");
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function clearAutoNext() {
+    if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+  }
+
   // ---------- 渲染题干（逐字可点）----------
   // interactive=false 用于选项：选项里的字不绑点读，避免“想听发音却直接提交答案”
   function renderSegments(container, segments, interactive) {
     container.innerHTML = "";
     if (interactive === undefined) interactive = true;
-    segments.forEach(function (item) {
+    (segments || []).forEach(function (item) {
       var ch = item[0], py = item[1];
       if (py && interactive) {
         var span = document.createElement("span");
@@ -73,12 +109,11 @@
   function showCharInfo(ch, py) {
     $("mathChar").textContent = ch;
     $("mathPinyin").textContent = py || "";
-    var group = (window.WORD_GROUPS && window.WORD_GROUPS[ch]) || ch + ch;
-    // 组词每个字都可点、可发音（如“天空的天”四个字）
-    var phrase = window.charWordPhrase ? window.charWordPhrase(ch) : (group + "的" + ch);
+    var phrase = window.charWordPhrase ? window.charWordPhrase(ch)
+      : (((window.WORD_GROUPS && window.WORD_GROUPS[ch]) || ch + ch) + "的" + ch);
     var box = $("mathWord");
     box.innerHTML = "";
-    phrase.split('').forEach(function (c) {
+    phrase.split("").forEach(function (c) {
       if (!c.trim()) return;
       var span = document.createElement("span");
       span.className = "mw-char";
@@ -87,14 +122,22 @@
       span.addEventListener("click", function () {
         $("mathChar").textContent = c;              // 顶部大字切换为所点字
         $("mathPinyin").textContent = charPinyin(c) || "";
-        speak(c);                                    // 发音
+        if (window.speakCharWithGroup) window.speakCharWithGroup(c);
+        else speak(c);
         if (window.Progress) window.Progress.recordClick(c); // 加入常复习字
       });
       box.appendChild(span);
     });
     $("mathCharModal").classList.remove("hidden");
+    $("mathTip").textContent = "🔊 正在发音…";
     // 主字发音：先读字，再读“组词的X”
-    if (window.speakCharWithGroup) window.speakCharWithGroup(ch);
+    function onAllFail() {
+      if ($("mathChar").textContent === ch) $("mathTip").textContent = "发音加载失败，请检查网络";
+    }
+    function onFinish() {
+      if ($("mathChar").textContent === ch) $("mathTip").textContent = "";
+    }
+    if (window.speakCharWithGroup) window.speakCharWithGroup(ch, onAllFail, onFinish);
     else speak(ch);
     // 点击的汉字加入复习池
     if (window.Progress) window.Progress.recordClick(ch);
@@ -117,26 +160,158 @@
     }
   }
 
-  // ---------- 题目列表 ----------
-  function renderMathList() {
+  // ---------- 列表界面 ----------
+  function showListBase() {
+    $("mathListScreen").classList.remove("hidden");
+    $("mathQuizScreen").classList.add("hidden");
+    $("mathRoundResult").classList.add("hidden");
+  }
+  function showQuizBase() {
+    $("mathListScreen").classList.add("hidden");
+    $("mathRoundResult").classList.add("hidden");
+    $("mathQuizScreen").classList.remove("hidden");
+  }
+
+  function renderTopics() {
+    view = "topics";
+    activeTopic = null;
+    $("mathTopicsView").classList.remove("hidden");
+    $("mathChapterView").classList.add("hidden");
+    $("mathGradeTabs").querySelectorAll(".term-btn").forEach(function (b) {
+      var sel = parseInt(b.getAttribute("data-grade"), 10) === grade;
+      b.classList.toggle("sel", sel);
+      b.setAttribute("aria-selected", sel ? "true" : "false");
+    });
+    var gqs = questionsByGrade(grade);
+    var done = 0, right = 0, wrong = 0;
+    gqs.forEach(function (q) {
+      if (answered[q.id] !== undefined) {
+        done++;
+        if (answered[q.id]) right++; else wrong++;
+      }
+    });
+    $("mathProgress").textContent = GRADE_NAMES[grade] + " · 共 " + gqs.length + " 题 · 已做 " + done +
+      " 题" + (done ? " · 答对 " + right + " 题" : "") + (wrong ? " · 错题 " + wrong + " 道" : "");
+    var allWrong = wrongQuestions().length;
+    $("mathWrongCount").textContent = allWrong;
+
+    var box = $("mathTopics");
+    box.innerHTML = "";
+    TOPICS.filter(function (t) { return t.grade === grade; }).forEach(function (t) {
+      var qs = questionsByTopic(t.id);
+      var doneT = 0, wrongT = 0;
+      qs.forEach(function (q) {
+        if (answered[q.id] !== undefined) {
+          doneT++;
+          if (answered[q.id] === false) wrongT++;
+        }
+      });
+      var pct = qs.length ? Math.round(doneT / qs.length * 100) : 0;
+      var card = document.createElement("button");
+      card.className = "topic-card";
+      card.innerHTML =
+        '<span class="tc-icon">' + t.icon + '</span>' +
+        '<span class="tc-body"><b>' + escapeHtml(t.name) + '</b>' +
+        '<small>' + escapeHtml(t.desc) + '</small>' +
+        '<span class="tc-meta"><span>已做 ' + doneT + '/' + qs.length + '</span>' +
+        '<span class="tc-bar"><i style="width:' + pct + '%"></i></span>' +
+        (wrongT ? '<em class="tc-wrong">错 ' + wrongT + '</em>' : '') +
+        '</span></span>' +
+        '<span class="tc-arrow">›</span>';
+      card.addEventListener("click", function () { openTopic(t.id); });
+      box.appendChild(card);
+    });
+    boxScrollTop("mathTopics");
+  }
+
+  function renderQuestionCards(qs, returnType, showTag) {
     var box = $("mathList");
     box.innerHTML = "";
-    var qs = (window.MATH_QUESTIONS || []).filter(function (q) { return q.term === term; });
-    qs.forEach(function (q) {
+    if (!qs.length) {
+      box.innerHTML = '<p class="math-empty">🎉 这里暂时没有题目，去别的专项看看吧！</p>';
+      return;
+    }
+    qs.forEach(function (q, idx) {
       var card = document.createElement("button");
       card.className = "math-card";
       var done = answered[q.id];
-      var num = q.id.split('-')[1].replace(/^[a-z]+/, ''); // m1 -> 1，img3 -> 3
-      card.innerHTML = '<span class="mc-num">' + num + '</span>' +
-        '<span class="mc-text">' + q.stem.map(function (x) { return x[0]; }).join('') + '</span>' +
-        '<span class="mc-badge">' + (done === undefined ? (q.type === 'image' ? '🖼️' : '☑️') : (done ? '✅' : '❌')) + '</span>';
-      card.addEventListener("click", function () { openQuestion(q); });
+      var badge = done === undefined ? (q.type === "image" ? "🖼️" : (isJudge(q) ? "⚖️" : "☑️")) : (done ? "✅" : "❌");
+      var t = topicMap[q.topic] || { icon: "", name: "" };
+      var tag = showTag ? '<span class="mc-tag">' + t.icon + ' ' + escapeHtml(t.name) + '</span>' : "";
+      card.innerHTML = '<span class="mc-num">' + (idx + 1) + '</span>' +
+        '<span class="mc-text">' + tag + escapeHtml(problemStemText(q)) + '</span>' +
+        '<span class="mc-badge">' + badge + '</span>';
+      card.addEventListener("click", function () { beginPlaylist(qs, idx, returnType); });
       box.appendChild(card);
     });
-    $("termShangMath").classList.toggle("sel", term === "上");
-    $("termXiaMath").classList.toggle("sel", term === "下");
-    var doneCount = qs.filter(function (q) { return answered[q.id] !== undefined; }).length;
-    $("mathProgress").textContent = "已做 " + doneCount + " / " + qs.length + " 题";
+  }
+
+  function openTopic(tid) {
+    var t = topicMap[tid];
+    if (!t) { renderTopics(); return; }
+    view = "chapter";
+    activeTopic = tid;
+    $("mathTopicsView").classList.add("hidden");
+    $("mathChapterView").classList.remove("hidden");
+    var qs = questionsByTopic(tid);
+    var done = 0, wrong = 0;
+    qs.forEach(function (q) { if (answered[q.id] !== undefined) { done++; if (answered[q.id] === false) wrong++; } });
+    $("mathChapterTitle").textContent = t.icon + " " + t.name;
+    $("mathChapterDesc").textContent = t.desc + " · 共 " + qs.length + " 题 · 已做 " + done + " 题" +
+      (wrong ? " · 错题 " + wrong + " 道" : "");
+    var startBtn = $("mathChapterStart");
+    startBtn.classList.remove("hidden");
+    startBtn.textContent = done > 0 ? "▶ 继续练习本章" : "▶ 开始练习本章";
+    renderQuestionCards(qs, "chapter", false);
+    boxScrollTop("mathList");
+  }
+
+  function openWrongView() {
+    showListBase();
+    view = "wrong";
+    activeTopic = null;
+    $("mathTopicsView").classList.add("hidden");
+    $("mathChapterView").classList.remove("hidden");
+    var qs = wrongQuestions();
+    $("mathChapterTitle").textContent = "📕 错题本";
+    $("mathChapterDesc").textContent = qs.length
+      ? "共 " + qs.length + " 道错题，答对后会自动移出错题本。"
+      : "太棒了，现在没有错题！";
+    var startBtn = $("mathChapterStart");
+    if (qs.length) {
+      startBtn.classList.remove("hidden");
+      startBtn.textContent = "▶ 重练错题";
+      renderQuestionCards(qs, "wrong", true);
+    } else {
+      startBtn.classList.add("hidden");
+      $("mathList").innerHTML = '<p class="math-empty">🎉 错题都消灭啦，继续保持！</p>';
+    }
+    boxScrollTop("mathList");
+  }
+
+  function boxScrollTop(id) {
+    var el = $(id);
+    if (el) el.scrollTop = 0;
+  }
+
+  function backToTopics() {
+    clearAutoNext();
+    if (window.stopSpeaking) window.stopSpeaking();
+    $("mathCharModal").classList.add("hidden");
+    roundInfo = null;
+    showListBase();
+    renderTopics();
+  }
+
+  // ---------- 练习会话 ----------
+  function beginPlaylist(qs, startIdx, returnTo) {
+    if (!qs || !qs.length) return;
+    if (returnTo !== "round") roundInfo = null;
+    playlist = qs.slice();
+    playlistIndex = Math.max(0, Math.min(startIdx || 0, playlist.length - 1));
+    playlistReturn = returnTo;
+    showQuizBase();
+    openQuestion(playlist[playlistIndex]);
   }
 
   // ---------- 打开题目 ----------
@@ -146,10 +321,12 @@
     $("mathCharModal").classList.add("hidden");
     currentQ = q;
     settled = false;
-    $("mathQuizScreen").classList.remove("hidden");
-    $("mathListScreen").classList.add("hidden");
+    $("mathBackBtn").textContent = playlistReturn === "round" ? "‹ 退出闯关"
+      : (playlistReturn === "wrong" ? "‹ 返回错题本" : "‹ 返回本章");
     renderSegments($("mathStem"), q.stem, true);
-    $("mathTypeLabel").textContent = q.type === "image" ? "🖼️ 看图数数" : "☑️ 选择题";
+    var t = topicMap[q.topic] || { name: "" };
+    var kind = q.type === "image" ? "看图题" : (isJudge(q) ? "判断题" : "选择题");
+    $("mathTypeLabel").textContent = t.name + " · " + kind + " · " + (playlistIndex + 1) + "/" + playlist.length;
     // 图片题：题干下方显示 SVG 图形
     var imgBox = $("mathImage");
     if (q.type === "image" && q.image) {
@@ -162,12 +339,12 @@
     var ansBox = $("mathAnswerArea");
     ansBox.innerHTML = "";
 
-    // 所有题都是选择题（含图片题）
+    // 所有题都是选择题（含图片题、判断题）
     (q.options || []).forEach(function (opt) {
       var b = document.createElement("button");
       b.className = "math-opt";
       renderSegments(b, opt, false);
-      b.addEventListener("click", function () { checkAnswer(opt.map(function (x) { return x[0]; }).join('')); });
+      b.addEventListener("click", function () { checkAnswer(segText(opt)); });
       ansBox.appendChild(b);
     });
     $("mathFeedback").textContent = "";
@@ -177,6 +354,13 @@
     $("mathExplainText").innerHTML = "";
     $("mathNextBtn").classList.add("hidden");
     window.scrollTo(0, 0);
+    boxScrollTop("app");
+  }
+
+  function speakCurrentQuestion() {
+    if (!currentQ) return;
+    var txt = problemStemText(currentQ);
+    if (txt) speak(txt);
   }
 
   // ---------- 判断对错 ----------
@@ -186,9 +370,9 @@
     var correct = (val === currentQ.answer);
     answered[currentQ.id] = correct;
     saveAnswered();
+    if (roundInfo && correct) roundInfo.right++;
     var fb = $("mathFeedback");
     if (correct) {
-      rightCount++;
       fb.textContent = "✅ 答对啦！" + (currentQ.answer || "");
       fb.className = "math-feedback good";
       if (window.beep) window.beep(880, "sine", 0.16);
@@ -209,7 +393,10 @@
     // 自动下一题倒计时（点字弹窗打开时暂停，关闭后继续）；按钮只显示“下一题”，不显示倒计时数字
     var nextBtn = $("mathNextBtn");
     var remain = correct ? AUTO_NEXT_SEC.right : AUTO_NEXT_SEC.wrong;
-    nextBtn.textContent = "下一题 ➡";
+    var isLast = playlistIndex >= playlist.length - 1;
+    nextBtn.textContent = isLast
+      ? (roundInfo ? "查看成绩 🏆" : (playlistReturn === "wrong" ? "完成重练 ✓" : "完成本章 ✓"))
+      : "下一题 ➡";
     nextBtn.classList.remove("hidden");
     clearAutoNext();
     autoTimer = setInterval(function () {
@@ -221,31 +408,160 @@
     }, 1000);
   }
 
-  function backToList() {
+  // 跳到当前练习序列的下一题；已是最后一题则结算/返回列表
+  function nextQuestion() {
     clearAutoNext();
+    if (playlistIndex + 1 < playlist.length) {
+      playlistIndex++;
+      openQuestion(playlist[playlistIndex]);
+    } else {
+      finishPlaylist();
+    }
+  }
+
+  function finishPlaylist() {
+    clearAutoNext();
+    if (window.stopSpeaking) window.stopSpeaking();
+    if (roundInfo) { showRoundResult(); return; }
+    showListBase();
+    if (playlistReturn === "wrong") openWrongView();
+    else if (activeTopic) openTopic(activeTopic);
+    else renderTopics();
+  }
+
+  // ---------- 随机闯关结算 ----------
+  function showRoundResult() {
+    if (!roundInfo) { backToTopics(); return; }
+    showListBase();
+    $("mathTopicsView").classList.add("hidden");
+    $("mathChapterView").classList.add("hidden");
+    $("mathRoundResult").classList.remove("hidden");
+    var info = roundInfo;
+    var stars = info.right >= info.total ? "⭐⭐⭐" : (info.right >= ROUND_REWARD_RIGHT ? "⭐⭐" : (info.right >= 6 ? "⭐" : "🌱"));
+    $("mathRoundTitle").textContent = info.right >= info.total ? "全对啦！太厉害了！" : "数学闯关完成！";
+    $("mathRoundStars").textContent = stars;
+    var unlocked = info.right >= ROUND_REWARD_RIGHT;
+    $("mathRoundText").textContent = "一次答对 " + info.right + " / " + info.total + " 题。" +
+      (unlocked ? "太棒了，解锁一份奖励！" : "再认真读题，多练几次就能集齐星星啦！");
+    $("mathRewardBtn").classList.toggle("hidden", !unlocked);
+    window.scrollTo(0, 0);
+  }
+
+  function claimRoundReward() {
+    if (!roundInfo || roundInfo.right < ROUND_REWARD_RIGHT) return;
+    var reason = "数学闯关一次答对 " + roundInfo.right + "/" + roundInfo.total + " 题，太棒啦！";
+    if (window.showRewardForMath) {
+      window.showRewardForMath(reason, function () {
+        if (window.showMathScreen) window.showMathScreen();
+        if (roundInfo) showRoundResult();
+        else backToTopics();
+      });
+    } else {
+      alert(reason);
+    }
+  }
+
+  function startRandomRound() {
+    clearAutoNext();
+    if (window.stopSpeaking) window.stopSpeaking();
+    var pool = questionsByGrade(grade).slice();
+    if (!pool.length) return;
+    shuffle(pool);
+    var qs = pool.slice(0, Math.min(ROUND_SIZE, pool.length));
+    roundInfo = { right: 0, total: qs.length, grade: grade };
+    beginPlaylist(qs, 0, "round");
+  }
+
+  function backFromQuiz() {
+    clearAutoNext();
+    if (window.stopSpeaking) window.stopSpeaking();
     $("mathCharModal").classList.add("hidden");
-    $("mathQuizScreen").classList.add("hidden");
-    $("mathListScreen").classList.remove("hidden");
-    renderMathList();
+    roundInfo = null;
+    showListBase();
+    if (playlistReturn === "wrong") openWrongView();
+    else if (playlistReturn === "chapter" && activeTopic) openTopic(activeTopic);
+    else renderTopics();
+  }
+
+  // 主程序切走屏幕时调用：清理计时器和发音
+  function leaveMath() {
+    clearAutoNext();
+    if (window.stopSpeaking) window.stopSpeaking();
+    $("mathCharModal").classList.add("hidden");
+  }
+
+  function resetMath() {
+    answered = {};
+    try { localStorage.removeItem(ANSWER_KEY); } catch (e) {}
+    clearAutoNext();
+    if (window.stopSpeaking) window.stopSpeaking();
+    roundInfo = null;
+    playlist = [];
+    playlistIndex = 0;
+    currentQ = null;
+    $("mathCharModal").classList.add("hidden");
+    if ($("math-screen").classList.contains("active")) {
+      showListBase();
+      backToTopics();
+    }
   }
 
   // ---------- 事件 ----------
   function bind() {
     $("navMath").addEventListener("click", function () {
       showMathScreen();
-      renderMathList();
+      roundInfo = null;
+      showListBase();
+      renderTopics();
     });
-    $("mathBackBtn").addEventListener("click", backToList);
+    $("mathBackBtn").addEventListener("click", backFromQuiz);
     $("mathNextBtn").addEventListener("click", nextQuestion);
-    $("termShangMath").addEventListener("click", function () { term = "上"; renderMathList(); });
-    $("termXiaMath").addEventListener("click", function () { term = "下"; renderMathList(); });
+    $("mathSpeakBtn").addEventListener("click", speakCurrentQuestion);
+    $("mathChapterBack").addEventListener("click", backToTopics);
+    $("mathChapterStart").addEventListener("click", function () {
+      if (view === "wrong") {
+        var wqs = wrongQuestions();
+        if (wqs.length) beginPlaylist(wqs, 0, "wrong");
+      } else if (view === "chapter" && activeTopic) {
+        var qs = questionsByTopic(activeTopic);
+        if (!qs.length) return;
+        var start = 0;
+        for (var i = 0; i < qs.length; i++) {
+          if (answered[qs[i].id] === undefined) { start = i; break; }
+        }
+        beginPlaylist(qs, start, "chapter");
+      }
+    });
+    $("mathWrongBtn").addEventListener("click", function () { openWrongView(); });
+    $("mathGradeTabs").querySelectorAll(".term-btn").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var g = parseInt(b.getAttribute("data-grade"), 10);
+        if (g >= 1 && g <= 4) {
+          grade = g;
+          try { localStorage.setItem(GRADE_KEY, String(grade)); } catch (e) {}
+          renderTopics();
+        }
+      });
+    });
+    $("mathRandomBtn").addEventListener("click", startRandomRound);
+    $("mathRoundAgain").addEventListener("click", function () {
+      roundInfo = null;
+      startRandomRound();
+    });
+    $("mathRoundBack").addEventListener("click", backToTopics);
+    $("mathRewardBtn").addEventListener("click", claimRoundReward);
     $("mathCloseModal").addEventListener("click", function () { $("mathCharModal").classList.add("hidden"); });
     $("mathCharModal").addEventListener("click", function (e) { if (e.target === this) this.classList.add("hidden"); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") {
+        if (!$("mathCharModal").classList.contains("hidden")) $("mathCharModal").classList.add("hidden");
+      }
+    });
   }
 
   function showMathScreen() {
     // 切换主APP屏幕到数学
-    window.showMathScreen();
+    if (window.showMathScreen) window.showMathScreen();
   }
 
   function init() { bind(); }
@@ -253,5 +569,11 @@
   else init();
 
   // 暴露给主APP
-  window.MathApp = { init: init, renderMathList: renderMathList };
+  window.MathApp = {
+    init: init,
+    renderMathList: renderTopics,
+    leave: leaveMath,
+    reset: resetMath,
+    backToTopics: backToTopics
+  };
 })();

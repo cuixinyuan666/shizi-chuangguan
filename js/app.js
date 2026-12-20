@@ -46,15 +46,23 @@
     quizMissed: false,
     quizResolved: false,
     quizLessonId: null,
-    quizIsReview: false
+    quizIsReview: false,
+    rewardReturn: null
   };
 
   var $ = function (id) { return document.getElementById(id); };
   var SCREENS = ["home", "list", "reader", "quiz", "summary", "review", "reward", "math"];
   var NAV_MAP = { home: "navHome", list: "navList", reader: "navList", quiz: "navList", summary: "navList", review: "navReview", math: "navMath" };
+  var quizAdvanceTimer = null, quizWrongTimer = null;
+  function clearQuizTimers() {
+    if (quizAdvanceTimer) { clearTimeout(quizAdvanceTimer); quizAdvanceTimer = null; }
+    if (quizWrongTimer) { clearTimeout(quizWrongTimer); quizWrongTimer = null; }
+  }
   function showScreen(name) {
     state.screen = name;
     if (name !== "reader" && readingLesson) stopReading();
+    if (name !== "quiz") clearQuizTimers();
+    if (name !== "math" && window.MathApp && window.MathApp.leave) window.MathApp.leave();
     SCREENS.forEach(function (s) {
       var el = $(s + "-screen");
       if (el) el.classList.toggle("active", s === name);
@@ -119,8 +127,108 @@
   var activeLoaders = [];
   var ttsToken = 0;
   var speakSeq = 0;
-  var ttsPref = {}; // 文本 -> 下次优先使用的源索引（记住上次可用的源 / 失败后该换的源）
+  var TTS_PREF_KEY = "shizi_tts_pref_v1";
+  var ttsPref = {};
+  try {
+    var savedPref = localStorage.getItem(TTS_PREF_KEY);
+    if (savedPref) {
+      var parsedPref = JSON.parse(savedPref);
+      if (parsedPref && typeof parsedPref === "object") ttsPref = parsedPref;
+    }
+  } catch (e) { ttsPref = {}; }
+  function saveTtsPref() {
+    try { localStorage.setItem(TTS_PREF_KEY, JSON.stringify(ttsPref)); } catch (e) {}
+  }
   var TTS_TIMEOUT = 3500;
+
+  // ---------- 已加载音频本地缓存（Android APP 端） ----------
+  // 网页端受第三方接口 CORS 限制无法读取音频字节；APP 端用 CapacitorHttp 原生请求下载音频并存入 IndexedDB，
+  // 同一个字/词语第二次点击直接本地播放，不依赖网络。网页端仍走原来的多源网络加载 + 系统 TTS 兜底。
+  var AUDIO_DB_NAME = "shizi_audio_cache_v1";
+  var AUDIO_STORE = "audio";
+  var audioDbPromise = null;
+  var blobUrlCache = {};
+  var cachePending = {};
+
+  function audioCacheAvailable() {
+    var cap = window.Capacitor;
+    return !!(window.indexedDB && cap && cap.Plugins && cap.Plugins.CapacitorHttp &&
+      typeof cap.Plugins.CapacitorHttp.get === "function");
+  }
+  function openAudioDb() {
+    if (!window.indexedDB) return Promise.reject(new Error("no indexedDB"));
+    if (audioDbPromise) return audioDbPromise;
+    audioDbPromise = new Promise(function (resolve, reject) {
+      try {
+        var req = window.indexedDB.open(AUDIO_DB_NAME, 1);
+        req.onupgradeneeded = function () {
+          var db = req.result;
+          if (!db.objectStoreNames.contains(AUDIO_STORE)) db.createObjectStore(AUDIO_STORE, { keyPath: "text" });
+        };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { reject(req.error || new Error("db error")); };
+      } catch (e) { reject(e); }
+    });
+    return audioDbPromise;
+  }
+  function readCachedAudio(text) {
+    return openAudioDb().then(function (db) {
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction(AUDIO_STORE, "readonly");
+          var req = tx.objectStore(AUDIO_STORE).get(text);
+          req.onsuccess = function () { resolve(req.result && req.result.blob ? req.result.blob : null); };
+          req.onerror = function () { resolve(null); };
+        } catch (e) { resolve(null); }
+      });
+    }).catch(function () { return null; });
+  }
+  function writeCachedAudio(text, blob) {
+    if (!blob || blob.size < 200) return;
+    openAudioDb().then(function (db) {
+      try {
+        var tx = db.transaction(AUDIO_STORE, "readwrite");
+        tx.objectStore(AUDIO_STORE).put({ text: text, blob: blob, ts: Date.now() });
+      } catch (e) {}
+    }).catch(function () {});
+  }
+  function removeCachedAudio(text) {
+    openAudioDb().then(function (db) {
+      try {
+        var tx = db.transaction(AUDIO_STORE, "readwrite");
+        tx.objectStore(AUDIO_STORE).delete(text);
+      } catch (e) {}
+    }).catch(function () {});
+  }
+  function base64ToBlob(b64, mime) {
+    var bin = atob(b64);
+    var len = bin.length;
+    var arr = new Uint8Array(len);
+    for (var i = 0; i < len; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: mime || "audio/mpeg" });
+  }
+  // 网络播放成功后，用原生 HTTP 再取一份存本地（后台进行，不影响当前播放）
+  function cacheAudioNative(text, si) {
+    if (!audioCacheAvailable() || cachePending[text] || blobUrlCache[text]) return;
+    cachePending[text] = true;
+    try {
+      var http = window.Capacitor.Plugins.CapacitorHttp;
+      var url = TTS_SOURCES[si](text);
+      var p = http.get({ url: url, responseType: "arraybuffer", connectTimeout: 5000, readTimeout: 8000 });
+      if (!p || typeof p.then !== "function") { delete cachePending[text]; return; }
+      p.then(function (res) {
+        delete cachePending[text];
+        if (!res || res.status !== 200 || typeof res.data !== "string" || res.data.length < 200) return;
+        var mime = "audio/mpeg";
+        if (res.headers) {
+          for (var k in res.headers) {
+            if (k && k.toLowerCase() === "content-type") { mime = res.headers[k] || mime; break; }
+          }
+        }
+        try { writeCachedAudio(text, base64ToBlob(res.data, mime)); } catch (e) {}
+      }).catch(function () { delete cachePending[text]; });
+    } catch (e) { delete cachePending[text]; }
+  }
 
   function stopActive() {
     activeAudios.forEach(function (a) { try { a.pause(); } catch (e) {} });
@@ -200,6 +308,7 @@
         try { audio.pause(); } catch (e) {}
         if (token !== ttsToken) { cancel(); return; }
         ttsPref[text] = (si + 1) % TTS_SOURCES.length; // 记住这个源不行，下次直接跳过
+        saveTtsPref();
         nextSource();
       }
       audio.onerror = failThis;
@@ -209,12 +318,64 @@
         done = true;
         clearTimer();
         ttsPref[text] = si; // 记住可用源，下次直接用
+        saveTtsPref();
+        if (audioCacheAvailable()) cacheAudioNative(text, si); // 后台存一份到本地缓存
         finish("ready", audio);
       };
       // 迟迟加载不出来（网络卡住）也要换源，不能无限等
       timer = setTimeout(function () { if (!done) failThis(); }, TTS_TIMEOUT);
       audio.src = TTS_SOURCES[si](text);
       try { audio.load(); } catch (e) {}
+    }
+    function playCachedBlob(blob) {
+      clearTimer();
+      var url = blobUrlCache[text];
+      if (!url) {
+        url = URL.createObjectURL(blob);
+        blobUrlCache[text] = url;
+      }
+      var audio = new Audio();
+      audio.preload = "auto";
+      cur = audio;
+      activeAudios.push(audio);
+      var done = false;
+      function failCached() {
+        if (done || state !== "loading") return;
+        done = true;
+        clearTimer();
+        try { audio.pause(); } catch (e) {}
+        delete blobUrlCache[text];
+        removeCachedAudio(text);
+        if (token !== ttsToken) { cancel(); return; }
+        nextSource();
+      }
+      audio.onerror = failCached;
+      audio.oncanplay = function () {
+        if (done || state !== "loading") return;
+        done = true;
+        clearTimer();
+        finish("ready", audio);
+      };
+      timer = setTimeout(failCached, 1500);
+      audio.src = url;
+      try { audio.load(); } catch (e) { failCached(); }
+    }
+    function startLoading() {
+      if (state !== "loading") return;
+      if (token !== ttsToken) { cancel(); return; }
+      if (audioCacheAvailable()) {
+        readCachedAudio(text).then(function (blob) {
+          if (state !== "loading" || token !== ttsToken) return;
+          if (blob) {
+            try { playCachedBlob(blob); return; } catch (e) {}
+          }
+          nextSource();
+        }).catch(function () {
+          if (state === "loading") nextSource();
+        });
+      } else {
+        nextSource();
+      }
     }
     var loader = {
       cancel: cancel,
@@ -228,7 +389,7 @@
       }
     };
     activeLoaders.push(loader);
-    nextSource();
+    startLoading();
     return loader;
   }
 
@@ -274,7 +435,7 @@
   }
 
   // 顺序朗读多段文本（先读字，再读组词短语）：下一段与当前段并行预加载，播完立即衔接
-  function speakSequence(parts, onFinish, onAllFail) {
+  function speakSequence(parts, onFinish, onAllFail, onPart) {
     if (!parts || !parts.length) { if (onFinish) onFinish(); return; }
     if (!state.soundOn) {
       if (onAllFail) onAllFail();
@@ -301,6 +462,7 @@
       var idx = i++;
       var loader = ensure(idx);
       ensure(idx + 1); // 趁当前段播放/加载时，把下一段提前下载好
+      if (onPart) { try { onPart(idx); } catch (e) {} }
       playPrepared(parts[idx], token, loader, function () { ok++; step(); }, function () { step(); });
     }
     step();
@@ -489,29 +651,36 @@
     });
     if (!sentences.length) return;
     readingLesson = true;
-    var i = 0;
-    function next() {
+    // 整篇按句顺序预加载朗读：下一句与当前句并行下载，句间无 250ms 空档
+    speakSequence(sentences, function () {
+      if (readingLesson) stopReading();
+    }, null, function (idx) {
       if (!readingLesson) return;
-      if (i >= sentences.length) { stopReading(); return; }
-      $("readBtn").textContent = "⏹ 停止朗读（" + (i + 1) + "/" + sentences.length + "）";
-      speak(sentences[i], function () { i++; setTimeout(next, 250); }, function () { i++; setTimeout(next, 250); });
-    }
-    next();
+      $("readBtn").textContent = "⏹ 停止朗读（" + (idx + 1) + "/" + sentences.length + "）";
+    });
   }
 
   // =========================================================
   // 测试（每课 / 复习通用）
   // =========================================================
   function startQuiz(lessonId, isReview) {
+    clearQuizTimers();
     state.quizLessonId = lessonId;
     state.quizIsReview = !!isReview;
     state.quizIdx = 0;
     state.quizFirstTry = 0;
     state.quizMissed = false;
+    state.quizResolved = false;
+    state.quizWrongCredited = false;
 
     if (isReview) {
       var pool = window.Progress.reviewPool(QUIZ_COUNT);
-      if (!pool.length) { alert("还没有复习记录，先去课文里学习吧！"); return; }
+      if (!pool.length) {
+        alert("还没有复习记录，先去课文里学习吧！");
+        renderReview();
+        showScreen("review");
+        return;
+      }
       state.quizWords = pool.map(function (it) { return { ch: it.ch, py: charPinyinAny(it.ch) }; })
         .filter(function (x) { return x.py; });
     } else {
@@ -546,9 +715,11 @@
   }
 
   function renderQuiz() {
+    clearQuizTimers();
     var item = state.quizWords[state.quizIdx];
     state.quizResolved = false;
     state.quizMissed = false;
+    state.quizWrongCredited = false;
     $("quizProgress").textContent = "第 " + (state.quizIdx + 1) + " / " + state.quizWords.length + " 字";
     $("quizFill").style.width = (state.quizIdx / state.quizWords.length * 100) + "%";
     $("quizChar").textContent = item.ch;
@@ -588,17 +759,26 @@
       setFeedback(pickPraise(), "good");
       beep(880, "sine", 0.16);
       speak(item.ch);
-      setTimeout(advanceQuiz, 750);
+      clearQuizTimers();
+      quizAdvanceTimer = setTimeout(function () {
+        quizAdvanceTimer = null;
+        if (state.screen === "quiz") advanceQuiz();
+      }, 750);
     } else {
       // 答错：只标红所点项，不揭示答案、不锁定；稍后重新洗牌从头再选
       state.quizMissed = true;
-      window.Progress.recordWrong(item.ch);
+      if (!state.quizWrongCredited) {
+        state.quizWrongCredited = true;
+        window.Progress.recordWrong(item.ch);
+      }
       btn.classList.add("wrong");
       beep(300, "triangle", 0.2);
       setFeedback("再想想～", "bad");
       var cur = item;
-      setTimeout(function () {
-        if (state.quizResolved) return;
+      if (quizWrongTimer) clearTimeout(quizWrongTimer);
+      quizWrongTimer = setTimeout(function () {
+        quizWrongTimer = null;
+        if (state.quizResolved || state.screen !== "quiz") return;
         var grid = $("quizOptions");
         grid.innerHTML = "";
         buildOptions(cur.py).forEach(function (p) {
@@ -650,6 +830,7 @@
   // =========================================================
   var rewardTimer = null, videoStarted = false;
   var currentVideoUrl = null;
+  var rewardSaveLast = 0, rewardSaveAt = 0, rewardEnded = false;
 
   // 奖励选择面板
   function showRewardChoice() {
@@ -725,6 +906,7 @@
 
     function playCurrent() {
       videoStarted = false;
+      rewardSaveLast = 0; rewardSaveAt = Date.now(); rewardEnded = false;
       var item = queue[qIdx];
       currentVideoUrl = item.url;
       loading.textContent = "🌐 正在加载奖励视频（" + (qIdx + 1) + "/" + queue.length + "）…";
@@ -737,13 +919,21 @@
         }
       }
       function onTime() {
-        if (video.currentTime > 0) window.Progress.saveVideoProgress(item.url, video.currentTime, video.duration);
+        if (video.currentTime > 0) {
+          var now = Date.now();
+          // 节流：每前进 5 秒或每 5 秒才写一次 localStorage，避免每帧读写卡顿
+          if (video.currentTime - rewardSaveLast >= 5 || now - rewardSaveAt >= 5000) {
+            rewardSaveLast = video.currentTime; rewardSaveAt = now;
+            window.Progress.saveVideoProgress(item.url, video.currentTime, video.duration);
+          }
+        }
       }
       function onPlaying() {
         videoStarted = true; loading.classList.add("hidden");
         clearRewardTimer();
       }
       function onEnded() {
+        rewardEnded = true;
         window.Progress.saveVideoProgress(item.url, 0, video.duration); // 看完清零
         window.Progress.markWatched(item.url); // 标记已看完，以后不再播放
         cleanup(); afterReward();
@@ -756,7 +946,10 @@
       video.load();
       var p = video.play();
       if (p && p.catch) p.catch(function () {
-        try { video.muted = true; video.play().catch(function () {}); } catch (e) {}
+        // 自动播放被拒绝时不静音偷跑；提示用户轻点视频开始，并暂停超时跳过
+        clearRewardTimer();
+        loading.textContent = "👆 点一下视频开始播放";
+        try { video.controls = true; } catch (e) {}
       });
       rewardTimer = setTimeout(function () { if (!videoStarted) nextVideo(); }, REWARD_TIMEOUT);
     }
@@ -773,6 +966,10 @@
     }
     function cleanup() {
       clearRewardTimer();
+      if (!rewardEnded && currentVideoUrl && video.currentTime > 1 && !video.paused) {
+        // 中途退出时补存一次进度（与节流逻辑互补）
+        window.Progress.saveVideoProgress(currentVideoUrl, video.currentTime, video.duration);
+      }
       video.onloadedmetadata = video.ontimeupdate = video.onplaying = video.onended = video.onerror = null;
     }
     window.__rewardCleanup = cleanup;
@@ -858,10 +1055,29 @@
   function afterReward() {
     if (window.__rewardCleanup) { window.__rewardCleanup(); window.__rewardCleanup = null; }
     window.Progress.clearRewardPending();
-    // 全对后自动开启下一轮（同类型）
-    if (state.quizIsReview) startQuiz(null, true);
-    else startQuiz(state.quizLessonId, false);
+    // 数学闯关奖励：看完奖励回到数学结算页
+    if (state.rewardReturn) {
+      var cb = state.rewardReturn;
+      state.rewardReturn = null;
+      try { cb(); } catch (e) {}
+      return;
+    }
+    // 全对后自动开启下一轮（同类型）；复习池已清空则回首页，避免再弹“没有复习记录”
+    if (state.quizIsReview) {
+      if (window.Progress.reviewPool(1).length) startQuiz(null, true);
+      else { renderHome(); showScreen("home"); }
+    } else {
+      startQuiz(state.quizLessonId, false);
+    }
   }
+
+  // 数学闯关达成奖励条件后，从数学结算页打开奖励界面；奖励看完/关闭后回调恢复数学页面
+  window.showRewardForMath = function (reason, callback) {
+    state.reason = reason || "数学闯关真棒！";
+    state.rewardReturn = typeof callback === "function" ? callback : null;
+    window.Progress.markRewardPending();
+    showRewardChoice();
+  };
 
   // =========================================================
   // 复习页
@@ -962,12 +1178,14 @@
     $("rewardNextBtn").addEventListener("click", afterReward);
     // 调试入口：直接看视频 / 玩游戏（不经过答题）
     $("debugVideoBtn").addEventListener("click", function () {
+      state.rewardReturn = null;
       state.reason = "调试模式 · 直接看视频";
       window.Progress.markRewardPending();
       showRewardChoice();
       playReward();
     });
     $("debugGameBtn").addEventListener("click", function () {
+      state.rewardReturn = null;
       state.reason = "调试模式 · 直接玩游戏";
       window.Progress.markRewardPending();
       showRewardChoice();
@@ -977,12 +1195,14 @@
     $("rewardHomeBtn").addEventListener("click", function () {
       if (window.__rewardCleanup) window.__rewardCleanup();
       window.Progress.clearRewardPending();
+      if (state.rewardReturn) { state.rewardReturn = null; if (window.MathApp && window.MathApp.backToTopics) window.MathApp.backToTopics(); }
       renderHome(); showScreen("home");
     });
     $("gameCenterHomeBtn").addEventListener("click", function () {
       $("gameFrame").src = "about:blank";
       $("gameCenterWrap").classList.add("hidden");
       window.Progress.clearRewardPending();
+      if (state.rewardReturn) { state.rewardReturn = null; renderHome(); showScreen("home"); return; }
       renderHome(); showScreen("home");
     });
     $("rewardVideoBtn").addEventListener("click", playReward);
@@ -1002,8 +1222,10 @@
 
     $("soundBtn").addEventListener("click", function () {
       state.soundOn = !state.soundOn;
+      try { localStorage.setItem("shizi_sound_on", state.soundOn ? "1" : "0"); } catch (e) {}
       this.classList.toggle("off", !state.soundOn);
       this.textContent = state.soundOn ? "🔊" : "🔇";
+      this.setAttribute("aria-label", state.soundOn ? "声音开" : "声音关");
       if (!state.soundOn) stopSpeaking();
     });
     $("settingsBtn").addEventListener("click", openSettings);
@@ -1020,18 +1242,62 @@
     $("settingsModal").addEventListener("click", function (e) { if (e.target === this) closeSettings(); });
 
     $("resetBtn").addEventListener("click", function () {
-      if (confirm("确定要清空所有学习记录和复习数据吗？")) { window.Progress.reset(); renderHome(); }
+      if (confirm("确定要清空所有学习记录和复习数据吗？")) {
+        window.Progress.reset();
+        if (window.MathApp && window.MathApp.reset) window.MathApp.reset();
+        renderHome();
+      }
+    });
+    // 弹窗无障碍：Esc 关闭弹窗，点击遮罩关闭弹窗
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") return;
+      if (!$("popupCharScreen").classList.contains("hidden")) closeCharPopup();
+      else if (!$("settingsModal").classList.contains("hidden")) closeSettings();
+    });
+    $("popupCharScreen").addEventListener("click", function (e) { if (e.target === this) closeCharPopup(); });
+    var exportBtn = $("exportDataBtn");
+    if (exportBtn) exportBtn.addEventListener("click", function () {
+      var data = window.Progress.exportBackup();
+      var blob = new Blob([JSON.stringify(data)], { type: "application/json" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "识字闯关-学习记录-" + new Date().toISOString().slice(0, 10) + ".json";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    });
+    var importInput = $("importDataInput");
+    if (importInput) importInput.addEventListener("change", function () {
+      var file = this.files && this.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          var obj = JSON.parse(reader.result);
+          if (!window.Progress.importBackup(obj)) { alert("文件格式不正确"); return; }
+          alert("导入成功，页面将刷新加载记录。");
+          location.reload();
+        } catch (e) { alert("文件格式不正确"); }
+      };
+      reader.readAsText(file);
     });
   }
 
   function init() {
     try { var saved = localStorage.getItem("rewardVideoUrl"); if (saved) state.rewardSrc = saved; } catch (e) {}
+    try {
+      if (localStorage.getItem("shizi_sound_on") === "0") {
+        state.soundOn = false;
+        var sb = document.getElementById("soundBtn");
+        if (sb) { sb.classList.add("off"); sb.textContent = "🔇"; sb.setAttribute("aria-label", "声音关"); }
+      }
+    } catch (e) {}
     bind();
     renderHome();
     renderList();
     showScreen("home");
     if ("serviceWorker" in navigator) {
-      window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+      window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").then(function (reg) { if (reg && reg.update) reg.update(); }).catch(function () {}); });
     }
   }
   document.addEventListener("DOMContentLoaded", init);

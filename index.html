@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <!-- 必须：去掉 Referer，否则百度 TTS 反盗链返回空内容，备用发音源全部失效 -->
   <meta name="referrer" content="no-referrer" />
-  <meta name="description" content="一年级课文识字工具：点字发音、看拼音、每课测试、智能复习。" />
+  <meta name="description" content="小学识字与数学专项练习：点字发音、看拼音、每课测试、智能复习、1~4 年级数学专项闯关。" />
   <title>识字闯关 · 课文版</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="assets/icon-192.png" />
@@ -32,7 +32,7 @@
     <div class="home-card">
       <div class="start-emoji">📚✨</div>
       <h1>课文识字闯关</h1>
-      <p class="lead">一年级上下册课文，点字就能听发音、看拼音；每课一测，全对看奖励！</p>
+      <p class="lead">一年级课文点字听发音、看拼音、每课一测；还有 1~4 年级数学专项练习，边学边闯关！</p>
       <div id="homeStats" class="stats-row"></div>
       <button id="startReadBtn" class="big-btn">📖 开始读课文</button>
       <button id="startQuizHomeBtn" class="big-btn ghost big-margin">✏️ 直接测试</button>
@@ -41,7 +41,7 @@
         <button id="debugVideoBtn" class="debug-btn">🎬 直接看视频</button>
         <button id="debugGameBtn" class="debug-btn">🎮 直接玩游戏</button>
       </div>
-      <p class="version-tag">v2.8.5 · 200题 · 判断图形综合 + 乱序</p>
+      <p class="version-tag">v2.9.0 · 数学 24 专项 455 题 · 1~4 年级</p>
     </div>
     <div class="review-card">
       <h3 id="reviewTitle">📌 复习建议</h3>
@@ -122,27 +122,49 @@
     <button id="resetBtn" class="small-btn danger">清空学习记录</button>
   </section>
 
-  <!-- 数学应用题 -->
+  <!-- 数学专项练习 -->
   <section id="math-screen" class="screen">
-    <div id="mathListScreen">
+    <div id="mathListScreen" class="math-pane">
       <div class="math-head">
-        <h2 class="list-title-inline">➕ 数学应用题</h2>
-        <div class="term-switch">
-          <button id="termShangMath" class="term-btn sel">上册</button>
-          <button id="termXiaMath" class="term-btn">下册</button>
-        </div>
+        <h2 class="list-title-inline">➕ 数学专项练习</h2>
+        <button id="mathWrongBtn" class="small-btn">📕 错题本（<span id="mathWrongCount">0</span>）</button>
+      </div>
+      <div class="grade-tabs term-switch" id="mathGradeTabs" role="tablist" aria-label="选择年级">
+        <button class="term-btn sel" data-grade="1" role="tab">一年级</button>
+        <button class="term-btn" data-grade="2" role="tab">二年级</button>
+        <button class="term-btn" data-grade="3" role="tab">三年级</button>
+        <button class="term-btn" data-grade="4" role="tab">四年级</button>
       </div>
       <p id="mathProgress" class="review-summary"></p>
-      <div class="review-explain">
-        <b>读题做题：</b>每道题的文字都可以点，点一下听发音、看组词；选择题点选项，填空题直接输入数字（会自动弹数字键盘）。提交后立刻知道对不对。
+
+      <div id="mathTopicsView" class="math-pane">
+        <div class="math-toolbar">
+          <button id="mathRandomBtn" class="big-btn small">🎲 随机闯关 10 题</button>
+        </div>
+        <div class="review-explain">
+          <b>专项练习：</b>按年级选择专项章节。题目里的汉字都能点读，点“🔊 读题”听整题；答完自动进入下一题，也可以点“下一题”按钮。
+        </div>
+        <div id="mathTopics" class="math-topics"></div>
       </div>
-      <div id="mathList" class="math-list"></div>
+
+      <div id="mathChapterView" class="math-pane hidden">
+        <div class="list-head">
+          <button id="mathChapterBack" class="back-btn">‹ 返回专项列表</button>
+          <span id="mathChapterTitle" class="math-type-label"></span>
+        </div>
+        <p id="mathChapterDesc" class="review-summary"></p>
+        <button id="mathChapterStart" class="big-btn small">▶ 开始练习本章</button>
+        <div id="mathList" class="math-list"></div>
+      </div>
     </div>
 
     <div id="mathQuizScreen" class="hidden">
       <div class="list-head">
         <button id="mathBackBtn" class="back-btn">‹ 返回题目列表</button>
-        <span id="mathTypeLabel" class="math-type-label"></span>
+        <div class="math-quiz-tools">
+          <button id="mathSpeakBtn" class="small-btn" aria-label="朗读题目">🔊 读题</button>
+          <span id="mathTypeLabel" class="math-type-label"></span>
+        </div>
       </div>
       <div class="math-stem-card">
         <div id="mathStem" class="math-stem"></div>
@@ -156,6 +178,16 @@
       </div>
       <button id="mathNextBtn" class="big-btn hidden">下一题 ➡</button>
       <p class="reader-tip">💡 点题目里的汉字：听发音 + 看组词</p>
+    </div>
+
+    <div id="mathRoundResult" class="math-round-result hidden">
+      <div class="celebrate-emoji">🏆</div>
+      <h2 id="mathRoundTitle">数学闯关完成！</h2>
+      <div id="mathRoundStars" class="stars math-round-stars">⭐⭐⭐</div>
+      <p id="mathRoundText" class="summary-text"></p>
+      <button id="mathRewardBtn" class="big-btn hidden">🎁 领取奖励</button>
+      <button id="mathRoundAgain" class="big-btn">🎲 再来一组</button>
+      <button id="mathRoundBack" class="big-btn ghost">返回专项列表</button>
     </div>
   </section>
 
@@ -229,9 +261,9 @@
 </div>
 
 <!-- 点字弹窗 -->
-<div id="popupCharScreen" class="modal hidden">
+<div id="popupCharScreen" class="modal hidden" role="dialog" aria-modal="true" aria-label="汉字读音">
   <div class="modal-card char-popup">
-    <button id="closePopup" class="popup-close">✕</button>
+    <button id="closePopup" class="popup-close" aria-label="关闭">✕</button>
     <div id="popupChar" class="popup-char">字</div>
     <div id="popupPinyin" class="popup-pinyin">pīn yīn</div>
     <div id="popupWord" class="popup-word"></div>
@@ -241,9 +273,9 @@
 </div>
 
 <!-- 数学点字弹窗：拼音 + 组词 + 发音 -->
-<div id="mathCharModal" class="modal hidden">
+<div id="mathCharModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="汉字读音和组词">
   <div class="modal-card char-popup">
-    <button id="mathCloseModal" class="popup-close">✕</button>
+    <button id="mathCloseModal" class="popup-close" aria-label="关闭">✕</button>
     <div id="mathChar" class="popup-char">字</div>
     <div id="mathPinyin" class="popup-pinyin">pīn yīn</div>
     <div id="mathWord" class="math-word">天空的天</div>
@@ -252,7 +284,7 @@
 </div>
 
 <!-- 设置弹窗 -->
-<div id="settingsModal" class="modal hidden">
+<div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="设置">
   <div class="modal-card">
     <h3>⚙️ 设置</h3>
     <label class="field-label">奖励小视频地址（公开网址，以 .mp4 结尾）</label>
@@ -266,6 +298,13 @@
     </div>
     <p class="field-tip">💡 默认从上面 3 个视频里每轮随机播放、失败自动换下一个。想固定只看某一个，点上方按钮或粘贴你自己的网址保存即可。</p>
     <button id="resetWatchedBtn" class="small-btn" style="margin: 0 0 14px">↺ 重置已看过的奖励视频</button>
+    <div class="backup-row">
+      <button id="exportDataBtn" class="small-btn">💾 导出学习记录</button>
+      <label class="small-btn file-btn">📂 导入学习记录
+        <input id="importDataInput" type="file" accept="application/json,.json" hidden />
+      </label>
+    </div>
+    <p class="field-tip">换手机/重装前可先导出备份；导入后页面会自动刷新。</p>
     <div class="modal-actions">
       <button id="settingsCancel" class="ghost-btn">取消</button>
       <button id="settingsSave" class="big-btn small">保存</button>

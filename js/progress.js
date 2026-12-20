@@ -130,7 +130,34 @@
     return g.state;
   }
 
-  function reset() { data = {}; reward = { pending: false, totalRight: 0, video: {}, game: {}, watched: {}, lastRound: 0 }; save(); saveReward(); }
+  function reset() {
+    data = {}; reward = { pending: false, totalRight: 0, video: {}, game: {}, watched: {}, lastRound: 0 };
+    save(); saveReward();
+    try { localStorage.removeItem("shizi_math_answered_v1"); } catch (e) {}
+  }
+
+  // ---------- 学习记录备份 / 恢复 ----------
+  var BACKUP_KEYS = [
+    "shizi_progress_v2", "shizi_reward_v2", "shizi_math_answered_v1", "shizi_math_grade_v1",
+    "shizi_tts_pref_v1", "shizi_sound_on", "rewardVideoUrl"
+  ];
+  function exportBackup() {
+    var out = { app: "shizi-chuangguan", version: 1, exportedAt: new Date().toISOString(), data: {} };
+    BACKUP_KEYS.forEach(function (k) {
+      try { var v = localStorage.getItem(k); if (v !== null) out.data[k] = v; } catch (e) {}
+    });
+    return out;
+  }
+  function importBackup(obj) {
+    if (!obj || typeof obj !== "object" || !obj.data || typeof obj.data !== "object") return false;
+    var n = 0;
+    Object.keys(obj.data).forEach(function (k) {
+      if (BACKUP_KEYS.indexOf(k) >= 0 && typeof obj.data[k] === "string") {
+        try { localStorage.setItem(k, obj.data[k]); n++; } catch (e) {}
+      }
+    });
+    return n > 0;
+  }
 
   load();
 
@@ -142,6 +169,7 @@
     isRewardPending: isRewardPending, rewardProgress: rewardProgress, resetRewardCounter: resetRewardCounter,
     saveVideoProgress: saveVideoProgress, getVideoProgress: getVideoProgress,
     markWatched: markWatched, isWatched: isWatched, watchedCount: watchedCount, resetWatched: resetWatched,
-    saveGameProgress: saveGameProgress, getGameProgress: getGameProgress
+    saveGameProgress: saveGameProgress, getGameProgress: getGameProgress,
+    exportBackup: exportBackup, importBackup: importBackup
   };
 })();

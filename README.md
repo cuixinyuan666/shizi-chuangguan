@@ -1,98 +1,86 @@
-# 小学生识字闯关 🌟
+# 识字闯关 · 课文版 + 数学专项练习 🌟
 
-看汉字 → 选出正确的**拼音和声调** → 一轮 10 个字全部一次答对，就联网播放约 1 分钟的**奖励小视频**；视频结束自动进入下一轮，无限循环练习。
+面向小学生的识字与数学练习应用：课文点字听发音、看拼音、每课拼音测试、智能复习；配套 1~4 年级数学专项练习。纯静态前端（PWA）+ Capacitor 5 安卓工程。
 
-- 📱 移动端优先，大字号、大按钮，适合小学生
-- 🔊 点汉字可听读音（依赖系统中文语音；无声时自动静音）
-- 🎯 选项含「同音节不同声调」干扰项，重点练声调
-- 🌐 奖励视频地址可在「设置」里更换；断网或加载失败会自动播放庆祝动画
-- 📲 既是网页，也能「添加到主屏幕」当 App，还能编译成安卓 APK
+- 📖 **课文识字**：一年级上下册课文，点任意汉字弹出拼音与组词；先读单字，紧随连读“组词的X”（如“天”→“天空的天”），发音自动多源切换并预加载下一段
+- 🧪 **拼音测试**：看汉字选拼音与声调（含同音节不同声调干扰项），一轮 10 字全对或累计答对 20 字解锁奖励
+- 📌 **智能复习**：点字、答错、答对都会更新掌握度，优先复习薄弱字
+- ➕ **数学专项（1~4 年级）**：24 个专项章节、455 道选择题（含判断与看图题），支持章节练习、随机闯关 10 题、错题本、读题、点题干汉字发音与组词
+- 🏆 **奖励中心**：奖励视频（支持续播/已看过滤）或内置小游戏，数学闯关一次答对 8 题及以上也可领取奖励
+- 🔊 **发音优化**：自定义多音字拼音；安卓 APP 端通过 CapacitorHttp + IndexedDB 本地缓存已加载音频，二次点击不再等待网络
 
 ---
 
 ## 一、直接当网页用
 
-### 方式 A：本地服务器（推荐，PWA / 视频最稳）
 ```bash
 cd 本项目目录
-node serve.js          # 或其他静态服务器，如：python3 -m http.server 8080
+node serve.js          # 或 python3 -m http.server 8080
 # 浏览器打开 http://localhost:8080
 ```
 
-### 方式 B：手机上当 App（PWA）
-1. 用手机浏览器打开上面的网址（需通过局域网 IP 或部署到公网/HTTPS）。
-2. 安卓 Chrome：点右上角「⋮」→ **添加到主屏幕**；iOS Safari：**分享 → 添加到主屏幕**。
-3. 桌面上出现「识字闯关」图标，点开即全屏运行，可离线使用（奖励视频需联网）。
-
-> 直接双击 `index.html` 也能玩，但 Service Worker（离线缓存）和个别浏览器的跨域限制需要在 http(s) 下才完整。
+手机浏览器打开后可“添加到主屏幕”当 PWA 使用；Service Worker 预缓存应用外壳与轻量小游戏，离线可玩（奖励视频与首次发音需联网）。
 
 ---
 
 ## 二、编译成安卓 APP（APK）
 
-基于 [Capacitor](https://capacitorjs.com/)，把同一套网页打包成原生安卓应用。
+基于 [Capacitor](https://capacitorjs.com/)：
 
-### 1. 安装依赖（只需一次）
 ```bash
 npm install
+npm run build          # 生成 www/
+npx cap sync android   # 同步到安卓工程
 ```
 
-### 2. 生成 www/ 资源并同步
+然后用 Android Studio 打开 `android/` 构建 APK，或命令行：
+
 ```bash
-npm run build        # 把网页复制到 www/
-npx cap sync android   # 同步到安卓原生工程（首次会生成 android/ 目录）
+cd android && ./gradlew assembleDebug
+# 产物：android/app/build/outputs/apk/debug/app-debug.apk
 ```
-> 若尚未添加安卓平台，先执行一次：`npx cap add android`
-
-### 3. 用 Android Studio 构建 APK
-```bash
-npx cap open android
-```
-在 Android Studio 里：**Build → Build Bundle(s) / APK(s) → Build APK(s)**，
-生成的 APK 在 `android/app/build/outputs/apk/debug/` 下，传到手机安装即可。
-（构建 APK 需要本机安装 Android SDK / Android Studio。）
-
-之后每次修改网页后，重新 `npm run build && npx cap sync android` 即可。
 
 ---
 
-## 三、奖励小视频
+## 三、功能说明
 
-- 默认使用公开示例视频 `https://media.w3.org/2010/05/sintel/trailer.mp4`（联网加载）。
-- 想换成更可爱的幼儿动画：点界面右上角 **⚙️ 设置**，粘贴一个以 `.mp4` 结尾的公开网址并保存。
-  - 公共领域卡通可到 Internet Archive「PD Cartoon Collection」等站点获取直链。
-  - 家长也可把自家视频文件放到服务器，填入其网址。
-- 若网络不可用或视频加载超时（12 秒），会自动播放内置**庆祝动画**（彩带 + 语音「你真棒」），保证孩子始终有正向反馈。
+### 数学专项
+- 按年级分 4 个标签，每个年级 6 个专项章节（共 24 个）：
+  - 一年级：20以内加减法、100以内加减法、数的认识与找规律、几和第几、认识图形、人民币与钟表
+  - 二年级：表内乘除法、混合运算与两步应用题、万以内数的认识、长度/质量/时间、角与图形运动、搭配与推理
+  - 三年级：多位数乘除法、分数与小数的初步认识、周长与面积、年月日与24时计时法、集合与搭配、估算与解决问题
+  - 四年级：大数的认识、三位数乘两位数与除数是两位数的除法、四则运算与运算定律、小数的意义与加减法、角/平行/三角形/四边形、平均数/统计图/鸡兔同笼
+- 所有题目均为选择题（判断题即“对/错”两个选项，看图题在图下选择）；答完自动跳下一题（答对 2 秒、答错 4 秒，也可随时点“下一题”）
+- 题干每个汉字可点击查看拼音、组词并连读；顶部“读题”可朗读整题
+- 每道题记录对错，错题自动进入错题本，答对后移出
+- 随机闯关 10 题：全对 3 星、答对 8 题 2 星并可领取奖励
 
-> 提示：浏览器自动播放带声音的视频通常需要在用户先点击过页面后才允许。本应用开始按钮即是一次点击，正常情况下奖励视频可带声音自动播放；若被拦截会自动静音重试并开放控件。
+### 发音链路
+- 主逻辑：`js/app.js` 中 `loadAudio / playPrepared / speakSequence`
+- 音源：有道（type=2 / type=1）→ 百度 gettts → 系统 TTS 兜底；可用音源记忆持久化到 `localStorage`
+- 安卓 APP 端首次联网播放成功后后台缓存到 IndexedDB，后续直接本地播放
 
----
-
-## 四、扩展字库
-
-所有汉字集中在 `js/data.js` 的 `HANZI_DATA` 数组：
-```js
-{ word: "字", py: "zì", mean: "汉字" }
-```
-- `word`：汉字
-- `py`：带声调的拼音（声调由拼音里的声调符号自动识别，无需另标）
-- `mean`：简单释义（答错揭示时显示）
-
-增删条目后刷新页面即可生效；一轮默认抽取 10 个字（见 `js/app.js` 中 `WORDS_PER_ROUND`）。
+### 数据与备份
+- 学习记录、奖励进度、数学答题记录、发音偏好均保存在浏览器 `localStorage`
+- 设置页支持导出/导入学习记录 JSON；重置学习记录会同步清空数学错题记录
 
 ---
 
-## 目录结构
+## 四、目录结构
+
 ```
 index.html              入口页面
 css/style.css           样式（移动端优先）
-js/data.js              汉字词库
-js/app.js               闯关 / 奖励 / 设置逻辑
-manifest.webmanifest    PWA 配置
-sw.js                   Service Worker（离线缓存）
-assets/                 图标
+js/lessons.js           课文数据（含拼音）
+js/words.js             组词与拼音库
+js/progress.js          学习进度 / 复习策略 / 奖励进度 / 备份
+js/app.js               主逻辑：课文、点字发音、测试、奖励、设置
+js/math.js              数学题库：MATH_TOPICS（24 专项）+ MATH_QUESTIONS（455 题）
+js/math-app.js          数学界面逻辑：专项/章节/随机闯关/错题本/读题/结算
+games/                  内置小游戏（hanzi-slider、hanzi-study、math-games、snake、tetris）
+videos/                 本地奖励视频
+android/                Capacitor 安卓工程
+sw.js                   Service Worker 离线缓存
 serve.js                本地预览服务器
 build-www.js            复制资源到 www/（供 Capacitor 使用）
-capacitor.config.json   Capacitor 配置
-package.json            依赖与脚本
 ```
