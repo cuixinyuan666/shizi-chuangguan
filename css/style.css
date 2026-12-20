@@ -67,7 +67,9 @@ html, body {
 
 /* 屏幕切换 */
 .screen { display: none; flex: 1 1 auto; flex-direction: column; padding: 10px 18px 24px; min-width: 0; max-width: 100%; }
-.screen.active { display: flex; }
+.screen.active { display: flex; animation: screenIn .2s ease; }
+@keyframes screenIn { from { opacity: .55; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .screen.active { animation: none; } .celebrate-emoji { animation: none; } }
 
 /* 开始界面 */
 .start-card {
@@ -183,10 +185,47 @@ html, body {
 .summary-text { font-size: 18px; color: var(--ink); margin: 6px 0 22px; line-height: 1.6; overflow-wrap: anywhere; }
 
 /* 奖励界面 */
-.screen.reward { position: absolute; inset: 0; background: #1d1530; z-index: 30; align-items: center; justify-content: center; padding: 0; }
-.reward-inner { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; gap: 14px; }
-.reward-loading { color: #ffe9d2; font-size: 18px; font-weight: 700; }
-.reward-video { width: 100%; max-height: 70vh; border-radius: 16px; background: #000; }
+.screen.reward {
+  position: absolute; inset: 0; z-index: 30; align-items: center; justify-content: center; padding: 0;
+  background:
+    radial-gradient(circle at 15% 12%, rgba(124, 92, 255, .35) 0%, transparent 36%),
+    radial-gradient(circle at 86% 80%, rgba(255, 112, 160, .22) 0%, transparent 38%),
+    linear-gradient(180deg, #241a42 0%, #17112b 100%);
+  overflow: hidden;
+}
+.screen.reward::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .55;
+  background-image:
+    radial-gradient(2px 2px at 12% 18%, #fff6c7 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 28% 8%, #ffffff 50%, transparent 51%),
+    radial-gradient(2px 2px at 74% 14%, #ffe9a8 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 90% 34%, #ffffff 50%, transparent 51%),
+    radial-gradient(2px 2px at 8% 62%, #d8c7ff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 64% 76%, #fff6c7 50%, transparent 51%),
+    radial-gradient(2px 2px at 94% 88%, #ffffff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 36% 92%, #ffe9a8 50%, transparent 51%);
+}
+.reward-inner { position: relative; z-index: 1; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; gap: 10px; min-height: 0; }
+/* 竖屏 9:16 奖励视频 */
+#rewardVideoWrap { position: relative; width: 100%; max-width: none; height: 100%; min-height: 0; justify-content: center; gap: 8px; }
+.video-stage { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+.reward-video {
+  display: block; width: auto; height: auto; background: #000;
+  height: min(calc(100dvh - 176px), calc(92vw * 16 / 9), 740px);
+  max-width: 92vw; aspect-ratio: 9 / 16; object-fit: contain;
+  border-radius: 22px; box-shadow: 0 20px 52px rgba(0,0,0,.55), 0 0 0 3px rgba(255,255,255,.12);
+}
+.video-back-btn {
+  position: absolute; top: 0; left: 0; z-index: 4; align-self: auto !important;
+  min-height: 40px; padding: 8px 13px; font-size: 14px; border-radius: 12px;
+  border: none; background: rgba(255,255,255,.92); color: #f5701c;
+  box-shadow: 0 6px 16px rgba(0,0,0,.28);
+}
+.video-tip { margin: 0; text-align: center; font-size: 12px; color: #cbb9de; font-weight: 600; }
+.reward-loading {
+  position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center;
+  text-align: center; padding: 24px; color: #ffe9d2; font-size: 17px; font-weight: 700; pointer-events: none;
+}
 .reward-fallback { text-align: center; color: #fff; }
 .reward-fallback h2 { font-size: 32px; margin: 8px 0; }
 .reward-fallback p { font-size: 18px; color: #ffe9d2; }
@@ -359,34 +398,56 @@ html, body {
 /* 奖励选择面板 */
 .reward-choice { width: 100%; max-width: 420px; text-align: center; padding: 0 4px; }
 .reward-option { box-sizing: border-box; }
-.reward-choice h2 { color: #ffd166; font-size: 26px; margin: 6px 0; }
-.reward-reason { color: #ffe9d2; font-size: 15px; margin: 0 0 14px; }
-.reward-option { display: flex; align-items: center; gap: 12px; width: 100%; border: 2px solid rgba(255,255,255,.25); background: rgba(255,255,255,.12); border-radius: 14px; padding: 11px 14px; margin-bottom: 10px; cursor: pointer; text-align: left; color: #fff; }
+.reward-choice h2 { color: #ffd166; font-size: 28px; margin: 6px 0; }
+.reward-reason { color: #ffe9d2; font-size: 16px; line-height: 1.55; margin: 0 6px 16px; }
+.reward-option { display: flex; align-items: center; gap: 13px; width: 100%; border: 1.5px solid rgba(255,255,255,.22); background: linear-gradient(135deg, rgba(255,255,255,.17), rgba(255,255,255,.08)); border-radius: 18px; padding: 13px 15px; margin-bottom: 11px; cursor: pointer; text-align: left; color: #fff; transition: transform .08s ease, background .15s ease; }
 .reward-option:active { transform: scale(.98); background: rgba(255,255,255,.2); }
-.ro-icon { font-size: 38px; }
+.ro-icon { width: 50px; height: 50px; border-radius: 16px; background: rgba(255,255,255,.14); display: inline-flex; align-items: center; justify-content: center; font-size: 30px; flex: 0 0 auto; }
 .ro-text { flex: 1; display: flex; flex-direction: column; }
-.ro-text b { font-size: 19px; }
-.ro-text small { font-size: 13px; color: #ffd9b8; margin-top: 3px; }
+.ro-text b { font-size: 20px; }
+.ro-text small { font-size: 13px; color: #ffd9b8; margin-top: 4px; line-height: 1.35; }
 .ro-arrow { font-size: 30px; color: #ffd166; }
 .reward-note { font-size: 12px; color: #c9b8d8; margin-top: 14px; }
 .reward-media { width: 100%; max-width: 480px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .reward-media .ghost-btn { align-self: flex-start; }
-.game-head { display: flex; align-items: center; justify-content: space-between; width: 100%; }
-.game-title { color: #ffd166; font-size: 18px; font-weight: 800; }
+.game-head { display: flex; align-items: center; justify-content: space-between; width: 100%; position: relative; }
+.game-title { color: #ffd166; font-size: 18px; font-weight: 800; position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; pointer-events: none; }
 .game-frame { width: 100%; height: 66vh; border: none; border-radius: 16px; background: #fff; }
+/* 游戏全屏容器：覆盖整个手机视口，只保留一条紧凑顶栏 */
+#rewardGameWrap {
+  position: fixed; inset: 0; z-index: 45; width: 100vw; max-width: none;
+  height: 100vh; height: 100dvh; padding: 0; gap: 0;
+  align-items: stretch; justify-content: flex-start;
+  background: linear-gradient(165deg, #1b2142 0%, #242b55 55%, #2b2350 100%);
+}
+#rewardGameWrap .game-head {
+  flex: 0 0 auto; height: calc(46px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 10px 0;
+  background: rgba(10,14,34,.86); border-bottom: 1px solid rgba(255,255,255,.1);
+  position: relative; z-index: 2;
+}
+#rewardGameWrap .ghost-btn {
+  align-self: center; min-height: 36px; padding: 6px 12px; font-size: 14px; border-radius: 11px;
+  border: none; background: rgba(255,255,255,.14); color: #fff; font-weight: 800;
+}
+#rewardGameWrap .game-title { font-size: 16px; color: #ffd166; }
+#rewardGameWrap .game-frame {
+  flex: 1 1 auto; display: block; width: 100%; height: auto; min-height: 0;
+  border: none; border-radius: 0; background: #1b2142;
+}
 .game-list { width: 100%; }
-.game-card { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; border: 2px solid rgba(255,255,255,.25); background: rgba(255,255,255,.12); border-radius: 14px; padding: 9px 12px; margin-bottom: 8px; cursor: pointer; text-align: left; color: #fff; }
+.game-card { display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; border: 1.5px solid rgba(255,255,255,.18); background: linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.08)); border-radius: 18px; padding: 10px 12px; margin-bottom: 9px; cursor: pointer; text-align: left; color: #fff; transition: transform .08s ease, background .15s ease; }
 .game-card:active { transform: scale(.98); background: rgba(255,255,255,.2); }
-.gc-icon { font-size: 30px; }
+.gc-icon { width: 48px; height: 48px; border-radius: 15px; background: rgba(255,255,255,.14); display: inline-flex; align-items: center; justify-content: center; font-size: 28px; flex: 0 0 auto; }
 .gc-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-.gc-text b { font-size: 16px; }
-.gc-text small { font-size: 12px; color: #ffd9b8; margin-top: 2px; }
+.gc-text b { font-size: 17px; }
+.gc-text small { font-size: 12.5px; color: #ffd9b8; margin-top: 3px; line-height: 1.35; }
 .gc-text em { font-size: 11px; color: #9be7a5; margin-top: 2px; font-style: normal; }
 .gc-arrow { font-size: 24px; color: #ffd166; }
 
 /* 底部导航 */
 .bottom-nav { flex: 0 0 auto; display: flex; background: #fff; border-top: 2px solid #ffe9d2; position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); z-index: 20; width: 100%; max-width: min(540px, 100%); box-shadow: 0 -3px 12px rgba(0,0,0,.06); }
-.nav-btn { flex: 1 1 0; min-width: 0; border: none; background: transparent; color: var(--muted); font-size: 14px; font-weight: 800; padding: 12px 2px; cursor: pointer; white-space: nowrap; }
+.nav-btn { flex: 1 1 0; min-width: 0; border: none; background: transparent; color: var(--muted); font-size: 14px; font-weight: 800; padding: 12px 2px calc(12px + env(safe-area-inset-bottom)); cursor: pointer; white-space: nowrap; touch-action: manipulation; }
 .nav-btn.active { color: var(--primary-d); }
 .screen { padding-bottom: 72px; }
 

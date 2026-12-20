@@ -6,11 +6,11 @@
   "use strict";
 
   // ---------- 配置 ----------
-  // 奖励视频池：可直连的公开卡通/自然短片，每轮随机一个；失败自动换下一个
+  // 奖励视频池：内置 3 支原创竖屏 9:16 儿童卡通小短片（离线可看），每轮随机一个；失败自动换下一个
   var REWARD_VIDEOS = [
-    { name: "奖励动画1（75秒）", url: "videos/reward1.mp4" },
-    { name: "奖励动画2（70秒）", url: "videos/reward2.mp4" },
-    { name: "Sintel 预告（52秒）", url: "https://media.w3.org/2010/05/sintel/trailer.mp4" }
+    { name: "小黄龙·泡泡乐园（竖屏 20秒）", url: "videos/reward_dragon.mp4" },
+    { name: "粉粉猪·彩虹雨（竖屏 20秒）", url: "videos/reward_pig.mp4" },
+    { name: "小狗巡逻队·出发啦（竖屏 20秒）", url: "videos/reward_puppy.mp4" }
   ];
   var DEFAULT_REWARD_VIDEO = REWARD_VIDEOS[0].url;
   var REWARD_TIMEOUT = 12000;
@@ -21,8 +21,8 @@
     { id: "hanzi-slider", name: "汉字抽抽乐", icon: "🧩", desc: "拖偏旁组汉字，带拼音", path: "games/hanzi-slider/index.html" },
     { id: "hanzi-study", name: "识字小达人", icon: "✏️", desc: "听音识字、笔顺书写、古诗数学", path: "games/hanzi-study/index.html" },
     { id: "math-games", name: "趣味数学", icon: "🎮", desc: "比大小、加法、数一数、找不同", path: "games/math-games/index.html" },
-    { id: "snake", name: "贪吃蛇", icon: "🐍", desc: "经典贪吃蛇，方向键或滑动", path: "games/snake/index.html" },
-    { id: "tetris", name: "俄罗斯方块", icon: "🧱", desc: "经典俄罗斯方块", path: "games/tetris/index.html" }
+    { id: "snake", name: "贪吃蛇", icon: "🐍", desc: "全屏畅玩，滑动屏幕控制方向", path: "games/snake/index.html" },
+    { id: "tetris", name: "俄罗斯方块", icon: "🧱", desc: "全屏触控，大按钮轻松摆放", path: "games/tetris/index.html" }
   ];
 
   // 发音源：有道快但约 1/4 的字返回 500；换一套参数再覆盖一部分；百度作为主兜底
@@ -65,6 +65,10 @@
     if (name !== "reader" && readingLesson) stopReading();
     if (name !== "quiz") clearQuizTimers();
     if (name !== "quiz") stopAnnouncer();
+    if (name !== "reward") {
+      var rvEl = $("rewardVideo");
+      if (rvEl && !rvEl.paused) { try { rvEl.pause(); } catch (e) {} }
+    }
     if (name !== "math" && window.MathApp && window.MathApp.leave) window.MathApp.leave();
     SCREENS.forEach(function (s) {
       var el = $(s + "-screen");
@@ -490,6 +494,12 @@
 
   // 简单音效（答对/答错）
   var audioCtx = null;
+  function tapSfx() {
+    if (!state.soundOn) return;
+    ensureAudio();
+    sfxTone(740, 0, 0.055, "sine", 0.055);
+    sfxTone(988, 0.025, 0.045, "sine", 0.032);
+  }
   function ensureAudio() {
     if (!audioCtx) {
       try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
@@ -1056,12 +1066,13 @@
     // 视频续播提示
     var lastVid = lastVideoUrl();
     var vp = lastVid ? window.Progress.getVideoProgress(lastVid) : null;
+    var fixedVideo = state.rewardSrc && state.rewardSrc !== DEFAULT_REWARD_VIDEO;
     $("rewardVideoSub").textContent = (vp && vp.time > 0)
       ? "上次看到 " + fmtTime(vp.time) + "，可接着看"
-      : "看一段有趣的卡通短片";
+      : (fixedVideo ? "播放你选定的竖屏小短片" : "看竖屏卡通小短片（离线可看）");
     // 游戏进度提示
     var gp = window.Progress.getGameProgress("hanzi-slider");
-    $("rewardGameSub").textContent = gp ? "上次玩过，接着玩" : "拖偏旁组汉字，边玩边学";
+    $("rewardGameSub").textContent = gp ? "上次玩过，接着玩" : "全屏小游戏：贪吃蛇、俄罗斯方块等";
   }
 
   function fmtTime(sec) {
@@ -1090,11 +1101,12 @@
     loading.classList.remove("hidden"); fallback.classList.add("hidden"); nextBtn.classList.add("hidden");
     video.classList.remove("hidden"); videoStarted = false;
 
-    // 判断家长是否自定义了视频地址（不在内置池里即为自定义）
-    var isCustom = !REWARD_VIDEOS.some(function (v) { return v.url === state.rewardSrc; });
+    // 非默认地址（家长自定义网址，或在设置里固定选了某一支内置短片）就只播放这一支
+    var isCustom = state.rewardSrc && state.rewardSrc !== DEFAULT_REWARD_VIDEO;
     var queue;
     if (isCustom) {
-      queue = [{ name: "自定义视频", url: state.rewardSrc }];
+      var fixedName = (REWARD_VIDEOS.filter(function (v) { return v.url === state.rewardSrc; })[0] || {}).name || "自定义视频";
+      queue = [{ name: fixedName, url: state.rewardSrc }];
     } else {
       // 只看没看过的视频（已看完的不再重复播放）
       var fresh = REWARD_VIDEOS.filter(function (v) { return !window.Progress.isWatched(v.url); });
@@ -1119,7 +1131,7 @@
       rewardSaveLast = 0; rewardSaveAt = Date.now(); rewardEnded = false;
       var item = queue[qIdx];
       currentVideoUrl = item.url;
-      loading.textContent = "🌐 正在加载奖励视频（" + (qIdx + 1) + "/" + queue.length + "）…";
+      loading.textContent = "🌐 正在准备竖屏小视频（" + (qIdx + 1) + "/" + queue.length + "）…";
       clearRewardTimer();
 
       var saved = window.Progress.getVideoProgress(item.url);
@@ -1322,9 +1334,8 @@
   // 设置
   // =========================================================
   function openSettings() {
-    // 内置池地址不展示在输入框里，留空 = 使用默认奖励视频
-    var isBuiltIn = REWARD_VIDEOS.some(function (v) { return v.url === state.rewardSrc; });
-    $("videoUrlInput").value = isBuiltIn ? "" : state.rewardSrc;
+    // 默认池留空；固定选了某一支或自定义地址时显示出来，方便家长修改
+    $("videoUrlInput").value = (state.rewardSrc && state.rewardSrc !== DEFAULT_REWARD_VIDEO) ? state.rewardSrc : "";
     var rwBtn = $("resetWatchedBtn");
     if (rwBtn) rwBtn.textContent = "↺ 重置已看过的奖励视频";
     $("settingsModal").classList.remove("hidden");
@@ -1340,10 +1351,77 @@
     closeSettings();
   }
 
+  function leaveRewardToHome() {
+    if (window.__rewardCleanup) { window.__rewardCleanup(); window.__rewardCleanup = null; }
+    window.Progress.clearRewardPending();
+    if (state.rewardReturn) { state.rewardReturn = null; if (window.MathApp && window.MathApp.backToTopics) window.MathApp.backToTopics(); }
+    renderHome(); showScreen("home");
+  }
+
+  // 安卓硬件返回键 / 浏览器返回统一入口：有浮层先关浮层，再逐级回退；返回 true 表示已处理
+  function isVisibleEl(id) {
+    var el = $(id);
+    return !!(el && !el.classList.contains("hidden"));
+  }
+  window.__appBack = function () {
+    try {
+      if (isVisibleEl("settingsModal")) { closeSettings(); return true; }
+      if (!$("popupCharScreen").classList.contains("hidden")) { closeCharPopup(); return true; }
+      if (!$("mathCharModal").classList.contains("hidden")) { $("mathCharModal").classList.add("hidden"); return true; }
+      if (state.screen === "reward") {
+        if (isVisibleEl("rewardGameWrap")) {
+          $("gameFrame").src = "about:blank";
+          openGameCenter();
+          return true;
+        }
+        if (isVisibleEl("gameCenterWrap")) {
+          $("gameCenterWrap").classList.add("hidden");
+          showRewardChoice();
+          return true;
+        }
+        if (isVisibleEl("rewardVideoWrap")) {
+          if (window.__rewardCleanup) { window.__rewardCleanup(); window.__rewardCleanup = null; }
+          try { $("rewardVideo").pause(); } catch (e) {}
+          showRewardChoice();
+          return true;
+        }
+        leaveRewardToHome();
+        return true;
+      }
+      if (state.screen === "reader") {
+        renderList(); showScreen("list"); return true;
+      }
+      if (state.screen === "quiz") {
+        if (state.quizIsReview) { renderReview(); showScreen("review"); }
+        else if (state.currentLesson) openLesson(state.currentLesson);
+        else showScreen("home");
+        return true;
+      }
+      if (state.screen === "summary") {
+        renderHome(); showScreen("home"); return true;
+      }
+      if (state.screen === "list" || state.screen === "review") {
+        renderHome(); showScreen("home"); return true;
+      }
+      if (state.screen === "math") {
+        if (window.MathApp && window.MathApp.handleBack && window.MathApp.handleBack()) return true;
+        renderHome(); showScreen("home"); return true;
+      }
+      return false; // 已经在首页：交给系统退出 APP
+    } catch (e) { return false; }
+  };
+
   // =========================================================
   // 事件绑定
   // =========================================================
   function bind() {
+    // 全局按钮轻点音效（选项按钮有自己的答题音效，不重复叠加）
+    document.addEventListener("click", function (e) {
+      var b = e.target && e.target.closest ? e.target.closest("button") : null;
+      if (!b) return;
+      if (b.classList.contains("math-opt") || b.classList.contains("opt-btn")) return;
+      tapSfx();
+    });
     // 首次触摸/点击时初始化 AudioContext（浏览器要求用户手势后才能出声）
     document.addEventListener("pointerdown", ensureAudio, { once: true });
     $("navHome").addEventListener("click", function () { renderHome(); showScreen("home"); });
@@ -1402,12 +1480,7 @@
       openGameCenter();
     });
 
-    $("rewardHomeBtn").addEventListener("click", function () {
-      if (window.__rewardCleanup) window.__rewardCleanup();
-      window.Progress.clearRewardPending();
-      if (state.rewardReturn) { state.rewardReturn = null; if (window.MathApp && window.MathApp.backToTopics) window.MathApp.backToTopics(); }
-      renderHome(); showScreen("home");
-    });
+    $("rewardHomeBtn").addEventListener("click", leaveRewardToHome);
     $("gameCenterHomeBtn").addEventListener("click", function () {
       $("gameFrame").src = "about:blank";
       $("gameCenterWrap").classList.add("hidden");
@@ -1526,4 +1599,5 @@
   window.stopAnnouncer = stopAnnouncer;
   window.charPinyinAny = charPinyinAny;
   window.showMathScreen = function () { showScreen("math"); };
+  window.__appTapSfx = tapSfx;
 })();

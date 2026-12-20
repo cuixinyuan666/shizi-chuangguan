@@ -6,7 +6,8 @@
 - 🧪 **拼音测试**：看汉字选拼音与声调（含同音节不同声调干扰项），一轮 10 字全对或累计答对 20 字解锁奖励
 - 📌 **智能复习**：点字、答错、答对都会更新掌握度，优先复习薄弱字
 - ➕ **数学专项（1~4 年级）**：25 个专项章节、544 道选择题（含判断与看图题），支持章节练习、随机闯关 10 题、错题本、读题、点题干汉字发音与组词
-- 🏆 **奖励中心**：奖励视频（支持续播/已看过滤）或内置小游戏，数学闯关一次答对 8 题及以上也可领取奖励
+- 🏆 **奖励中心**：3 支原创儿童向竖屏 9:16 卡通短片（小黄龙、粉粉猪、小狗巡逻队，离线可看，支持续播/已看过滤/固定选择）或全屏小游戏（贪吃蛇滑动转向、速度渐进；俄罗斯方块触控大按钮 + 手势 + 落点预览），数学闯关一次答对 8 题及以上也可领取奖励
+- ↩️ **统一返回与音效**：安卓硬件返回键逐级返回（弹窗 → 题目 → 章节 → 专项 → 首页，首页再按退出），按钮统一轻点音效且可在设置中一键静音
 - 🔊 **答题音效**：消消乐式连击音随连对次数升高，搭配离线英文播报（First Blood / Amazing / Unbelievable / Unstoppable / Legendary 等），答错有柔和提示音 + Oops / Try Again
 - 🔊 **发音优化**：自定义多音字拼音；安卓 APP 端通过 CapacitorHttp + IndexedDB 本地缓存已加载音频，二次点击不再等待网络
 
@@ -20,7 +21,7 @@ node serve.js          # 或 python3 -m http.server 8080
 # 浏览器打开 http://localhost:8080
 ```
 
-手机浏览器打开后可“添加到主屏幕”当 PWA 使用；Service Worker 预缓存应用外壳与轻量小游戏，离线可玩（奖励视频与首次发音需联网）。
+手机浏览器打开后可“添加到主屏幕”当 PWA 使用；Service Worker 预缓存应用外壳与轻量小游戏，离线可玩（首次发音需联网；安卓 APP 内置竖屏视频与英文播报，离线可用）。
 
 ---
 
@@ -82,7 +83,7 @@ js/math.js              数学题库：MATH_TOPICS（25 专项）+ MATH_QUESTION
 js/math-app.js          数学界面逻辑：专项/章节/随机闯关/错题本/读题/结算
 assets/announcer/       离线英文答题播报音效（First Blood / Unbelievable / Oops 等）
 games/                  内置小游戏（hanzi-slider、hanzi-study、math-games、snake、tetris）
-videos/                 本地奖励视频
+videos/                 本地奖励竖屏视频（reward_dragon / reward_pig / reward_puppy.mp4）
 android/                Capacitor 安卓工程
 sw.js                   Service Worker 离线缓存
 serve.js                本地预览服务器

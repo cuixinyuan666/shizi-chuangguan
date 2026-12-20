@@ -498,6 +498,18 @@
     else renderTopics();
   }
 
+  // 安卓硬件返回 / 浏览器返回：数学模块内部先逐级返回
+  function handleBack() {
+    var modal = $("mathCharModal");
+    if (modal && !modal.classList.contains("hidden")) { modal.classList.add("hidden"); return true; }
+    var scr = $("math-screen");
+    if (!scr || !scr.classList.contains("active")) return false;
+    if (!$("mathQuizScreen").classList.contains("hidden")) { backFromQuiz(); return true; }
+    if (!$("mathRoundResult").classList.contains("hidden")) { backToTopics(); return true; }
+    if (!$("mathChapterView").classList.contains("hidden")) { backToTopics(); return true; }
+    return false; // 专项列表页：交给主程序回首页
+  }
+
   // 主程序切走屏幕时调用：清理计时器和发音
   function leaveMath() {
     clearAutoNext();
@@ -591,6 +603,7 @@
     renderMathList: renderTopics,
     leave: leaveMath,
     reset: resetMath,
-    backToTopics: backToTopics
+    backToTopics: backToTopics,
+    handleBack: handleBack
   };
 })();

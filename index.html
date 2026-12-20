@@ -41,7 +41,7 @@
         <button id="debugVideoBtn" class="debug-btn">🎬 直接看视频</button>
         <button id="debugGameBtn" class="debug-btn">🎮 直接玩游戏</button>
       </div>
-      <p class="version-tag">v2.10.0 · 数学 25 专项 544 题 · 连击音效</p>
+      <p class="version-tag">v2.11.0 · 竖屏卡通短片 · 全屏小游戏 · 滑动转向</p>
     </div>
     <div class="review-card">
       <h3 id="reviewTitle">📌 复习建议</h3>
@@ -202,12 +202,12 @@
         <p id="rewardReason" class="reward-reason">你真棒！</p>
         <button id="rewardVideoBtn" class="reward-option">
           <span class="ro-icon">🎬</span>
-          <span class="ro-text"><b>看奖励视频</b><small id="rewardVideoSub">有趣的卡通短片</small></span>
+          <span class="ro-text"><b>看奖励视频</b><small id="rewardVideoSub">看竖屏卡通小短片（离线可看）</small></span>
           <span class="ro-arrow">›</span>
         </button>
         <button id="rewardGameBtn" class="reward-option">
           <span class="ro-icon">🧩</span>
-          <span class="ro-text"><b>玩趣味游戏</b><small id="rewardGameSub">拖偏旁组汉字，边玩边学</small></span>
+          <span class="ro-text"><b>玩趣味游戏</b><small id="rewardGameSub">全屏小游戏：贪吃蛇、俄罗斯方块等</small></span>
           <span class="ro-arrow">›</span>
         </button>
         <p class="reward-note">没看完/没玩完也没关系，下次奖励会接着来～</p>
@@ -215,9 +215,12 @@
 
       <!-- 视频播放区 -->
       <div id="rewardVideoWrap" class="reward-media hidden">
-        <div id="rewardLoading" class="reward-loading">🌐 正在联网加载奖励小视频…</div>
-        <video id="rewardVideo" class="reward-video" playsinline webkit-playsinline controls></video>
-        <button id="rewardVideoBackBtn" class="ghost-btn">‹ 返回选择</button>
+        <button id="rewardVideoBackBtn" class="ghost-btn video-back-btn">‹ 返回选择</button>
+        <div class="video-stage">
+          <div id="rewardLoading" class="reward-loading">🌐 正在准备竖屏小视频…</div>
+          <video id="rewardVideo" class="reward-video" playsinline webkit-playsinline controls></video>
+        </div>
+        <p class="video-tip">🎬 竖屏卡通小短片 · 看完自动结束奖励</p>
       </div>
 
       <!-- 游戏中心列表 -->
@@ -287,16 +290,16 @@
 <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="设置">
   <div class="modal-card">
     <h3>⚙️ 设置</h3>
-    <label class="field-label">奖励小视频地址（公开网址，以 .mp4 结尾）</label>
-    <input id="videoUrlInput" class="text-input" type="text" placeholder="https://.../reward.mp4" />
-    <p class="field-tip">想换更喜欢的奖励视频，把网址贴在这里。留空则使用默认公开视频；断网时会自动播放庆祝动画。</p>
+    <label class="field-label">奖励小视频地址（可选，推荐竖屏 9:16 的 mp4 网址）</label>
+    <input id="videoUrlInput" class="text-input" type="text" placeholder="留空 = 默认轮换 3 支竖屏卡通短片" />
+    <p class="field-tip">内置 3 支原创竖屏儿童卡通小短片，每轮随机播放一支、离线也能看。想固定只看某一支，点下面快速选择；也可以粘贴自己的公开竖屏 mp4 网址。</p>
     <div class="preset-row">
       <span>快速选择：</span>
-      <button class="preset-btn" data-url="https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4">大雄兔卡通</button>
-      <button class="preset-btn" data-url="https://test-videos.co.uk/vids/jellyfish/mp4/h264/360/Jellyfish_360_10s_1MB.mp4">水母短片</button>
-      <button class="preset-btn" data-url="https://media.w3.org/2010/05/sintel/trailer.mp4">Sintel 预告</button>
+      <button class="preset-btn" data-url="videos/reward_dragon.mp4">🐉 小黄龙泡泡乐园</button>
+      <button class="preset-btn" data-url="videos/reward_pig.mp4">🐷 粉粉猪彩虹雨</button>
+      <button class="preset-btn" data-url="videos/reward_puppy.mp4">🐶 小狗巡逻队</button>
     </div>
-    <p class="field-tip">💡 默认从上面 3 个视频里每轮随机播放、失败自动换下一个。想固定只看某一个，点上方按钮或粘贴你自己的网址保存即可。</p>
+    <p class="field-tip">💡 留空 = 每轮随机轮换默认短片；填了网址或固定选一支后，只播放这一支。断网或视频加载失败会自动显示庆祝动画。</p>
     <button id="resetWatchedBtn" class="small-btn" style="margin: 0 0 14px">↺ 重置已看过的奖励视频</button>
     <div class="backup-row">
       <button id="exportDataBtn" class="small-btn">💾 导出学习记录</button>
