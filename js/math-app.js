@@ -176,7 +176,6 @@
     $("mathExplain").classList.add("hidden");
     $("mathExplainText").innerHTML = "";
     $("mathNextBtn").classList.add("hidden");
-    $("mathBackBtn2").classList.add("hidden");
     window.scrollTo(0, 0);
   }
 
@@ -198,20 +197,19 @@
       fb.className = "math-feedback bad";
       if (window.beep) window.beep(300, "triangle", 0.2);
     }
-    // 显示解析（逐字可点），随后自动跳下一题；也可点“下一题”立即跳转
+    // 显示解析（逐字可点），随后自动跳下一题；也可点“下一题”按钮立即跳转
     $("mathExplain").classList.remove("hidden");
     renderSegments($("mathExplainText"), currentQ.explain || [], true);
-    $("mathBackBtn2").classList.remove("hidden");
     // 锁定全部选项：正确项高亮，其余置灰，之后点选项不再重复判分
     var opts = $("mathAnswerArea").querySelectorAll(".math-opt");
     opts.forEach(function (b) {
       if (b.textContent === currentQ.answer) b.classList.add("correct");
       b.classList.add("disabled");
     });
-    // 自动下一题倒计时（点字弹窗打开时暂停，关闭后继续）
+    // 自动下一题倒计时（点字弹窗打开时暂停，关闭后继续）；按钮只显示“下一题”，不显示倒计时数字
     var nextBtn = $("mathNextBtn");
     var remain = correct ? AUTO_NEXT_SEC.right : AUTO_NEXT_SEC.wrong;
-    nextBtn.textContent = "下一题 (" + remain + "s) ➡";
+    nextBtn.textContent = "下一题 ➡";
     nextBtn.classList.remove("hidden");
     clearAutoNext();
     autoTimer = setInterval(function () {
@@ -220,7 +218,6 @@
       if (!$("math-screen").classList.contains("active")) { clearAutoNext(); return; }
       remain--;
       if (remain <= 0) { clearAutoNext(); nextQuestion(); }
-      else nextBtn.textContent = "下一题 (" + remain + "s) ➡";
     }, 1000);
   }
 
@@ -239,7 +236,6 @@
       renderMathList();
     });
     $("mathBackBtn").addEventListener("click", backToList);
-    $("mathBackBtn2").addEventListener("click", backToList);
     $("mathNextBtn").addEventListener("click", nextQuestion);
     $("termShangMath").addEventListener("click", function () { term = "上"; renderMathList(); });
     $("termXiaMath").addEventListener("click", function () { term = "下"; renderMathList(); });
