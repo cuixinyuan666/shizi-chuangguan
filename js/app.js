@@ -114,18 +114,24 @@
     return pyIndex;
   }
 
-  // ---------- 发音：多源自动切换 + 超时重试 + 系统 TTS 兜底 ----------
+  // ---------- 发音：多源自动切换 + 预加载无缝衔接 + 超时重试 + 系统 TTS 兜底 ----------
   var activeAudios = [];
+  var activeLoaders = [];
   var ttsToken = 0;
   var speakSeq = 0;
   var ttsPref = {}; // 文本 -> 下次优先使用的源索引（记住上次可用的源 / 失败后该换的源）
   var TTS_TIMEOUT = 3500;
 
+  function stopActive() {
+    activeAudios.forEach(function (a) { try { a.pause(); } catch (e) {} });
+    activeAudios = [];
+    activeLoaders.slice().forEach(function (l) { l.cancel(); });
+    activeLoaders = [];
+  }
   function stopSpeaking() {
     speakSeq++;
     ttsToken++;
-    activeAudios.forEach(function (a) { try { a.pause(); } catch (e) {} });
-    activeAudios = [];
+    stopActive();
   }
 
   // 系统自带 TTS（最后兜底，不依赖网络）
@@ -141,79 +147,161 @@
     } catch (e) { if (onFail) onFail(); }
   }
 
-  function speak(text, onDone, onFail) {
-    if (!state.soundOn || !text) { if (onFail) onFail(); return; }
-    var token = ++ttsToken;
-    // 停止上一个，但保留引用防止被GC；每个实例独立回调
-    activeAudios.forEach(function (a) { try { a.pause(); } catch (e) {} });
-    activeAudios = [];
-
-    var srcIdx = ttsPref[text] || 0;
+  // 预加载一段文本的音频（只下载缓冲、不播放）：自动按源切换
+  function loadAudio(text, token) {
+    var idx = ttsPref[text] || 0;
     var tried = 0;
+    var cur = null;
     var timer = null;
-    function clearTimer() { if (timer) { clearTimeout(timer); timer = null; } }
+    var state = "loading"; // loading | ready | failed | cancelled
+    var readyCbs = [];
+    var failCbs = [];
 
+    function clearTimer() { if (timer) { clearTimeout(timer); timer = null; } }
+    function removeLoader() {
+      var p = activeLoaders.indexOf(loader);
+      if (p >= 0) activeLoaders.splice(p, 1);
+    }
+    function finish(newState, audio) {
+      if (state !== "loading") return;
+      state = newState;
+      clearTimer();
+      removeLoader();
+      var cbs = newState === "ready" ? readyCbs : failCbs;
+      readyCbs = []; failCbs = [];
+      cbs.forEach(function (cb) { try { cb(audio); } catch (e) {} });
+    }
+    function cancel() {
+      if (state === "cancelled") return;
+      var wasLoading = state === "loading";
+      state = "cancelled";
+      clearTimer();
+      removeLoader();
+      readyCbs = []; failCbs = [];
+      if (wasLoading && cur) { try { cur.pause(); } catch (e) {} }
+    }
     function nextSource() {
       clearTimer();
-      if (token !== ttsToken) return; // 已被新请求取代
-      if (tried >= TTS_SOURCES.length) {
-        // 网络源全部失败 → 系统 TTS 兜底
-        systemSpeak(text,
-          function () { if (token === ttsToken && onDone) onDone(); },
-          function () { if (token === ttsToken && onFail) onFail(); });
-        return;
-      }
-      var idx = srcIdx % TTS_SOURCES.length;
-      srcIdx++; tried++;
+      if (state !== "loading") return;
+      if (token !== ttsToken) { cancel(); return; }
+      if (tried >= TTS_SOURCES.length) { finish("failed"); return; }
+      var si = idx % TTS_SOURCES.length;
+      idx++; tried++;
       // 每次换源都创建全新 Audio 实例（复用同一实例时 onerror 后状态不可靠）
       var audio = new Audio();
       audio.preload = "auto";
+      cur = audio;
       activeAudios.push(audio);
-      var settled = false;   // 本源已成功或已失败
-      var started = false;   // 已开始出声
+      var done = false;
       function failThis() {
-        if (settled) return;
-        settled = true;
+        if (done || state !== "loading") return;
+        done = true;
         clearTimer();
         try { audio.pause(); } catch (e) {}
-        if (token !== ttsToken) return;
-        ttsPref[text] = (idx + 1) % TTS_SOURCES.length; // 记住这个源不行，下次直接跳过
+        if (token !== ttsToken) { cancel(); return; }
+        ttsPref[text] = (si + 1) % TTS_SOURCES.length; // 记住这个源不行，下次直接跳过
         nextSource();
       }
-      function okThis() {
-        if (settled) return;
-        settled = true;
-        clearTimer();
-        ttsPref[text] = idx; // 记住可用源，下次直接用
-      }
       audio.onerror = failThis;
-      audio.onplaying = function () { started = true; okThis(); };
-      audio.onended = function () {
-        if (!started) { failThis(); return; }
-        if (token === ttsToken && onDone) onDone();
+      // 缓冲到可以连续播放即视为就绪，轮到它时直接 play()，不用再等网络
+      audio.oncanplay = function () {
+        if (done || state !== "loading") return;
+        done = true;
+        clearTimer();
+        ttsPref[text] = si; // 记住可用源，下次直接用
+        finish("ready", audio);
       };
-      // 迟迟不出声（网络卡住）也要换源，不能无限等
-      timer = setTimeout(function () { if (!started) failThis(); }, TTS_TIMEOUT);
-      audio.src = TTS_SOURCES[idx](text);
-      var p = audio.play();
-      if (p && p.catch) p.catch(function () { if (!started) failThis(); });
+      // 迟迟加载不出来（网络卡住）也要换源，不能无限等
+      timer = setTimeout(function () { if (!done) failThis(); }, TTS_TIMEOUT);
+      audio.src = TTS_SOURCES[si](text);
+      try { audio.load(); } catch (e) {}
     }
+    var loader = {
+      cancel: cancel,
+      onReady: function (cb) {
+        if (state === "ready") cb(cur);
+        else if (state === "loading") readyCbs.push(cb);
+      },
+      onFail: function (cb) {
+        if (state === "failed") cb();
+        else if (state === "loading") failCbs.push(cb);
+      }
+    };
+    activeLoaders.push(loader);
     nextSource();
+    return loader;
   }
 
-  // 顺序朗读多段文本（先读字，再读组词短语）
+  // 播放已预加载（或仍在加载）的音频；网络源全失败时退回系统 TTS
+  function playPrepared(text, token, loader, onDone, onFail) {
+    var finished = false;
+    function finish(ok) {
+      if (finished) return;
+      finished = true;
+      if (token !== ttsToken) return;
+      if (ok) { if (onDone) onDone(); }
+      else if (onFail) onFail();
+    }
+    function systemFallback() {
+      if (finished || token !== ttsToken) return;
+      systemSpeak(text, function () { finish(true); }, function () { finish(false); });
+    }
+    function start(audio) {
+      if (finished || token !== ttsToken) return;
+      audio.onended = function () { finish(true); };
+      audio.onerror = function () { finish(false); };
+      var p;
+      try { p = audio.play(); } catch (e) { systemFallback(); return; }
+      if (p && p.catch) p.catch(function () {
+        if (finished || token !== ttsToken) return;
+        // 播放被拒绝（如自动播放受限）→ 系统 TTS 兜底
+        systemFallback();
+      });
+    }
+    loader.onReady(function (audio) { start(audio); });
+    loader.onFail(function () {
+      if (token !== ttsToken) return;
+      systemFallback();
+    });
+  }
+
+  function speak(text, onDone, onFail) {
+    if (!state.soundOn || !text) { if (onFail) onFail(); return; }
+    var token = ++ttsToken;
+    stopActive();
+    var loader = loadAudio(text, token);
+    playPrepared(text, token, loader, onDone, onFail);
+  }
+
+  // 顺序朗读多段文本（先读字，再读组词短语）：下一段与当前段并行预加载，播完立即衔接
   function speakSequence(parts, onFinish, onAllFail) {
+    if (!parts || !parts.length) { if (onFinish) onFinish(); return; }
+    if (!state.soundOn) {
+      if (onAllFail) onAllFail();
+      if (onFinish) onFinish();
+      return;
+    }
     var seq = ++speakSeq;
+    var token = ++ttsToken;
+    stopActive();
     var i = 0, ok = 0;
+    var loaders = [];
+    function ensure(idx) {
+      if (idx >= parts.length) return null;
+      if (!loaders[idx]) loaders[idx] = loadAudio(parts[idx], token);
+      return loaders[idx];
+    }
     function step() {
-      if (seq !== speakSeq) return;
+      if (seq !== speakSeq || token !== ttsToken) return;
       if (i >= parts.length) {
         if (ok === 0 && onAllFail) onAllFail();
         if (onFinish) onFinish();
         return;
       }
-      var text = parts[i++];
-      speak(text, function () { ok++; step(); }, function () { step(); });
+      var idx = i++;
+      var loader = ensure(idx);
+      ensure(idx + 1); // 趁当前段播放/加载时，把下一段提前下载好
+      playPrepared(parts[idx], token, loader, function () { ok++; step(); }, function () { step(); });
     }
     step();
   }
