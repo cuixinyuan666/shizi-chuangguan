@@ -34,6 +34,9 @@
   var settled = false;   // 当前打开的这道题，本轮是否已经作答（防止重复点选项反复计分）
   var autoTimer = null;  // 答完自动跳下一题的倒计时
   var roundInfo = null;  // 随机闯关状态：{ right, total, grade }
+  var combo = 0;         // 当前练习连续答对次数（用于连击音效与英文播报）
+  var sessionCorrect = 0;
+  var roundCelebrated = false;
 
   // ---------- 基础数据 ----------
   function loadAnswered() {
@@ -310,6 +313,8 @@
     playlist = qs.slice();
     playlistIndex = Math.max(0, Math.min(startIdx || 0, playlist.length - 1));
     playlistReturn = returnTo;
+    combo = 0;
+    sessionCorrect = 0;
     showQuizBase();
     openQuestion(playlist[playlistIndex]);
   }
@@ -373,13 +378,18 @@
     if (roundInfo && correct) roundInfo.right++;
     var fb = $("mathFeedback");
     if (correct) {
-      fb.textContent = "✅ 答对啦！" + (currentQ.answer || "");
+      combo++;
+      sessionCorrect++;
+      fb.textContent = "✅ 答对啦！" + (combo >= 2 ? " 连对 " + combo + " 题！" : "");
       fb.className = "math-feedback good";
-      if (window.beep) window.beep(880, "sine", 0.16);
+      if (window.playAnswerSound) {
+        window.playAnswerSound(true, combo, { firstInSession: sessionCorrect === 1 });
+      }
     } else {
+      combo = 0;
       fb.textContent = "❌ 答错了，正确答案是 " + (currentQ.answer || "");
       fb.className = "math-feedback bad";
-      if (window.beep) window.beep(300, "triangle", 0.2);
+      if (window.playAnswerSound) window.playAnswerSound(false);
     }
     // 显示解析（逐字可点），随后自动跳下一题；也可点“下一题”按钮立即跳转
     $("mathExplain").classList.remove("hidden");
@@ -444,6 +454,10 @@
     $("mathRoundText").textContent = "一次答对 " + info.right + " / " + info.total + " 题。" +
       (unlocked ? "太棒了，解锁一份奖励！" : "再认真读题，多练几次就能集齐星星啦！");
     $("mathRewardBtn").classList.toggle("hidden", !unlocked);
+    if (!roundCelebrated) {
+      roundCelebrated = true;
+      if (window.playVictorySound) window.playVictorySound(info.right >= info.total);
+    }
     window.scrollTo(0, 0);
   }
 
@@ -469,6 +483,7 @@
     shuffle(pool);
     var qs = pool.slice(0, Math.min(ROUND_SIZE, pool.length));
     roundInfo = { right: 0, total: qs.length, grade: grade };
+    roundCelebrated = false;
     beginPlaylist(qs, 0, "round");
   }
 
@@ -496,6 +511,8 @@
     clearAutoNext();
     if (window.stopSpeaking) window.stopSpeaking();
     roundInfo = null;
+    combo = 0;
+    sessionCorrect = 0;
     playlist = [];
     playlistIndex = 0;
     currentQ = null;

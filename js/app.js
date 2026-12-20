@@ -47,6 +47,8 @@
     quizResolved: false,
     quizLessonId: null,
     quizIsReview: false,
+    quizCombo: 0,
+    quizSessionCorrect: 0,
     rewardReturn: null
   };
 
@@ -62,6 +64,7 @@
     state.screen = name;
     if (name !== "reader" && readingLesson) stopReading();
     if (name !== "quiz") clearQuizTimers();
+    if (name !== "quiz") stopAnnouncer();
     if (name !== "math" && window.MathApp && window.MathApp.leave) window.MathApp.leave();
     SCREENS.forEach(function (s) {
       var el = $(s + "-screen");
@@ -240,6 +243,7 @@
     speakSeq++;
     ttsToken++;
     stopActive();
+    stopAnnouncer();
   }
 
   // 系统自带 TTS（最后兜底，不依赖网络）
@@ -428,6 +432,7 @@
 
   function speak(text, onDone, onFail) {
     if (!state.soundOn || !text) { if (onFail) onFail(); return; }
+    stopAnnouncer();
     var token = ++ttsToken;
     stopActive();
     var loader = loadAudio(text, token);
@@ -445,6 +450,7 @@
     var seq = ++speakSeq;
     var token = ++ttsToken;
     stopActive();
+    stopAnnouncer();
     var i = 0, ok = 0;
     var loaders = [];
     function ensure(idx) {
@@ -502,6 +508,179 @@
       g.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 0.18));
       o.start(t); o.stop(t + (dur || 0.18) + 0.02);
     } catch (e) {}
+  }
+
+  // ---------- 答题音效引擎：消消乐式连击音 + 游戏英文播报（离线内置音频） ----------
+  var ANNOUNCER_FILES = [
+    "unbelievable", "first_blood", "unstoppable", "legendary", "excellent",
+    "amazing", "awesome", "well_done", "good_job", "nice", "perfect",
+    "oops", "try_again", "keep_going", "victory", "godlike"
+  ];
+  var announcerPool = {};
+  var currentAnnouncer = null;
+  var wrongVoiceTimer = null;
+  // 播报音频时长（毫秒，实测值），用于语文测试答对后等播报念完再自动跳下一题
+  var ANNOUNCER_MS = {
+    unbelievable: 1700, first_blood: 1000, unstoppable: 1100, legendary: 1750,
+    excellent: 1400, amazing: 1000, awesome: 1400, well_done: 1000, good_job: 1000,
+    nice: 1200, perfect: 1400, oops: 1250, try_again: 1000, keep_going: 1000,
+    victory: 1500, godlike: 900
+  };
+  function announcerMsFor(key) { return ANNOUNCER_MS[key] || 1500; }
+
+  function preloadAnnouncers() {
+    if (!window.Audio) return;
+    ANNOUNCER_FILES.forEach(function (k) {
+      if (announcerPool[k]) return;
+      try {
+        var a = new Audio("assets/announcer/" + k + ".mp3");
+        a.preload = "auto";
+        a.volume = 0.95;
+        announcerPool[k] = a;
+      } catch (e) {}
+    });
+  }
+  function stopAnnouncer() {
+    if (wrongVoiceTimer) { clearTimeout(wrongVoiceTimer); wrongVoiceTimer = null; }
+    if (currentAnnouncer) {
+      try { currentAnnouncer.pause(); currentAnnouncer.currentTime = 0; } catch (e) {}
+      currentAnnouncer = null;
+    }
+  }
+  function playAnnouncer(key) {
+    if (!state.soundOn || !key) return;
+    try {
+      var a = announcerPool[key];
+      if (!a) {
+        a = new Audio("assets/announcer/" + key + ".mp3");
+        a.preload = "auto";
+        a.volume = 0.95;
+        announcerPool[key] = a;
+      }
+      if (currentAnnouncer && currentAnnouncer !== a) stopAnnouncer();
+      try { a.pause(); } catch (e) {}
+      try { a.currentTime = 0; } catch (e) {}
+      currentAnnouncer = a;
+      var p = a.play();
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
+  }
+
+  function sfxTone(freq, startOffset, dur, type, peak) {
+    if (!audioCtx) return;
+    try {
+      var t = audioCtx.currentTime + startOffset;
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || "sine";
+      o.frequency.setValueAtTime(freq, t);
+      o.connect(g); g.connect(audioCtx.destination);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(peak || 0.16, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.start(t); o.stop(t + dur + 0.03);
+    } catch (e) {}
+  }
+
+  // 消消乐式答对连击音：音高随连对次数升高，短促清脆的分解和弦 + 高音闪光
+  function playCorrectSfx(combo) {
+    if (!state.soundOn) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    var n = Math.max(0, Math.min((combo || 1) - 1, 6));
+    var base = 523.25 * Math.pow(2, n / 12); // 每连对一次升半音，最高升 6 个半音
+    var pattern = [0, 4, 7, 12];
+    if ((combo || 1) >= 3) pattern.push(16);
+    pattern.forEach(function (semi, i) {
+      var f = base * Math.pow(2, semi / 12);
+      sfxTone(f, i * 0.055, 0.25, i === pattern.length - 1 ? "sine" : "triangle", 0.16);
+      sfxTone(f * 2, i * 0.055, 0.14, "sine", 0.035);
+    });
+    sfxTone(base * 4, 0.24, 0.22, "sine", 0.06 + Math.min(n, 4) * 0.015);
+    if ((combo || 1) >= 2) sfxTone(base * 1.5, 0.02, 0.3, "sine", 0.05);
+  }
+
+  // 消消乐式答错音：柔和的下滑“哇哦”两声，不刺耳
+  function playWrongSfx() {
+    if (!state.soundOn) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    [330, 262].forEach(function (f, i) {
+      try {
+        var t = audioCtx.currentTime + i * 0.16;
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = "triangle";
+        o.frequency.setValueAtTime(f, t);
+        o.frequency.exponentialRampToValueAtTime(f * 0.72, t + 0.2);
+        o.connect(g); g.connect(audioCtx.destination);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+        o.start(t); o.stop(t + 0.32);
+      } catch (e) {}
+    });
+  }
+
+  // 通关小号角
+  function playVictorySfx() {
+    if (!state.soundOn) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    var seq = [523.25, 659.25, 783.99, 1046.5];
+    seq.forEach(function (f, i) {
+      sfxTone(f, i * 0.11, 0.3, "triangle", 0.16);
+      sfxTone(f * 2, i * 0.11, 0.16, "sine", 0.04);
+    });
+    seq.forEach(function (f) { sfxTone(f, 0.47, 0.5, "sine", 0.07); });
+  }
+
+  function correctAnnouncerFor(combo, firstInSession) {
+    combo = combo || 1;
+    if (combo === 1) {
+      if (firstInSession) return "first_blood";
+      var pool = ["nice", "good_job", "well_done", "keep_going"];
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+    if (combo === 2) return "amazing";
+    if (combo === 3) return "unbelievable";
+    if (combo === 4) return "unstoppable";
+    if (combo === 5) return "legendary";
+    var cycle = ["unbelievable", "unstoppable", "legendary", "perfect", "godlike"];
+    return cycle[(combo - 6) % cycle.length];
+  }
+  function playCorrectAnnouncer(combo, firstInSession) {
+    if (!state.soundOn) return;
+    playAnnouncer(correctAnnouncerFor(combo, firstInSession));
+  }
+
+  // 统一答题音效入口：correct=true 成功连击音 + 英文播报；false 失败音 + “Oops/Try Again”
+  function playAnswerSound(correct, combo, opts) {
+    opts = opts || {};
+    if (!state.soundOn) return;
+    stopAnnouncer();
+    if (correct) {
+      playCorrectSfx(combo);
+      if (opts.voice !== false) playCorrectAnnouncer(combo, opts.firstInSession);
+    } else {
+      playWrongSfx();
+      if (opts.voice !== false) {
+        var key = opts.wrongKey || (Math.random() < 0.65 ? "oops" : "try_again");
+        wrongVoiceTimer = setTimeout(function () {
+          wrongVoiceTimer = null;
+          if (state.soundOn) playAnnouncer(key);
+        }, opts.voiceDelay || 200);
+      }
+    }
+  }
+
+  // 闯关结算：小号角 + 英文播报
+  function playVictorySound(perfect) {
+    if (!state.soundOn) return;
+    stopAnnouncer();
+    playVictorySfx();
+    wrongVoiceTimer = setTimeout(function () {
+      wrongVoiceTimer = null;
+      if (state.soundOn) playAnnouncer(perfect ? "unstoppable" : "victory");
+    }, 650);
   }
 
   var PRAISE = ["真棒！", "太厉害了！", "答对啦！", "你真聪明！", "好样的！", "了不起！"];
@@ -672,6 +851,8 @@
     state.quizMissed = false;
     state.quizResolved = false;
     state.quizWrongCredited = false;
+    state.quizCombo = 0;
+    state.quizSessionCorrect = 0;
 
     if (isReview) {
       var pool = window.Progress.reviewPool(QUIZ_COUNT);
@@ -749,6 +930,10 @@
     var item = state.quizWords[state.quizIdx];
     if (py === item.py) {
       state.quizResolved = true;
+      state.quizCombo++;
+      state.quizSessionCorrect++;
+      var firstInSession = state.quizSessionCorrect === 1;
+      var comboNow = state.quizCombo;
       btn.classList.add("correct");
       // 最终答对就记一次 right（用于掌握度）；是否一次答对单独统计
       window.Progress.recordRight(item.ch);
@@ -756,23 +941,46 @@
         state.quizFirstTry++;
         $("quizStars").textContent = repeat("⭐", state.quizFirstTry);
       }
-      setFeedback(pickPraise(), "good");
-      beep(880, "sine", 0.16);
-      speak(item.ch);
+      setFeedback(pickPraise() + (comboNow >= 2 ? " 连对" + comboNow + "题！" : ""), "good");
+      // 成功连击音（不加英文播报，避免盖住汉字读音）；汉字读音结束后再播英文播报
+      playAnswerSound(true, comboNow, { voice: false, firstInSession: firstInSession });
+      var answeredIdx = state.quizIdx;
+      var voiceKey = correctAnnouncerFor(comboNow, firstInSession);
+      var voiceStarted = false;
+      function scheduleAdvance(ms) {
+        if (quizAdvanceTimer) clearTimeout(quizAdvanceTimer);
+        quizAdvanceTimer = setTimeout(function () {
+          quizAdvanceTimer = null;
+          if (state.screen === "quiz") advanceQuiz();
+        }, ms);
+      }
+      // 读完汉字 → 播英文播报 → 等播报念完再跳下一题，避免把音效截断
+      function startVoiceThenAdvance() {
+        if (voiceStarted) return;
+        voiceStarted = true;
+        if (state.screen === "quiz" && state.quizIdx === answeredIdx) {
+          if (!state.soundOn) { scheduleAdvance(900); return; }
+          playAnnouncer(voiceKey);
+          scheduleAdvance(announcerMsFor(voiceKey) + 220);
+        }
+      }
       clearQuizTimers();
-      quizAdvanceTimer = setTimeout(function () {
-        quizAdvanceTimer = null;
-        if (state.screen === "quiz") advanceQuiz();
-      }, 750);
+      if (state.soundOn) {
+        scheduleAdvance(3200); // 先设兜底：极端情况下语音回调没回来，也不至于卡住
+        speak(item.ch, startVoiceThenAdvance, startVoiceThenAdvance);
+      } else {
+        scheduleAdvance(900);
+      }
     } else {
       // 答错：只标红所点项，不揭示答案、不锁定；稍后重新洗牌从头再选
       state.quizMissed = true;
+      state.quizCombo = 0;
       if (!state.quizWrongCredited) {
         state.quizWrongCredited = true;
         window.Progress.recordWrong(item.ch);
       }
       btn.classList.add("wrong");
-      beep(300, "triangle", 0.2);
+      playAnswerSound(false);
       setFeedback("再想想～", "bad");
       var cur = item;
       if (quizWrongTimer) clearTimeout(quizWrongTimer);
@@ -823,6 +1031,8 @@
         "累计奖励进度 " + rp.right + "/" + rp.goal +
         (miss > 0 ? "。有 " + miss + " 个字进了复习池，下次优先练它们～" : "。全对就能立刻看奖励！");
     }
+    // 先切到结算/奖励界面（切屏会清理旧音效），再播通关号角与英文播报
+    playVictorySound(allFirst);
   }
 
   // =========================================================
@@ -1293,6 +1503,7 @@
       }
     } catch (e) {}
     bind();
+    preloadAnnouncers();
     renderHome();
     renderList();
     showScreen("home");
@@ -1309,6 +1520,10 @@
   window.charWordPhrase = charWordPhrase;
   window.speakCharWithGroup = speakCharWithGroup;
   window.beep = beep;
+  window.playAnswerSound = playAnswerSound;
+  window.playCorrectAnnouncer = playCorrectAnnouncer;
+  window.playVictorySound = playVictorySound;
+  window.stopAnnouncer = stopAnnouncer;
   window.charPinyinAny = charPinyinAny;
   window.showMathScreen = function () { showScreen("math"); };
 })();

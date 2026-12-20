@@ -1,6 +1,6 @@
 // 小学生识字闯关 —— Service Worker（缓存应用外壳，支持离线当 App 用）
 // 发布新版本时请同步修改 CACHE 版本号，旧缓存会在 activate 时清理
-const CACHE = "shizi-v2.9.0";
+const CACHE = "shizi-v2.10.0";
 const SHELL = [
   "./",
   "./index.html",
@@ -14,6 +14,22 @@ const SHELL = [
   "./manifest.webmanifest",
   "./assets/icon-192.png",
   "./assets/icon-512.png",
+  "./assets/announcer/amazing.mp3",
+  "./assets/announcer/awesome.mp3",
+  "./assets/announcer/excellent.mp3",
+  "./assets/announcer/first_blood.mp3",
+  "./assets/announcer/godlike.mp3",
+  "./assets/announcer/good_job.mp3",
+  "./assets/announcer/keep_going.mp3",
+  "./assets/announcer/legendary.mp3",
+  "./assets/announcer/nice.mp3",
+  "./assets/announcer/oops.mp3",
+  "./assets/announcer/perfect.mp3",
+  "./assets/announcer/try_again.mp3",
+  "./assets/announcer/unbelievable.mp3",
+  "./assets/announcer/unstoppable.mp3",
+  "./assets/announcer/victory.mp3",
+  "./assets/announcer/well_done.mp3",
   "./games/hanzi-slider/index.html",
   "./games/hanzi-slider/css/style.css",
   "./games/hanzi-slider/js/data.js",
@@ -40,8 +56,10 @@ self.addEventListener("activate", function (e) {
 self.addEventListener("fetch", function (e) {
   var req = e.request;
   if (req.method !== "GET") return;
-  // 奖励视频/大音频是媒体文件，不缓存，直接走网络
-  if (/\.(mp4|mp3|ogg|wav)(\?.*)?$/i.test(req.url)) return;
+  // 奖励视频等大媒体文件不缓存，直接走网络；答题播报音效（assets/announcer）走离线缓存
+  var isMedia = /\.(mp4|mp3|ogg|wav)(\?.*)?$/i.test(req.url);
+  var isAnnouncer = req.url.indexOf("/assets/announcer/") !== -1;
+  if (isMedia && !isAnnouncer) return;
   if (/^https?:\/\//.test(req.url) && !req.url.startsWith(self.location.origin)) return;
 
   e.respondWith(
