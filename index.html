@@ -8,8 +8,8 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <!-- 必须：去掉 Referer，否则百度 TTS 反盗链返回空内容，备用发音源全部失效 -->
   <meta name="referrer" content="no-referrer" />
-  <meta name="description" content="小学识字与数学专项练习：点字发音、看拼音、每课测试、智能复习、1~4 年级数学专项闯关。" />
-  <title>识字闯关 · 课文版</title>
+  <meta name="description" content="小学识字、英语启蒙、数学专项与常识练习：点字发音、点词翻译、课文朗读、专项闯关与智能复习。" />
+  <title>识字闯关 · 学习乐园</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="assets/icon-192.png" />
   <link rel="icon" type="image/png" href="assets/icon-192.png" />
@@ -31,17 +31,21 @@
   <section id="home-screen" class="screen active">
     <div class="home-card">
       <div class="start-emoji">📚✨</div>
-      <h1>课文识字闯关</h1>
-      <p class="lead">一年级课文点字听发音、看拼音、每课一测；还有 1~4 年级数学专项练习，边学边闯关！</p>
+      <h1>学习乐园</h1>
+      <p class="lead">语文课文点字听发音，英语启蒙课文带中文翻译，还有数学专项和常识·认识世界，边学边闯关！</p>
       <div id="homeStats" class="stats-row"></div>
       <button id="startReadBtn" class="big-btn">📖 开始读课文</button>
       <button id="startQuizHomeBtn" class="big-btn ghost big-margin">✏️ 直接测试</button>
+      <div class="home-subjects">
+        <button id="homeGoEnglish" class="subject-entry"><span class="se-icon">🔤</span><b>英语启蒙</b><small>10 篇课文 · 中文翻译</small></button>
+        <button id="homeGoGeneral" class="subject-entry"><span class="se-icon">🌍</span><b>常识 · 认识世界</b><small>科学 · 社会 · 方位 · 安全</small></button>
+      </div>
       <div class="debug-entry">
         <p class="debug-label">🔧 调试入口（直接体验）</p>
         <button id="debugVideoBtn" class="debug-btn">🎬 直接看视频</button>
         <button id="debugGameBtn" class="debug-btn">🎮 直接玩游戏</button>
       </div>
-      <p class="version-tag">v2.11.0 · 竖屏卡通短片 · 全屏小游戏 · 滑动转向</p>
+      <p class="version-tag">v2.12.0 · 英语启蒙 · 常识世界 · 数学专项</p>
     </div>
     <div class="review-card">
       <h3 id="reviewTitle">📌 复习建议</h3>
@@ -191,6 +195,94 @@
     </div>
   </section>
 
+  <!-- 英语启蒙 -->
+  <section id="english-screen" class="screen">
+    <div id="englishListView" class="math-pane">
+      <div class="math-head">
+        <h2 class="list-title-inline">🔤 英语启蒙 · 课文</h2>
+        <span class="subject-pill">入门 10 课</span>
+      </div>
+      <p id="englishProgress" class="review-summary"></p>
+      <div class="review-explain">
+        <b>怎么学：</b>每篇都是简短的英文小课文，每句配中文翻译；点英文单词听发音、看音标和中文意思，点 🔊 听整句（英文 + 中文）。
+      </div>
+      <div id="englishLessonList" class="english-list"></div>
+    </div>
+    <div id="englishReaderView" class="math-pane hidden">
+      <div class="list-head">
+        <button id="englishBackBtn" class="back-btn">‹ 返回课文列表</button>
+        <button id="englishReadAllBtn" class="small-btn">🔊 朗读全文</button>
+      </div>
+      <div class="reader-head">
+        <h2 id="englishTitle">Lesson 1</h2>
+        <p id="englishMeta" class="reader-meta"></p>
+      </div>
+      <div id="englishText" class="english-text"></div>
+      <p id="englishTip" class="reader-tip">💡 点英文单词：听发音 + 看中文翻译；点 🔊 听整句（英文 + 中文）</p>
+    </div>
+  </section>
+
+  <!-- 常识 · 认识世界 -->
+  <section id="general-screen" class="screen">
+    <div id="generalListScreen" class="math-pane">
+      <div class="math-head">
+        <h2 class="list-title-inline">🌍 常识 · 认识世界</h2>
+        <span class="subject-pill">科学 · 社会</span>
+      </div>
+      <p id="generalProgress" class="review-summary"></p>
+      <div class="math-toolbar">
+        <button id="generalRandomBtn" class="big-btn small">🎲 随机挑战 12 题</button>
+      </div>
+      <div class="review-explain">
+        <b>认识世界：</b>时间、方位、科学、自然、社会和安全小常识。点汉字可以听发音、看组词；点“🔊 读题”听整题；答对后自动进入下一题，也可以点“下一题”按钮。
+      </div>
+      <div id="generalTopicsView" class="math-pane">
+        <div id="generalTopics" class="math-topics"></div>
+      </div>
+      <div id="generalChapterView" class="math-pane hidden">
+        <div class="list-head">
+          <button id="generalChapterBack" class="back-btn">‹ 返回章节列表</button>
+          <span id="generalChapterTitle" class="math-type-label"></span>
+        </div>
+        <p id="generalChapterDesc" class="review-summary"></p>
+        <div id="generalFacts" class="gen-facts"></div>
+        <button id="generalChapterStart" class="big-btn small">▶ 开始练习本章</button>
+        <div id="generalList" class="math-list"></div>
+      </div>
+    </div>
+
+    <div id="generalQuizScreen" class="hidden">
+      <div class="list-head">
+        <button id="generalBackBtn" class="back-btn">‹ 返回题目列表</button>
+        <div class="math-quiz-tools">
+          <button id="generalSpeakBtn" class="small-btn" aria-label="朗读题目">🔊 读题</button>
+          <span id="generalTypeLabel" class="math-type-label"></span>
+        </div>
+      </div>
+      <div class="math-stem-card">
+        <div id="generalStem" class="math-stem"></div>
+      </div>
+      <div id="generalAnswerArea" class="math-answer-area gen-answer-area"></div>
+      <div id="generalFeedback" class="math-feedback"></div>
+      <div id="generalExplain" class="math-explain hidden">
+        <b>💡 小知识：</b>
+        <div id="generalExplainText" class="math-explain-text"></div>
+      </div>
+      <button id="generalNextBtn" class="big-btn hidden">下一题 ➡</button>
+      <p class="reader-tip">💡 点题目里的汉字：听发音 + 看组词</p>
+    </div>
+
+    <div id="generalRoundResult" class="math-round-result hidden">
+      <div class="celebrate-emoji">🌟</div>
+      <h2 id="generalRoundTitle">常识闯关完成！</h2>
+      <div id="generalRoundStars" class="stars math-round-stars">⭐⭐⭐</div>
+      <p id="generalRoundText" class="summary-text"></p>
+      <button id="generalRewardBtn" class="big-btn hidden">🎁 领取奖励</button>
+      <button id="generalRoundAgain" class="big-btn">🎲 再来一组</button>
+      <button id="generalRoundBack" class="big-btn ghost">返回章节列表</button>
+    </div>
+  </section>
+
   <!-- 奖励层 -->
   <section id="reward-screen" class="screen reward">
     <div class="reward-inner">
@@ -255,10 +347,12 @@
 
   <!-- 底部导航 -->
   <nav class="bottom-nav">
-    <button id="navHome" class="nav-btn active">🏠 首页</button>
-    <button id="navList" class="nav-btn">📖 课文</button>
-    <button id="navMath" class="nav-btn">➕ 数学</button>
-    <button id="navReview" class="nav-btn">📌 复习</button>
+    <button id="navHome" class="nav-btn active"><span class="nav-ico">🏠</span><span>首页</span></button>
+    <button id="navList" class="nav-btn"><span class="nav-ico">📖</span><span>语文</span></button>
+    <button id="navEnglish" class="nav-btn"><span class="nav-ico">🔤</span><span>英语</span></button>
+    <button id="navMath" class="nav-btn"><span class="nav-ico">➕</span><span>数学</span></button>
+    <button id="navGeneral" class="nav-btn"><span class="nav-ico">🌍</span><span>常识</span></button>
+    <button id="navReview" class="nav-btn"><span class="nav-ico">📌</span><span>复习</span></button>
   </nav>
 
 </div>
@@ -283,6 +377,29 @@
     <div id="mathPinyin" class="popup-pinyin">pīn yīn</div>
     <div id="mathWord" class="math-word">天空的天</div>
     <p id="mathTip" class="popup-tip">🔊 正在发音…</p>
+  </div>
+</div>
+
+<!-- 英语单词弹窗：音标 + 中文翻译 + 发音 -->
+<div id="englishWordModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="英语单词发音和中文翻译">
+  <div class="modal-card char-popup en-word-popup">
+    <button id="englishCloseModal" class="popup-close" aria-label="关闭">✕</button>
+    <div id="englishWord" class="en-word-big">hello</div>
+    <div id="englishIpa" class="en-ipa">/həˈloʊ/</div>
+    <div id="englishZh" class="en-zh-badge">你好</div>
+    <button id="englishReplayBtn" class="big-btn small">🔊 再听一次</button>
+    <p id="englishWordTip" class="popup-tip"></p>
+  </div>
+</div>
+
+<!-- 常识点字弹窗：拼音 + 组词 + 发音 -->
+<div id="generalCharModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="汉字读音和组词">
+  <div class="modal-card char-popup">
+    <button id="generalCloseModal" class="popup-close" aria-label="关闭">✕</button>
+    <div id="generalChar" class="popup-char">字</div>
+    <div id="generalPinyin" class="popup-pinyin">pīn yīn</div>
+    <div id="generalWord" class="math-word">天空的天</div>
+    <p id="generalTip" class="popup-tip">🔊 正在发音…</p>
   </div>
 </div>
 
@@ -321,5 +438,9 @@
 <script src="js/math.js"></script>
 <script src="js/words.js"></script>
 <script src="js/math-app.js"></script>
+<script src="js/english.js"></script>
+<script src="js/english-app.js"></script>
+<script src="js/general.js"></script>
+<script src="js/general-app.js"></script>
 </body>
 </html>

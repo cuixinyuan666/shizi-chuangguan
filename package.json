@@ -1,7 +1,7 @@
 {
   "name": "shizi-chuangguan",
-  "version": "2.11.0",
-  "description": "小学生识字闯关：点字发音、拼音测试、智能复习，以及 1~4 年级数学专项练习与奖励闯关。网页 + 可编译安卓APP。",
+  "version": "2.12.0",
+  "description": "小学生学习乐园：语文点字发音、英语启蒙课文与中文翻译、1~4 年级数学专项、常识·认识世界与奖励闯关。网页 + 可编译安卓APP。",
   "private": true,
   "scripts": {
     "build": "node build-www.js",

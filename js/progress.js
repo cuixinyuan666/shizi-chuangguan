@@ -133,12 +133,17 @@
   function reset() {
     data = {}; reward = { pending: false, totalRight: 0, video: {}, game: {}, watched: {}, lastRound: 0 };
     save(); saveReward();
-    try { localStorage.removeItem("shizi_math_answered_v1"); } catch (e) {}
+    try {
+      localStorage.removeItem("shizi_math_answered_v1");
+      localStorage.removeItem("shizi_english_v1");
+      localStorage.removeItem("shizi_general_answered_v1");
+    } catch (e) {}
   }
 
   // ---------- 学习记录备份 / 恢复 ----------
   var BACKUP_KEYS = [
     "shizi_progress_v2", "shizi_reward_v2", "shizi_math_answered_v1", "shizi_math_grade_v1",
+    "shizi_english_v1", "shizi_general_answered_v1",
     "shizi_tts_pref_v1", "shizi_sound_on", "rewardVideoUrl"
   ];
   function exportBackup() {

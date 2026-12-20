@@ -32,6 +32,12 @@
     function (t) { return "https://dict.youdao.com/dictvoice?audio=" + encodeURIComponent(t) + "&type=1&le=zh"; },
     function (t) { return "https://fanyi.baidu.com/gettts?lan=zh&text=" + encodeURIComponent(t) + "&spd=3&source=web"; }
   ];
+  // 英语发音源：有道美音 / 英音 + 百度英文兜底
+  var TTS_SOURCES_EN = [
+    function (t) { return "https://dict.youdao.com/dictvoice?audio=" + encodeURIComponent(t) + "&type=2"; },
+    function (t) { return "https://dict.youdao.com/dictvoice?audio=" + encodeURIComponent(t) + "&type=1"; },
+    function (t) { return "https://fanyi.baidu.com/gettts?lan=en&text=" + encodeURIComponent(t) + "&spd=3&source=web"; }
+  ];
 
   // ---------- 状态 ----------
   var state = {
@@ -53,8 +59,8 @@
   };
 
   var $ = function (id) { return document.getElementById(id); };
-  var SCREENS = ["home", "list", "reader", "quiz", "summary", "review", "reward", "math"];
-  var NAV_MAP = { home: "navHome", list: "navList", reader: "navList", quiz: "navList", summary: "navList", review: "navReview", math: "navMath" };
+  var SCREENS = ["home", "list", "reader", "quiz", "summary", "review", "reward", "math", "english", "general"];
+  var NAV_MAP = { home: "navHome", list: "navList", reader: "navList", quiz: "navList", summary: "navList", review: "navReview", math: "navMath", english: "navEnglish", general: "navGeneral" };
   var quizAdvanceTimer = null, quizWrongTimer = null;
   function clearQuizTimers() {
     if (quizAdvanceTimer) { clearTimeout(quizAdvanceTimer); quizAdvanceTimer = null; }
@@ -70,6 +76,8 @@
       if (rvEl && !rvEl.paused) { try { rvEl.pause(); } catch (e) {} }
     }
     if (name !== "math" && window.MathApp && window.MathApp.leave) window.MathApp.leave();
+    if (name !== "english" && window.EnglishApp && window.EnglishApp.leave) window.EnglishApp.leave();
+    if (name !== "general" && window.GeneralApp && window.GeneralApp.leave) window.GeneralApp.leave();
     SCREENS.forEach(function (s) {
       var el = $(s + "-screen");
       if (el) el.classList.toggle("active", s === name);
@@ -77,8 +85,9 @@
     // 同步底部导航高亮
     var navId = NAV_MAP[name];
     if (navId) {
-      ["navHome", "navList", "navMath", "navReview"].forEach(function (id) {
-        $(id).classList.toggle("active", id === navId);
+      ["navHome", "navList", "navEnglish", "navMath", "navGeneral", "navReview"].forEach(function (id) {
+        var el = $(id);
+        if (el) el.classList.toggle("active", id === navId);
       });
     }
   }
@@ -215,16 +224,17 @@
     return new Blob([arr], { type: mime || "audio/mpeg" });
   }
   // 网络播放成功后，用原生 HTTP 再取一份存本地（后台进行，不影响当前播放）
-  function cacheAudioNative(text, si) {
-    if (!audioCacheAvailable() || cachePending[text] || blobUrlCache[text]) return;
-    cachePending[text] = true;
+  function cacheAudioNative(text, si, sources, cacheKey) {
+    cacheKey = cacheKey || text;
+    if (!audioCacheAvailable() || cachePending[cacheKey] || blobUrlCache[cacheKey]) return;
+    cachePending[cacheKey] = true;
     try {
       var http = window.Capacitor.Plugins.CapacitorHttp;
-      var url = TTS_SOURCES[si](text);
+      var url = (sources || TTS_SOURCES)[si](text);
       var p = http.get({ url: url, responseType: "arraybuffer", connectTimeout: 5000, readTimeout: 8000 });
       if (!p || typeof p.then !== "function") { delete cachePending[text]; return; }
       p.then(function (res) {
-        delete cachePending[text];
+        delete cachePending[cacheKey];
         if (!res || res.status !== 200 || typeof res.data !== "string" || res.data.length < 200) return;
         var mime = "audio/mpeg";
         if (res.headers) {
@@ -232,9 +242,9 @@
             if (k && k.toLowerCase() === "content-type") { mime = res.headers[k] || mime; break; }
           }
         }
-        try { writeCachedAudio(text, base64ToBlob(res.data, mime)); } catch (e) {}
-      }).catch(function () { delete cachePending[text]; });
-    } catch (e) { delete cachePending[text]; }
+        try { writeCachedAudio(cacheKey, base64ToBlob(res.data, mime)); } catch (e) {}
+      }).catch(function () { delete cachePending[cacheKey]; });
+    } catch (e) { delete cachePending[cacheKey]; }
   }
 
   function stopActive() {
@@ -250,12 +260,18 @@
     stopAnnouncer();
   }
 
-  // 系统自带 TTS（最后兜底，不依赖网络）
-  function systemSpeak(text, onDone, onFail) {
+  // 系统自带 TTS（最后兜底，不依赖网络）；lang 用于中/英文切换
+  function systemSpeak(text, onDone, onFail, lang) {
     if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { if (onFail) onFail(); return; }
     try {
       var u = new SpeechSynthesisUtterance(text);
-      u.lang = "zh-CN";
+      u.lang = lang || "zh-CN";
+      if (u.lang.indexOf("en") === 0 && window.speechSynthesis.getVoices) {
+        var vs = window.speechSynthesis.getVoices() || [];
+        for (var i = 0; i < vs.length; i++) {
+          if (vs[i] && /^en[-_]/i.test(vs[i].lang || "")) { u.voice = vs[i]; u.lang = vs[i].lang; break; }
+        }
+      }
       u.onend = function () { if (onDone) onDone(); };
       u.onerror = function () { if (onFail) onFail(); };
       window.speechSynthesis.cancel();
@@ -264,8 +280,12 @@
   }
 
   // 预加载一段文本的音频（只下载缓冲、不播放）：自动按源切换
-  function loadAudio(text, token) {
-    var idx = ttsPref[text] || 0;
+  // options: { sources, prefKey, cacheKey }，用于中文/英文共用同一套加载与缓存逻辑
+  function loadAudio(text, token, options) {
+    var sources = (options && options.sources) || TTS_SOURCES;
+    var prefKey = (options && options.prefKey) || text;
+    var cacheKey = (options && options.cacheKey) || text;
+    var idx = ttsPref[prefKey] || 0;
     var tried = 0;
     var cur = null;
     var timer = null;
@@ -300,8 +320,8 @@
       clearTimer();
       if (state !== "loading") return;
       if (token !== ttsToken) { cancel(); return; }
-      if (tried >= TTS_SOURCES.length) { finish("failed"); return; }
-      var si = idx % TTS_SOURCES.length;
+      if (tried >= sources.length) { finish("failed"); return; }
+      var si = idx % sources.length;
       idx++; tried++;
       // 每次换源都创建全新 Audio 实例（复用同一实例时 onerror 后状态不可靠）
       var audio = new Audio();
@@ -315,7 +335,7 @@
         clearTimer();
         try { audio.pause(); } catch (e) {}
         if (token !== ttsToken) { cancel(); return; }
-        ttsPref[text] = (si + 1) % TTS_SOURCES.length; // 记住这个源不行，下次直接跳过
+        ttsPref[prefKey] = (si + 1) % sources.length; // 记住这个源不行，下次直接跳过
         saveTtsPref();
         nextSource();
       }
@@ -325,22 +345,22 @@
         if (done || state !== "loading") return;
         done = true;
         clearTimer();
-        ttsPref[text] = si; // 记住可用源，下次直接用
+        ttsPref[prefKey] = si; // 记住可用源，下次直接用
         saveTtsPref();
-        if (audioCacheAvailable()) cacheAudioNative(text, si); // 后台存一份到本地缓存
+        if (audioCacheAvailable()) cacheAudioNative(text, si, sources, cacheKey); // 后台存一份到本地缓存
         finish("ready", audio);
       };
       // 迟迟加载不出来（网络卡住）也要换源，不能无限等
       timer = setTimeout(function () { if (!done) failThis(); }, TTS_TIMEOUT);
-      audio.src = TTS_SOURCES[si](text);
+      audio.src = sources[si](text);
       try { audio.load(); } catch (e) {}
     }
     function playCachedBlob(blob) {
       clearTimer();
-      var url = blobUrlCache[text];
+      var url = blobUrlCache[cacheKey];
       if (!url) {
         url = URL.createObjectURL(blob);
-        blobUrlCache[text] = url;
+        blobUrlCache[cacheKey] = url;
       }
       var audio = new Audio();
       audio.preload = "auto";
@@ -352,8 +372,8 @@
         done = true;
         clearTimer();
         try { audio.pause(); } catch (e) {}
-        delete blobUrlCache[text];
-        removeCachedAudio(text);
+        delete blobUrlCache[cacheKey];
+        removeCachedAudio(cacheKey);
         if (token !== ttsToken) { cancel(); return; }
         nextSource();
       }
@@ -372,7 +392,7 @@
       if (state !== "loading") return;
       if (token !== ttsToken) { cancel(); return; }
       if (audioCacheAvailable()) {
-        readCachedAudio(text).then(function (blob) {
+        readCachedAudio(cacheKey).then(function (blob) {
           if (state !== "loading" || token !== ttsToken) return;
           if (blob) {
             try { playCachedBlob(blob); return; } catch (e) {}
@@ -402,7 +422,7 @@
   }
 
   // 播放已预加载（或仍在加载）的音频；网络源全失败时退回系统 TTS
-  function playPrepared(text, token, loader, onDone, onFail) {
+  function playPrepared(text, token, loader, onDone, onFail, lang) {
     var finished = false;
     function finish(ok) {
       if (finished) return;
@@ -413,7 +433,7 @@
     }
     function systemFallback() {
       if (finished || token !== ttsToken) return;
-      systemSpeak(text, function () { finish(true); }, function () { finish(false); });
+      systemSpeak(text, function () { finish(true); }, function () { finish(false); }, lang);
     }
     function start(audio) {
       if (finished || token !== ttsToken) return;
@@ -434,13 +454,45 @@
     });
   }
 
-  function speak(text, onDone, onFail) {
+  function speakWith(text, sources, lang, prefix, onDone, onFail) {
     if (!state.soundOn || !text) { if (onFail) onFail(); return; }
     stopAnnouncer();
     var token = ++ttsToken;
     stopActive();
-    var loader = loadAudio(text, token);
-    playPrepared(text, token, loader, onDone, onFail);
+    var opts = prefix ? { sources: sources, prefKey: prefix + text, cacheKey: prefix + text } : null;
+    var loader = loadAudio(text, token, opts);
+    playPrepared(text, token, loader, onDone, onFail, lang);
+  }
+  function speak(text, onDone, onFail) {
+    speakWith(text, TTS_SOURCES, "zh-CN", "", onDone, onFail);
+  }
+  // 英语发音：英文源 + 独立的 en: 缓存键 + en-US 系统 TTS 兜底
+  function speakEnglish(text, onDone, onFail) {
+    speakWith(text, TTS_SOURCES_EN, "en-US", "en:", onDone, onFail);
+  }
+  // 英文 + 中文翻译连读：两段音频并行预加载，英文播完立刻接中文，避免中间干等
+  // onZhStart 可选：中文开始播放时触发；全部音频都失败才走 onFail
+  function speakDual(en, zh, onDone, onFail, onZhStart) {
+    if (!state.soundOn) { if (onFail) onFail(); return; }
+    stopAnnouncer();
+    var token = ++ttsToken;
+    stopActive();
+    var enLoader = loadAudio(en, token, { sources: TTS_SOURCES_EN, prefKey: "en:" + en, cacheKey: "en:" + en });
+    var zhLoader = zh ? loadAudio(zh, token) : null;
+    var ok = 0, finished = false;
+    function finish(success) {
+      if (finished || token !== ttsToken) return;
+      finished = true;
+      if (success) { if (onDone) onDone(); }
+      else if (onFail) onFail();
+    }
+    function playZh() {
+      if (token !== ttsToken) return;
+      if (!zhLoader) { finish(ok > 0); return; }
+      if (onZhStart) { try { onZhStart(); } catch (e) {} }
+      playPrepared(zh, token, zhLoader, function () { ok++; finish(ok > 0); }, function () { finish(ok > 0); }, "zh-CN");
+    }
+    playPrepared(en, token, enLoader, function () { ok++; playZh(); }, playZh, "en-US");
   }
 
   // 顺序朗读多段文本（先读字，再读组词短语）：下一段与当前段并行预加载，播完立即衔接
@@ -1407,6 +1459,14 @@
         if (window.MathApp && window.MathApp.handleBack && window.MathApp.handleBack()) return true;
         renderHome(); showScreen("home"); return true;
       }
+      if (state.screen === "english") {
+        if (window.EnglishApp && window.EnglishApp.handleBack && window.EnglishApp.handleBack()) return true;
+        renderHome(); showScreen("home"); return true;
+      }
+      if (state.screen === "general") {
+        if (window.GeneralApp && window.GeneralApp.handleBack && window.GeneralApp.handleBack()) return true;
+        renderHome(); showScreen("home"); return true;
+      }
       return false; // 已经在首页：交给系统退出 APP
     } catch (e) { return false; }
   };
@@ -1528,6 +1588,8 @@
       if (confirm("确定要清空所有学习记录和复习数据吗？")) {
         window.Progress.reset();
         if (window.MathApp && window.MathApp.reset) window.MathApp.reset();
+        if (window.EnglishApp && window.EnglishApp.reset) window.EnglishApp.reset();
+        if (window.GeneralApp && window.GeneralApp.reset) window.GeneralApp.reset();
         renderHome();
       }
     });
@@ -1588,6 +1650,9 @@
 
   // 暴露给数学模块
   window.speak = speak;
+  window.speakEnglish = speakEnglish;
+  window.speakDual = speakDual;
+  window.isSoundOn = function () { return state.soundOn; };
   window.speakSequence = speakSequence;
   window.stopSpeaking = stopSpeaking;
   window.charWordPhrase = charWordPhrase;
@@ -1599,5 +1664,7 @@
   window.stopAnnouncer = stopAnnouncer;
   window.charPinyinAny = charPinyinAny;
   window.showMathScreen = function () { showScreen("math"); };
+  window.showEnglishScreen = function () { showScreen("english"); };
+  window.showGeneralScreen = function () { showScreen("general"); };
   window.__appTapSfx = tapSfx;
 })();
