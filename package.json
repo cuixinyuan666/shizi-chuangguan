@@ -1,6 +1,6 @@
 {
   "name": "shizi-chuangguan",
-  "version": "2.8.4",
+  "version": "2.8.5",
   "description": "小学生识字闯关：看汉字选拼音和声调，一轮10字全对播放奖励小视频。网页 + 可编译安卓APP。",
   "private": true,
   "scripts": {
