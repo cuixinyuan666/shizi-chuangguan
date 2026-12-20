@@ -6,8 +6,10 @@
 
   var KEY = "shizi_progress_v2";
   var REWARD_KEY = "shizi_reward_v2";
+  var PARENT_KEY = "shizi_parent_control_v1";
   var data = {};       // { 字: {clicks, wrong, right, last} }
   var reward = null;   // 奖励进度状态
+  var parentCtl = null; // 家长控制：每日视频/游戏时长限制与今日已用
 
   var W_WRONG = 25, W_CLICK = 5, W_RIGHT = 8;
   var DECAY_DAYS = 3;
@@ -19,6 +21,8 @@
     try { var rr = localStorage.getItem(REWARD_KEY); if (rr) reward = JSON.parse(rr); } catch (e) { reward = null; }
     if (!reward) reward = { pending: false, totalRight: 0, video: {}, game: {}, watched: {}, lastRound: 0 };
     if (!reward.watched) reward.watched = {};
+    try { var pr = localStorage.getItem(PARENT_KEY); if (pr) parentCtl = JSON.parse(pr); } catch (e) { parentCtl = null; }
+    parentCtl = normalizeParent(parentCtl);
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
@@ -140,11 +144,101 @@
     } catch (e) {}
   }
 
+  // ---------- 家长控制：每日视频 / 游戏时长 ----------
+  function p2(n) { return n < 10 ? "0" + n : "" + n; }
+  function todayKey() {
+    var d = new Date();
+    return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
+  }
+  function clampMin(v, fallback) {
+    var n = parseInt(v, 10);
+    if (isNaN(n)) n = fallback;
+    return Math.max(0, Math.min(180, n));
+  }
+  function defaultParent() {
+    return { enabled: false, videoMin: 20, gameMin: 20, date: todayKey(), videoSec: 0, gameSec: 0 };
+  }
+  function normalizeParent(obj) {
+    var def = defaultParent();
+    if (!obj || typeof obj !== "object") return def;
+    var out = {
+      enabled: !!obj.enabled,
+      videoMin: clampMin(obj.videoMin, 20),
+      gameMin: clampMin(obj.gameMin, 20),
+      date: typeof obj.date === "string" && obj.date ? obj.date : todayKey(),
+      videoSec: Math.max(0, parseInt(obj.videoSec, 10) || 0),
+      gameSec: Math.max(0, parseInt(obj.gameSec, 10) || 0)
+    };
+    // 跨天自动清零今日用量
+    if (out.date !== todayKey()) {
+      out.date = todayKey();
+      out.videoSec = 0;
+      out.gameSec = 0;
+    }
+    return out;
+  }
+  function saveParent() {
+    try { localStorage.setItem(PARENT_KEY, JSON.stringify(parentCtl)); } catch (e) {}
+  }
+  function getParentSettings() {
+    parentCtl = normalizeParent(parentCtl);
+    return { enabled: parentCtl.enabled, videoMin: parentCtl.videoMin, gameMin: parentCtl.gameMin };
+  }
+  function setParentSettings(s) {
+    parentCtl = normalizeParent(parentCtl);
+    parentCtl.enabled = !!(s && s.enabled);
+    parentCtl.videoMin = clampMin(s && s.videoMin, 20);
+    parentCtl.gameMin = clampMin(s && s.gameMin, 20);
+    saveParent();
+    return getParentSettings();
+  }
+  function getTodayUsage() {
+    var before = parentCtl && parentCtl.date;
+    parentCtl = normalizeParent(parentCtl);
+    if (before !== parentCtl.date) saveParent();
+    return { date: parentCtl.date, videoSec: parentCtl.videoSec, gameSec: parentCtl.gameSec };
+  }
+  function addUsage(kind, sec) {
+    parentCtl = normalizeParent(parentCtl);
+    sec = Number(sec) || 0;
+    if (sec <= 0) return getTodayUsage();
+    if (kind === "video") parentCtl.videoSec += sec;
+    else if (kind === "game") parentCtl.gameSec += sec;
+    saveParent();
+    return getTodayUsage();
+  }
+  function getLimitSec(kind) {
+    var s = getParentSettings();
+    if (!s.enabled) return null;
+    var m = kind === "video" ? s.videoMin : s.gameMin;
+    if (m <= 0) return null;
+    return m * 60;
+  }
+  function getRemainingSec(kind) {
+    var lim = getLimitSec(kind);
+    if (lim === null) return null;
+    var u = getTodayUsage();
+    var used = kind === "video" ? u.videoSec : u.gameSec;
+    return Math.max(0, lim - used);
+  }
+  function isLimitReached(kind) {
+    var r = getRemainingSec(kind);
+    return r !== null && r <= 0;
+  }
+  function resetTodayUsage() {
+    parentCtl = normalizeParent(parentCtl);
+    parentCtl.date = todayKey();
+    parentCtl.videoSec = 0;
+    parentCtl.gameSec = 0;
+    saveParent();
+    return getTodayUsage();
+  }
+
   // ---------- 学习记录备份 / 恢复 ----------
   var BACKUP_KEYS = [
     "shizi_progress_v2", "shizi_reward_v2", "shizi_math_answered_v1", "shizi_math_grade_v1",
     "shizi_english_v1", "shizi_general_answered_v1",
-    "shizi_tts_pref_v1", "shizi_sound_on", "rewardVideoUrl"
+    "shizi_tts_pref_v1", "shizi_sound_on", "rewardVideoUrl", "shizi_parent_control_v1"
   ];
   function exportBackup() {
     var out = { app: "shizi-chuangguan", version: 1, exportedAt: new Date().toISOString(), data: {} };
@@ -175,6 +269,9 @@
     saveVideoProgress: saveVideoProgress, getVideoProgress: getVideoProgress,
     markWatched: markWatched, isWatched: isWatched, watchedCount: watchedCount, resetWatched: resetWatched,
     saveGameProgress: saveGameProgress, getGameProgress: getGameProgress,
+    getParentSettings: getParentSettings, setParentSettings: setParentSettings,
+    getTodayUsage: getTodayUsage, addUsage: addUsage,
+    getRemainingSec: getRemainingSec, isLimitReached: isLimitReached, resetTodayUsage: resetTodayUsage,
     exportBackup: exportBackup, importBackup: importBackup
   };
 })();

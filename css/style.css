@@ -402,6 +402,8 @@ html, body {
 .reward-reason { color: #ffe9d2; font-size: 16px; line-height: 1.55; margin: 0 6px 16px; }
 .reward-option { display: flex; align-items: center; gap: 13px; width: 100%; border: 1.5px solid rgba(255,255,255,.22); background: linear-gradient(135deg, rgba(255,255,255,.17), rgba(255,255,255,.08)); border-radius: 18px; padding: 13px 15px; margin-bottom: 11px; cursor: pointer; text-align: left; color: #fff; transition: transform .08s ease, background .15s ease; }
 .reward-option:active { transform: scale(.98); background: rgba(255,255,255,.2); }
+.reward-option.limit-off, .reward-option:disabled { opacity: .45; filter: grayscale(.5); cursor: not-allowed; }
+.reward-option.limit-off:active, .reward-option:disabled:active { transform: none; background: linear-gradient(135deg, rgba(255,255,255,.17), rgba(255,255,255,.08)); }
 .ro-icon { width: 50px; height: 50px; border-radius: 16px; background: rgba(255,255,255,.14); display: inline-flex; align-items: center; justify-content: center; font-size: 30px; flex: 0 0 auto; }
 .ro-text { flex: 1; display: flex; flex-direction: column; }
 .ro-text b { font-size: 20px; }
@@ -480,6 +482,11 @@ html, body {
 #englishListView .subject-pill { color: #2568a8; background: #e6f2ff; }
 
 /* ============ 英语启蒙 ============ */
+#english-screen.active {
+  height: calc(100vh - 64px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  height: calc(100dvh - 64px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow: hidden;
+}
 .english-list { overflow-y: auto; flex: 1 1 auto; min-height: 0; padding-bottom: 8px; }
 .en-lesson-card { border-color: #cfe3ff; box-shadow: 0 3px 10px rgba(64, 140, 220, .10); }
 .en-lesson-card .tc-icon { background: #eef6ff; }
@@ -528,3 +535,56 @@ html, body {
 #general-screen .math-stem { font-size: 19px; }
 #general-screen .math-opt.correct { background: #e3fbe9; border-color: var(--good); color: var(--good-d); }
 
+
+/* ============ 英语单词学习（A~Z 图文单词） ============ */
+.en-mode-tabs { margin-bottom: 10px; }
+.en-mode-tabs .term-btn { flex: 1; padding: 8px 6px; font-size: 14px; }
+.en-letter-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; overflow-y: auto; flex: 1 1 auto; min-height: 0; padding: 2px 2px 10px; }
+.en-letter-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 94px; border: 2px solid #cfe3ff; border-radius: 18px; background: linear-gradient(160deg, #ffffff, #f3f9ff); padding: 9px 4px 8px; cursor: pointer; box-shadow: 0 3px 10px rgba(64, 140, 220, .09); transition: transform .08s ease; }
+.en-letter-card:active { transform: scale(.96); }
+.en-letter-big { font-size: 30px; line-height: 1; font-weight: 900; color: #2568a8; }
+.en-letter-icon { font-size: 23px; line-height: 1.1; }
+.en-letter-count { font-size: 10.5px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+.en-letter-card.tone-1 { background: linear-gradient(160deg, #fffdf6, #fff4d8); border-color: #ffe1a8; }
+.en-letter-card.tone-1 .en-letter-big { color: #b86b00; }
+.en-letter-card.tone-2 { background: linear-gradient(160deg, #f8fff9, #e9fbef); border-color: #bfe8d4; }
+.en-letter-card.tone-2 .en-letter-big { color: #1f8a5b; }
+.en-letter-card.tone-3 { background: linear-gradient(160deg, #fff9fd, #fbeefa); border-color: #efc8ea; }
+.en-letter-card.tone-3 .en-letter-big { color: #a4479a; }
+.en-letter-card.tone-4 { background: linear-gradient(160deg, #fffaff, #f1efff); border-color: #d8d0ff; }
+.en-letter-card.tone-4 .en-letter-big { color: #6750c9; }
+.en-letter-card.tone-5 { background: linear-gradient(160deg, #fffbf7, #ffefe6); border-color: #ffd2ba; }
+.en-letter-card.tone-5 .en-letter-big { color: #c25a00; }
+.en-word-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; overflow-y: auto; flex: 1 1 auto; min-height: 0; padding: 2px 2px 10px; }
+.en-vocab-card { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; border: 2.5px solid #ffd9b8; border-radius: 20px; padding: 12px 7px 9px; background: linear-gradient(160deg, #fffdf8, #fff5e7); cursor: pointer; text-align: center; box-shadow: 0 4px 12px rgba(255, 138, 61, .10); transition: transform .08s ease, border-color .15s ease; }
+.en-vocab-card:active { transform: scale(.97); }
+.en-vocab-card.tone-1 { background: linear-gradient(160deg, #f8fcff, #eaf5ff); border-color: #c7e0ff; }
+.en-vocab-card.tone-2 { background: linear-gradient(160deg, #f7fffa, #e8faef); border-color: #bfe8d4; }
+.en-vocab-card.tone-3 { background: linear-gradient(160deg, #fff9fd, #f9ecf8); border-color: #efc8ea; }
+.en-vocab-card.learned { border-color: #7fd2a2; background: linear-gradient(160deg, #f5fff8, #e4f9ec); }
+.en-vocab-pic { font-size: 64px; line-height: 1.12; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .08)); }
+.en-vocab-word { font-family: "Segoe UI", "Arial", "Helvetica Neue", sans-serif; font-size: 20px; line-height: 1.2; font-weight: 900; color: var(--ink); overflow-wrap: anywhere; }
+.en-vocab-ipa { font-size: 12px; line-height: 1.3; font-weight: 700; color: #2568a8; min-height: 16px; }
+.en-vocab-zh { font-size: 15px; line-height: 1.35; font-weight: 800; color: #1f8a5b; }
+.en-vocab-mark { margin-top: 2px; font-size: 11px; font-weight: 700; color: var(--muted); }
+.en-vocab-card.learned .en-vocab-mark { color: #1f8a5b; }
+#englishLetterTip { margin-top: 6px; }
+#englishNextLetterBtn { margin-top: 8px; }
+
+/* ============ 家长控制（游戏 / 视频每日时长） ============ */
+.modal-card { max-height: calc(100vh - 40px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.parent-box { border: 2px solid #cfe3ff; background: #f6fbff; border-radius: 14px; padding: 12px; margin: 0 0 14px; }
+.parent-box-title { font-size: 14px; font-weight: 800; color: #2568a8; margin-bottom: 9px; }
+.parent-check { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--ink); margin-bottom: 8px; cursor: pointer; }
+.parent-check input { width: 18px; height: 18px; accent-color: #2568a8; flex: 0 0 auto; }
+.parent-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 7px 0; font-size: 14px; font-weight: 700; color: var(--ink); }
+.parent-row input { width: 78px; font-size: 16px; padding: 7px 8px; border: 2px solid #cfe3ff; border-radius: 10px; text-align: center; outline: none; background: #fff; box-sizing: border-box; }
+.parent-row input:focus { border-color: #4fa3e8; }
+.parent-usage { font-size: 12.5px; color: var(--muted); margin: 8px 0; line-height: 1.5; }
+.reward-limit-tip { margin: 10px auto 0; padding: 9px 12px; border-radius: 12px; background: #fff3e6; color: #c25a00; font-weight: 800; font-size: 14px; text-align: center; max-width: 420px; line-height: 1.45; }
+.game-count-tip.limit { color: #ffd166; }
+@media (max-width: 340px) {
+  .en-letter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .en-vocab-pic { font-size: 56px; }
+  .en-vocab-word { font-size: 18px; }
+}

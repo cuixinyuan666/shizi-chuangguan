@@ -45,7 +45,7 @@
         <button id="debugVideoBtn" class="debug-btn">🎬 直接看视频</button>
         <button id="debugGameBtn" class="debug-btn">🎮 直接玩游戏</button>
       </div>
-      <p class="version-tag">v2.14.0 · 1~6 年级英语课文 · 9 款趣味小游戏 · 常识世界</p>
+      <p class="version-tag">v2.15.0 · 英语课文 + A~Z 图文单词 · 家长时长控制 · 9 款趣味小游戏</p>
     </div>
     <div class="review-card">
       <h3 id="reviewTitle">📌 复习建议</h3>
@@ -198,15 +198,45 @@
   <!-- 英语启蒙 -->
   <section id="english-screen" class="screen">
     <div id="englishListView" class="math-pane">
-      <div class="math-head">
-        <h2 class="list-title-inline">🔤 英语课文</h2>
-        <span class="subject-pill">40 篇 · 不分年级</span>
+      <div class="en-mode-tabs term-switch" role="tablist" aria-label="英语学习模式">
+        <button id="enModeLessons" class="term-btn sel" data-en-mode="lessons" role="tab">📖 课文</button>
+        <button id="enModeWords" class="term-btn" data-en-mode="words" role="tab">🔤 学习单词</button>
       </div>
-      <p id="englishProgress" class="review-summary"></p>
-      <div class="review-explain">
-        <b>怎么学：</b>40 篇英文小课文覆盖 1~6 年级，全部放在一个列表里、不按年级分标签，每篇标注适合年级；每句配中文翻译，点英文单词听发音、看音标和中文意思，点 🔊 听整句（英文 + 中文）。
+      <div id="englishLessonsPane" class="math-pane">
+        <div class="math-head">
+          <h2 class="list-title-inline">🔤 英语课文</h2>
+          <span class="subject-pill">40 篇 · 不分年级</span>
+        </div>
+        <p id="englishProgress" class="review-summary"></p>
+        <div class="review-explain">
+          <b>怎么学：</b>40 篇英文小课文覆盖 1~6 年级，全部放在一个列表里、不按年级分标签，每篇标注适合年级；每句配中文翻译，点英文单词听发音、看音标和中文意思，点 🔊 听整句（英文 + 中文）。
+        </div>
+        <div id="englishLessonList" class="english-list"></div>
       </div>
-      <div id="englishLessonList" class="english-list"></div>
+      <div id="englishWordsPane" class="math-pane hidden">
+        <div class="math-head">
+          <h2 class="list-title-inline">🔤 学习单词</h2>
+          <span id="englishWordPill" class="subject-pill">A~Z · 130 词</span>
+        </div>
+        <p id="englishWordProgress" class="review-summary"></p>
+        <div class="review-explain">
+          <b>看图学单词：</b>按字母 A~Z 学习，每个单词都配大幅图片、音标和中文；点单词卡片听英文和中文，点“朗读本字母”可以连续听一遍。
+        </div>
+        <div id="englishLetterGrid" class="en-letter-grid"></div>
+      </div>
+    </div>
+    <div id="englishLetterView" class="math-pane hidden">
+      <div class="list-head">
+        <button id="englishLetterBackBtn" class="back-btn">‹ 返回字母表</button>
+        <button id="englishLetterReadBtn" class="small-btn">🔊 朗读本字母</button>
+      </div>
+      <div class="reader-head">
+        <h2 id="englishLetterTitle">Letter A</h2>
+        <p id="englishLetterMeta" class="reader-meta"></p>
+      </div>
+      <div id="englishLetterWords" class="en-word-grid"></div>
+      <p id="englishLetterTip" class="reader-tip">💡 点单词卡片：听发音 + 看图记单词</p>
+      <button id="englishNextLetterBtn" class="big-btn ghost">下一个字母 B →</button>
     </div>
     <div id="englishReaderView" class="math-pane hidden">
       <div class="list-head">
@@ -302,6 +332,7 @@
           <span class="ro-text"><b>玩趣味游戏</b><small id="rewardGameSub">9 款全屏小游戏：打地鼠、翻牌、打砖块等</small></span>
           <span class="ro-arrow">›</span>
         </button>
+        <p id="rewardLimitTip" class="reward-limit-tip hidden"></p>
         <p class="reward-note">没看完/没玩完也没关系，下次奖励会接着来～</p>
       </div>
 
@@ -418,6 +449,15 @@
     </div>
     <p class="field-tip">💡 留空 = 每轮随机轮换默认短片；填了网址或固定选一支后，只播放这一支。断网或视频加载失败会自动显示庆祝动画。</p>
     <button id="resetWatchedBtn" class="small-btn" style="margin: 0 0 14px">↺ 重置已看过的奖励视频</button>
+    <div class="parent-box">
+      <div class="parent-box-title">👨‍👩‍👧 家长控制 · 游戏 / 视频每日时长</div>
+      <label class="parent-check"><input id="parentLimitEnabled" type="checkbox" /> 开启每日时长限制</label>
+      <div class="parent-row"><span>视频每日上限</span><span><input id="parentVideoMin" type="number" min="0" max="180" step="5" inputmode="numeric" /> 分钟</span></div>
+      <div class="parent-row"><span>游戏每日上限</span><span><input id="parentGameMin" type="number" min="0" max="180" step="5" inputmode="numeric" /> 分钟</span></div>
+      <p class="field-tip">0 表示不限时；关闭开关后不限制。每天 0 点自动重新计时，到时间会暂停视频或结束游戏。</p>
+      <div id="parentUsage" class="parent-usage">今日已用：视频 0 分钟 · 游戏 0 分钟</div>
+      <button id="parentResetUsageBtn" class="small-btn" type="button">↺ 重置今日已用时间</button>
+    </div>
     <div class="backup-row">
       <button id="exportDataBtn" class="small-btn">💾 导出学习记录</button>
       <label class="small-btn file-btn">📂 导入学习记录
@@ -439,6 +479,7 @@
 <script src="js/words.js"></script>
 <script src="js/math-app.js"></script>
 <script src="js/english.js"></script>
+<script src="js/english-vocab.js"></script>
 <script src="js/english-app.js"></script>
 <script src="js/general.js"></script>
 <script src="js/general-app.js"></script>

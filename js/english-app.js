@@ -1,6 +1,6 @@
 /* =========================================================
-   小学英语 1~6 年级课文（40 篇）：课文列表 / 课文阅读 / 点单词听发音+中文翻译 / 朗读整句全文
-   仿照语文课文形式，每句都带中文翻译，统一列表不分年级，卡片上标注适合年级
+   小学英语模块：1~6 年级课文（40 篇）+ 单词学习（A~Z、130 个图文单词）
+   支持点单词听发音+中文翻译 / 朗读整句全文 / 看图学单词
    ========================================================= */
 (function () {
   "use strict";
@@ -8,9 +8,10 @@
   var $ = function (id) { return document.getElementById(id); };
   var STORE_KEY = "shizi_english_v1";
   var LESSONS = window.ENGLISH_LESSONS || [];
+  var ALPHABET = window.ENGLISH_ALPHABET || [];
   var WORDS = window.ENGLISH_WORDS || {};
-  var learned = { lessons: {}, words: {} };
-  var state = { view: "list", lesson: null, readToken: 0, wordToken: 0 };
+  var learned = { lessons: {}, words: {}, alpha: {} };
+  var state = { view: "list", mode: "lessons", lesson: null, readToken: 0, wordToken: 0, letterIndex: 0, vocabToken: 0, vocabReading: false };
 
   try {
     var raw = localStorage.getItem(STORE_KEY);
@@ -18,8 +19,9 @@
       var obj = JSON.parse(raw) || {};
       learned.lessons = obj.lessons || {};
       learned.words = obj.words || {};
+      learned.alpha = obj.alpha || {};
     }
-  } catch (e) { learned = { lessons: {}, words: {} }; }
+  } catch (e) { learned = { lessons: {}, words: {}, alpha: {} }; }
 
   function saveLearned() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(learned)); } catch (e) {}
@@ -78,12 +80,19 @@
   function showListView() {
     $("englishListView").classList.remove("hidden");
     $("englishReaderView").classList.add("hidden");
+    if ($("englishLetterView")) $("englishLetterView").classList.add("hidden");
   }
   function showReaderView() {
     $("englishListView").classList.add("hidden");
+    if ($("englishLetterView")) $("englishLetterView").classList.add("hidden");
     $("englishReaderView").classList.remove("hidden");
     $("englishText").scrollTop = 0;
     if (window.scrollTo) window.scrollTo(0, 0);
+  }
+  function setModeTabs(mode) {
+    var l = $("enModeLessons"), w = $("enModeWords");
+    if (l) l.classList.toggle("sel", mode === "lessons");
+    if (w) w.classList.toggle("sel", mode === "words");
   }
   function renderList() {
     state.view = "list";
@@ -165,6 +174,7 @@
     var lesson = findLesson(id);
     if (!lesson) return;
     stopReading();
+    stopVocabRead();
     closeWord();
     state.lesson = lesson;
     state.view = "reader";
@@ -176,11 +186,195 @@
 
   function showList() {
     stopReading();
+    stopVocabRead();
     closeWord();
     state.view = "list";
+    state.mode = "lessons";
     state.lesson = null;
+    if ($("englishLessonsPane")) $("englishLessonsPane").classList.remove("hidden");
+    if ($("englishWordsPane")) $("englishWordsPane").classList.add("hidden");
+    setModeTabs("lessons");
     renderList();
     showListView();
+  }
+
+  // ---------- 学习单词：A~Z 字母列表 / 图文单词卡片 ----------
+  function defaultVocabTip() {
+    return "💡 点单词卡片：听发音 + 看图记单词";
+  }
+  function stopVocabRead() {
+    state.vocabToken++;
+    state.vocabReading = false;
+    var btn = $("englishLetterReadBtn");
+    if (btn) btn.textContent = "🔊 朗读本字母";
+    var tip = $("englishLetterTip");
+    if (tip) tip.textContent = defaultVocabTip();
+  }
+  function showWordLettersView() {
+    stopReading();
+    stopVocabRead();
+    closeWord();
+    state.view = "words";
+    state.mode = "words";
+    state.lesson = null;
+    if ($("englishLessonsPane")) $("englishLessonsPane").classList.add("hidden");
+    if ($("englishWordsPane")) $("englishWordsPane").classList.remove("hidden");
+    setModeTabs("words");
+    renderLetterGrid();
+    showListView();
+  }
+  function renderLetterGrid() {
+    var grid = $("englishLetterGrid");
+    if (!grid) return;
+    grid.innerHTML = "";
+    var totalWords = 0, learnedWords = 0;
+    ALPHABET.forEach(function (item, idx) {
+      var done = 0;
+      item.words.forEach(function (w) {
+        totalWords++;
+        if (learned.alpha[normWord(w.w)]) { done++; learnedWords++; }
+      });
+      var card = document.createElement("button");
+      card.type = "button";
+      card.className = "en-letter-card tone-" + (idx % 6);
+      card.setAttribute("data-letter", item.letter);
+      card.innerHTML =
+        '<span class="en-letter-big">' + escapeHtml(item.letter) + '</span>' +
+        '<span class="en-letter-icon" aria-hidden="true">' + item.icon + '</span>' +
+        '<span class="en-letter-count">' + (done > 0 ? "✓ " + done + "/" + item.words.length : item.words.length + " 个单词") + '</span>';
+      card.addEventListener("click", function () { openLetter(idx); });
+      grid.appendChild(card);
+    });
+    $("englishWordProgress").textContent = "字母 A~Z · 共 " + ALPHABET.length + " 个字母 · " + totalWords + " 个图文单词 · 已学 " + learnedWords + " 个";
+    $("englishWordPill").textContent = "A~Z · " + totalWords + " 词";
+  }
+  function openLetter(index) {
+    if (index < 0 || index >= ALPHABET.length) return;
+    stopReading();
+    stopVocabRead();
+    stopAllSpeech();
+    closeWord();
+    state.letterIndex = index;
+    state.view = "letter";
+    renderLetter();
+    $("englishListView").classList.add("hidden");
+    $("englishReaderView").classList.add("hidden");
+    $("englishLetterView").classList.remove("hidden");
+    $("englishLetterWords").scrollTop = 0;
+    if (window.scrollTo) window.scrollTo(0, 0);
+  }
+  function renderLetter() {
+    var item = ALPHABET[state.letterIndex];
+    if (!item) { showWordLettersView(); return; }
+    $("englishLetterTitle").textContent = "Letter " + item.letter + " · " + item.icon;
+    $("englishLetterMeta").textContent = item.desc + " · 共 " + item.words.length + " 个单词";
+    $("englishLetterTip").textContent = defaultVocabTip();
+    var grid = $("englishLetterWords");
+    grid.innerHTML = "";
+    item.words.forEach(function (w, idx) {
+      var key = normWord(w.w);
+      var done = !!learned.alpha[key];
+      var card = document.createElement("button");
+      card.type = "button";
+      card.className = "en-vocab-card tone-" + (idx % 4) + (done ? " learned" : "");
+      card.setAttribute("data-word", key);
+      card.innerHTML =
+        '<span class="en-vocab-pic" aria-hidden="true">' + w.img + '</span>' +
+        '<span class="en-vocab-word">' + escapeHtml(w.w) + '</span>' +
+        '<span class="en-vocab-ipa">' + escapeHtml(w.ipa || "") + '</span>' +
+        '<span class="en-vocab-zh">' + escapeHtml(w.zh) + '</span>' +
+        '<span class="en-vocab-mark">' + (done ? "✓ 已学会" : "🔊 点我听") + '</span>';
+      card.addEventListener("click", function () { speakVocabWord(w); });
+      grid.appendChild(card);
+    });
+    var next = ALPHABET[state.letterIndex + 1];
+    $("englishNextLetterBtn").textContent = next ? ("下一个字母 " + next.letter + " →") : "🎉 完成 A~Z，返回字母表";
+    $("englishLetterReadBtn").textContent = "🔊 朗读本字母";
+  }
+  function markVocabLearned(w) {
+    var key = normWord(w.w);
+    var changed = false;
+    if (!learned.alpha[key]) { learned.alpha[key] = true; changed = true; }
+    if (changed) saveLearned();
+    var cards = $("englishLetterWords") ? $("englishLetterWords").querySelectorAll(".en-vocab-card") : [];
+    for (var i = 0; i < cards.length; i++) {
+      if (cards[i].getAttribute("data-word") === key) {
+        cards[i].classList.add("learned");
+        var mark = cards[i].querySelector(".en-vocab-mark");
+        if (mark) mark.textContent = "✓ 已学会";
+      }
+    }
+  }
+  function speakVocabWord(w) {
+    stopAllSpeech();
+    state.vocabReading = false;
+    var token = ++state.vocabToken;
+    var btn = $("englishLetterReadBtn");
+    if (btn) btn.textContent = "🔊 朗读本字母";
+    markVocabLearned(w);
+    var tip = $("englishLetterTip");
+    if (!soundOn()) {
+      if (tip) tip.textContent = "🔇 声音已关闭，点右上角喇叭打开声音";
+      return;
+    }
+    if (!window.speakDual) {
+      if (tip) tip.textContent = "当前环境不支持英语发音";
+      return;
+    }
+    var say = zhForSpeech(w.zh);
+    if (tip) tip.textContent = "🔊 " + w.w + " · " + w.zh;
+    window.speakDual(w.w, say, function () {
+      if (token === state.vocabToken && tip) tip.textContent = defaultVocabTip();
+    }, function () {
+      if (token === state.vocabToken && tip) tip.textContent = "发音加载失败，请检查网络后再试";
+    }, function () {
+      if (token === state.vocabToken && tip && say) tip.textContent = "🔊 " + w.w + " · " + say;
+    });
+  }
+  function readLetterWords() {
+    if (state.vocabReading) {
+      stopAllSpeech();
+      stopVocabRead();
+      return;
+    }
+    var item = ALPHABET[state.letterIndex];
+    if (!item) return;
+    var tip = $("englishLetterTip");
+    if (!soundOn()) {
+      if (tip) tip.textContent = "🔇 声音已关闭，点右上角喇叭打开声音";
+      return;
+    }
+    if (!window.speakDual) {
+      if (tip) tip.textContent = "当前环境不支持英语发音";
+      return;
+    }
+    stopReading();
+    stopAllSpeech();
+    var token = ++state.vocabToken;
+    state.vocabReading = true;
+    var btn = $("englishLetterReadBtn");
+    if (btn) btn.textContent = "⏹ 停止朗读";
+    var pos = 0;
+    function finish() {
+      if (token !== state.vocabToken) return;
+      state.vocabReading = false;
+      if (btn) btn.textContent = "🔊 朗读本字母";
+      if (tip) tip.textContent = defaultVocabTip();
+    }
+    function next() {
+      if (token !== state.vocabToken) return;
+      if (pos >= item.words.length) { finish(); return; }
+      var w = item.words[pos++];
+      markVocabLearned(w);
+      if (tip) tip.textContent = "🔊 正在朗读 " + w.w + "（" + pos + "/" + item.words.length + "）…";
+      window.speakDual(w.w, zhForSpeech(w.zh), function () {
+        if (token === state.vocabToken) next();
+      }, function () {
+        if (token !== state.vocabToken) return;
+        next();
+      });
+    }
+    next();
   }
 
   // ---------- 点单词弹窗：音标 + 中文翻译 + 读英文再读中文 ----------
@@ -308,6 +502,7 @@
   function leave() {
     state.readToken++;
     state.wordToken++;
+    stopVocabRead();
     clearReadingMark();
     var modal = $("englishWordModal");
     if (modal) modal.classList.add("hidden");
@@ -317,18 +512,19 @@
     var modal = $("englishWordModal");
     if (modal && !modal.classList.contains("hidden")) { closeWord(); return true; }
     if (state.view === "reader") { showList(); return true; }
-    return false; // 课文列表页：交给主程序回首页
+    if (state.view === "letter") { showWordLettersView(); return true; }
+    return false; // 列表页：交给主程序回首页
   }
   function reset() {
-    learned = { lessons: {}, words: {} };
+    learned = { lessons: {}, words: {}, alpha: {} };
     try { localStorage.removeItem(STORE_KEY); } catch (e) {}
     stopReading();
+    stopVocabRead();
     closeWord();
     state.lesson = null;
-    if (state.view === "reader") state.view = "list";
+    if (state.view === "reader" || state.view === "letter" || state.view === "words") state.view = "list";
     if ($("english-screen") && $("english-screen").classList.contains("active")) {
-      renderList();
-      showListView();
+      showList();
     }
   }
 
@@ -337,6 +533,19 @@
     if (nav) nav.addEventListener("click", openModule);
     var homeBtn = $("homeGoEnglish");
     if (homeBtn) homeBtn.addEventListener("click", openModule);
+    var modeLessons = $("enModeLessons");
+    if (modeLessons) modeLessons.addEventListener("click", function () { showList(); });
+    var modeWords = $("enModeWords");
+    if (modeWords) modeWords.addEventListener("click", function () { showWordLettersView(); });
+    var letterBack = $("englishLetterBackBtn");
+    if (letterBack) letterBack.addEventListener("click", function () { showWordLettersView(); });
+    var letterRead = $("englishLetterReadBtn");
+    if (letterRead) letterRead.addEventListener("click", readLetterWords);
+    var nextLetter = $("englishNextLetterBtn");
+    if (nextLetter) nextLetter.addEventListener("click", function () {
+      if (state.letterIndex + 1 < ALPHABET.length) openLetter(state.letterIndex + 1);
+      else showWordLettersView();
+    });
     $("englishBackBtn").addEventListener("click", function () { showList(); });
     $("englishReadAllBtn").addEventListener("click", readAll);
     $("englishCloseModal").addEventListener("click", closeWord);
@@ -357,5 +566,5 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 
-  window.EnglishApp = { open: openModule, leave: leave, handleBack: handleBack, reset: reset, showList: showList };
+  window.EnglishApp = { open: openModule, leave: leave, handleBack: handleBack, reset: reset, showList: showList, showWords: showWordLettersView };
 })();
