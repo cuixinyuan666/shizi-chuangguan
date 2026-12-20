@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>欢乐打地鼠</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: linear-gradient(180deg, #78c9ff 0%, #b6ebff 42%, #7fce63 42%, #4ea447 100%);
+    font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    color: #27432a;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  #app {
+    width: 100%; height: 100vh; height: 100dvh;
+    display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .hud {
+    flex: 0 0 auto; display: flex; align-items: center; justify-content: center;
+    gap: 6px; padding: 8px 8px 2px; min-height: 54px;
+  }
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: rgba(255,255,255,.86); border: 2px solid #fff;
+    color: #3e5a36; border-radius: 999px; padding: 6px 10px;
+    font-size: 12px; font-weight: 800; line-height: 1; white-space: nowrap;
+    box-shadow: 0 4px 10px rgba(45,93,42,.16);
+  }
+  .chip b { font-size: 18px; color: #e35d12; font-weight: 900; min-width: 20px; text-align: center; }
+  .chip { flex: 0 0 auto; }
+  .icon-btn {
+    flex: 0 0 auto;
+    width: 40px; height: 40px; border-radius: 14px; border: none;
+    background: rgba(255,255,255,.88); color: #3e5a36; font-size: 19px;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    box-shadow: 0 4px 10px rgba(45,93,42,.16);
+    transition: transform .08s ease, background .15s ease;
+  }
+  .icon-btn:active { transform: scale(.92); background: #fff; }
+  .timebar {
+    flex: 0 0 auto; height: 12px; margin: 5px 14px 4px;
+    border-radius: 999px; background: rgba(255,255,255,.6);
+    overflow: hidden; box-shadow: inset 0 2px 4px rgba(0,0,0,.08);
+  }
+  #timeFill {
+    display: block; height: 100%; width: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, #ffd35c, #ff8a3d);
+    transition: width .12s linear;
+  }
+  #timeFill.urgent { background: linear-gradient(90deg, #ff8a8a, #ef4444); }
+  #stage {
+    position: relative; flex: 1 1 auto; min-height: 0;
+    display: flex; align-items: center; justify-content: center; padding: 6px 10px 4px;
+  }
+  .board-wrap {
+    position: relative; width: min(92vw, 52vh, 430px); aspect-ratio: 1 / 1;
+    max-height: 100%;
+  }
+  .board {
+    position: absolute; inset: 0; display: grid;
+    grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+    gap: 10px; padding: 10px;
+    background: linear-gradient(180deg, rgba(61,143,68,.92), rgba(42,113,52,.94));
+    border-radius: 32px; box-shadow: 0 16px 34px rgba(21,69,27,.34), inset 0 2px 0 rgba(255,255,255,.28);
+  }
+  .hole {
+    position: relative; border-radius: 24px; overflow: hidden; cursor: pointer;
+    background: radial-gradient(circle at 50% 62%, #4c2f1c 0%, #3b2214 52%, #8a5a2d 53%, #72b14c 62%, #559b3d 100%);
+    box-shadow: inset 0 6px 12px rgba(0,0,0,.28), 0 2px 0 rgba(255,255,255,.22);
+    display: flex; align-items: center; justify-content: center;
+    touch-action: manipulation;
+  }
+  .hole::after {
+    content: ""; position: absolute; left: 12%; right: 12%; bottom: 5%; height: 17%;
+    border-radius: 50%; background: radial-gradient(ellipse at 50% 0%, rgba(0,0,0,.45), transparent 75%);
+    pointer-events: none;
+  }
+  .mole {
+    position: relative; z-index: 1; width: 74%; height: 74%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: clamp(38px, 14vw, 66px); line-height: 1;
+    transform: translateY(128%) scale(.86);
+    transition: transform .16s cubic-bezier(.18,1.35,.4,1);
+    filter: drop-shadow(0 6px 5px rgba(0,0,0,.28));
+    pointer-events: none;
+  }
+  .hole.up .mole { transform: translateY(8%) scale(1); }
+  .hole.up { animation: holePulse .25s ease; }
+  @keyframes holePulse { 0% { transform: scale(1); } 50% { transform: scale(.96); } 100% { transform: scale(1); } }
+  .hole.gold {
+    background: radial-gradient(circle at 50% 62%, #7c5216 0%, #57380e 52%, #f2b33c 53%, #ffd971 62%, #f0a72b 100%);
+    box-shadow: inset 0 6px 12px rgba(0,0,0,.24), 0 0 0 3px rgba(255,225,120,.8), 0 0 22px rgba(255,205,70,.75);
+  }
+  .hole.gold .mole { filter: drop-shadow(0 0 10px #ffe57a) drop-shadow(0 6px 5px rgba(0,0,0,.25)); }
+  .crown {
+    position: absolute; z-index: 2; top: 10%; left: 50%; transform: translateX(-50%) translateY(-8px) scale(.5);
+    font-size: clamp(18px, 6vw, 28px); opacity: 0; transition: all .16s ease; pointer-events: none;
+  }
+  .hole.gold.up .crown { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+  .hole.hit .mole { animation: boing .2s ease; }
+  @keyframes boing { 0% { transform: translateY(8%) scale(1,1); } 45% { transform: translateY(-8%) scale(1.18,.8); } 100% { transform: translateY(18%) scale(.9,.9); } }
+  .float {
+    position: absolute; z-index: 4; pointer-events: none; left: 50%; top: 24%;
+    transform: translateX(-50%); font-size: 19px; font-weight: 900; white-space: nowrap;
+    color: #fff7c2; text-shadow: 0 2px 0 #d15a00, 0 4px 10px rgba(0,0,0,.3);
+    animation: floatUp .65s ease-out forwards;
+  }
+  .float.gold { color: #fff0a0; text-shadow: 0 2px 0 #b16200, 0 0 12px #ffd54f; }
+  @keyframes floatUp { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.7); } 25% { opacity: 1; transform: translate(-50%, -6px) scale(1.08); } 100% { opacity: 0; transform: translate(-50%, -38px) scale(1); } }
+  .hint {
+    flex: 0 0 auto; text-align: center; color: #fff;
+    font-size: 12.5px; font-weight: 700; padding: 4px 12px 9px; line-height: 1.4;
+    text-shadow: 0 1px 3px rgba(24,74,28,.45);
+  }
+  .overlay {
+    position: absolute; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center;
+    padding: 20px; background: rgba(20,55,28,.52); backdrop-filter: blur(4px);
+  }
+  .overlay.hidden { display: none; }
+  .hidden { display: none !important; }
+  .card {
+    width: min(320px, 90%); text-align: center;
+    background: linear-gradient(180deg, #fffefa 0%, #fff6e6 100%);
+    color: #2e2a3f; border-radius: 26px; padding: 22px 20px 20px;
+    box-shadow: 0 18px 44px rgba(0,0,0,.32);
+    animation: pop .22s cubic-bezier(.2,1.3,.4,1);
+  }
+  @keyframes pop { from { transform: scale(.86); opacity: .4; } to { transform: scale(1); opacity: 1; } }
+  .card .emoji { font-size: 46px; line-height: 1.1; }
+  .card h2 { margin: 8px 0 6px; font-size: 25px; color: #2f8a3b; }
+  .card p { margin: 0 0 14px; font-size: 15px; line-height: 1.6; color: #6f6559; font-weight: 600; }
+  .big-score { font-size: 18px; font-weight: 800; color: #4a4038; margin: 2px 0 14px; }
+  .big-score b { color: #f5701c; font-size: 32px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    width: 100%; border: none; border-radius: 16px; padding: 14px 16px;
+    font-size: 19px; font-weight: 900; cursor: pointer; font-family: inherit;
+    background: linear-gradient(180deg, #ff9a4d 0%, #f5701c 100%);
+    color: #fff; box-shadow: 0 8px 18px rgba(245,112,28,.35);
+    transition: transform .08s ease;
+  }
+  .btn:active { transform: scale(.96); }
+  .btn.secondary { margin-top: 9px; background: #fff; color: #f5701c; border: 2px solid #ffd7b5; box-shadow: none; font-size: 16px; padding: 11px 14px; }
+  @media (max-width: 380px) {
+    .hud { gap: 4px; padding: 8px 5px 2px; }
+    .chip { padding: 6px 8px; gap: 3px; font-size: 11px; }
+    .chip span { display: none; }
+    .icon-btn { width: 36px; height: 36px; font-size: 17px; border-radius: 12px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hud">
+    <div class="chip">⭐ <span>得分</span> <b id="score">0</b></div>
+    <div class="chip">⏱ <span>时间</span> <b id="time">45</b></div>
+    <div class="chip">🏆 <span>最高</span> <b id="best">0</b></div>
+    <button class="icon-btn" id="pauseBtn" aria-label="暂停或继续">⏸</button>
+    <button class="icon-btn" id="restartBtn" aria-label="重新开始">↻</button>
+  </div>
+  <div class="timebar"><i id="timeFill"></i></div>
+  <div id="stage">
+    <div class="board-wrap">
+      <div id="board" class="board"></div>
+    </div>
+    <div id="overlay" class="overlay">
+      <div class="card">
+        <div class="emoji" id="ovEmoji">🐹</div>
+        <h2 id="ovTitle">欢乐打地鼠</h2>
+        <p id="ovDesc">看到地鼠冒出来就点它！<br>普通地鼠 +1 分，金色地鼠 +3 分<br>连续命中还有连击奖励～</p>
+        <div class="big-score hidden" id="ovScore"></div>
+        <button class="btn" id="ovBtn">开始游戏</button>
+        <button class="btn secondary hidden" id="ovRestart">重新开始</button>
+      </div>
+    </div>
+  </div>
+  <div class="hint">👆 点地鼠得分 · 金色地鼠 +3 分 · 电脑可按数字键 1~9</div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var ROUND_MS = 45000;
+  var $ = function (id) { return document.getElementById(id); };
+  var board = $('board'), overlay = $('overlay');
+  var scoreEl = $('score'), timeEl = $('time'), bestEl = $('best'), timeFill = $('timeFill');
+  var ovEmoji = $('ovEmoji'), ovTitle = $('ovTitle'), ovDesc = $('ovDesc'), ovScore = $('ovScore');
+  var ovBtn = $('ovBtn'), ovRestart = $('ovRestart');
+
+  var state = 'ready'; // ready | playing | paused | over
+  var score = 0, best = 0, combo = 0, lastHitAt = 0;
+  var remaining = ROUND_MS, lastTick = 0;
+  var tickTimer = null, spawnTimer = null;
+  var active = {}; // 洞下标 -> { gold, timeout }
+  var holes = [], audioCtx = null;
+
+  try { best = parseInt(localStorage.getItem('mole_best') || '0', 10) || 0; } catch (e) { best = 0; }
+  bestEl.textContent = best;
+
+  function soundEnabled() {
+    try { return localStorage.getItem('shizi_sound_on') !== '0'; } catch (e) { return true; }
+  }
+  function tone(freq, delay, dur, type, vol) {
+    if (!soundEnabled()) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      var t0 = audioCtx.currentTime + (delay || 0);
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.12, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    } catch (e) {}
+  }
+  function createBoard() {
+    board.innerHTML = '';
+    holes = [];
+    for (var i = 0; i < 9; i++) {
+      (function (idx) {
+        var hole = document.createElement('div');
+        hole.className = 'hole';
+        hole.setAttribute('role', 'button');
+        hole.setAttribute('aria-label', '地鼠洞 ' + (idx + 1));
+        hole.innerHTML = '<span class="crown">👑</span><span class="mole">🐹</span>';
+        hole.addEventListener('pointerdown', function (ev) {
+          ev.preventDefault();
+          hitHole(idx);
+        });
+        board.appendChild(hole);
+        holes.push(hole);
+      })(i);
+    }
+  }
+  function updateHud() {
+    scoreEl.textContent = score;
+    bestEl.textContent = best;
+    timeEl.textContent = Math.ceil(remaining / 1000);
+    var pct = Math.max(0, Math.min(100, remaining / ROUND_MS * 100));
+    timeFill.style.width = pct + '%';
+    timeFill.classList.toggle('urgent', remaining <= 10000 && state === 'playing');
+  }
+  function resetHole(idx) {
+    var h = holes[idx];
+    if (!h) return;
+    h.classList.remove('up', 'gold', 'hit');
+    var m = h.querySelector('.mole');
+    if (m) m.textContent = '🐹';
+  }
+  function clearAllMoles() {
+    Object.keys(active).forEach(function (k) { clearTimeout(active[k].timeout); });
+    active = {};
+    for (var i = 0; i < holes.length; i++) resetHole(i);
+  }
+  function clearTimers() {
+    if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+    if (spawnTimer) { clearTimeout(spawnTimer); spawnTimer = null; }
+  }
+  function spawnOne() {
+    if (state !== 'playing') return;
+    var free = [];
+    for (var i = 0; i < 9; i++) {
+      var h = holes[i];
+      if (!active[i] && !h.classList.contains('up') && !h.classList.contains('hit')) free.push(i);
+    }
+    if (!free.length) return;
+    var idx = free[Math.floor(Math.random() * free.length)];
+    var progress = 1 - remaining / ROUND_MS;
+    var gold = Math.random() < Math.min(0.24, 0.07 + progress * 0.17);
+    var life = Math.max(640, 1080 - progress * 300);
+    var h = holes[idx];
+    h.classList.add('up');
+    h.classList.toggle('gold', gold);
+    h.querySelector('.mole').textContent = '🐹';
+    active[idx] = {
+      gold: gold,
+      timeout: setTimeout(function () {
+        if (!active[idx]) return;
+        delete active[idx];
+        resetHole(idx);
+      }, life)
+    };
+  }
+  function spawnLoop() {
+    if (state !== 'playing') return;
+    spawnOne();
+    var progress = 1 - remaining / ROUND_MS;
+    if (progress > 0.42 && Math.random() < 0.38) spawnOne();
+    var delay = Math.max(330, 800 - progress * 360) + Math.random() * 170;
+    spawnTimer = setTimeout(spawnLoop, delay);
+  }
+  function showFloat(hole, text, gold) {
+    var f = document.createElement('span');
+    f.className = 'float' + (gold ? ' gold' : '');
+    f.textContent = text;
+    hole.appendChild(f);
+    setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 680);
+  }
+  function hitHole(idx) {
+    if (state !== 'playing') return;
+    var a = active[idx];
+    if (!a) return;
+    clearTimeout(a.timeout);
+    delete active[idx];
+    var h = holes[idx];
+    var now = performance.now();
+    combo = (now - lastHitAt <= 1250) ? combo + 1 : 1;
+    lastHitAt = now;
+    var gain = (a.gold ? 3 : 1) + (combo >= 3 ? 1 : 0);
+    score += gain;
+    if (score > best) {
+      best = score;
+      try { localStorage.setItem('mole_best', String(best)); } catch (e) {}
+    }
+    showFloat(h, '+' + gain + (combo >= 3 ? ' 连击!' : ''), a.gold);
+    h.classList.add('hit');
+    h.querySelector('.mole').textContent = a.gold ? '🌟' : '💫';
+    if (a.gold) {
+      tone(880, 0, 0.09, 'sine', 0.13);
+      tone(1175, 0.07, 0.1, 'sine', 0.12);
+      tone(1568, 0.14, 0.12, 'sine', 0.1);
+    } else {
+      tone(560, 0, 0.06, 'triangle', 0.12);
+      tone(840, 0.045, 0.09, 'sine', 0.1);
+    }
+    updateHud();
+    setTimeout(function () { resetHole(idx); }, 220);
+  }
+  function tick() {
+    if (state !== 'playing') return;
+    var now = performance.now();
+    var dt = Math.min(250, now - lastTick);
+    lastTick = now;
+    remaining -= dt;
+    if (remaining <= 0) {
+      remaining = 0;
+      updateHud();
+      finishRound();
+      return;
+    }
+    updateHud();
+  }
+  function finishRound() {
+    state = 'over';
+    clearTimers();
+    clearAllMoles();
+    timeFill.classList.remove('urgent');
+    try { localStorage.setItem('mole_best', String(best)); } catch (e) {}
+    if (window.parent && window.parent !== window) {
+      try { window.parent.postMessage({ type: 'gameProgress', game: 'mole', state: { lastScore: score, best: best } }, '*'); } catch (e) {}
+    }
+    var title = score >= 45 ? '打地鼠小能手！' : score >= 25 ? '反应真快！' : '继续加油！';
+    var emoji = score >= 45 ? '🏆' : score >= 25 ? '🎉' : '💪';
+    ovEmoji.textContent = emoji;
+    ovTitle.textContent = title;
+    ovDesc.textContent = score >= 45 ? '你打得又快又准，太厉害啦！' : score >= 25 ? '眼疾手快，再来挑战更高分吧～' : '不要着急，看准地鼠再点哦～';
+    ovScore.innerHTML = '本次得分 <b>' + score + '</b> 分 · 最高 ' + best + ' 分';
+    ovScore.classList.remove('hidden');
+    ovBtn.textContent = '再玩一次';
+    ovRestart.classList.add('hidden');
+    overlay.classList.remove('hidden');
+    tone(523, 0, 0.12, 'sine', 0.1);
+    tone(659, 0.1, 0.12, 'sine', 0.1);
+    tone(784, 0.2, 0.18, 'sine', 0.11);
+  }
+  function startGame() {
+    clearTimers();
+    clearAllMoles();
+    score = 0; combo = 0; lastHitAt = 0;
+    remaining = ROUND_MS; lastTick = performance.now();
+    state = 'playing';
+    overlay.classList.add('hidden');
+    timeFill.classList.remove('urgent');
+    updateHud();
+    tickTimer = setInterval(tick, 100);
+    spawnLoop();
+  }
+  function pauseGame() {
+    if (state !== 'playing') return;
+    state = 'paused';
+    clearTimers();
+    clearAllMoles();
+    timeFill.classList.remove('urgent');
+    ovEmoji.textContent = '⏸';
+    ovTitle.textContent = '休息一下';
+    ovDesc.textContent = '地鼠们也休息啦，准备好了就继续～';
+    ovScore.classList.add('hidden');
+    ovBtn.textContent = '继续游戏';
+    ovRestart.textContent = '重新开始';
+    ovRestart.classList.remove('hidden');
+    overlay.classList.remove('hidden');
+  }
+  function resumeGame() {
+    if (state !== 'paused') return;
+    state = 'playing';
+    lastTick = performance.now();
+    overlay.classList.add('hidden');
+    updateHud();
+    tickTimer = setInterval(tick, 100);
+    spawnLoop();
+  }
+  function togglePause() {
+    if (state === 'playing') pauseGame();
+    else if (state === 'paused') resumeGame();
+  }
+
+  $('pauseBtn').addEventListener('click', togglePause);
+  $('restartBtn').addEventListener('click', startGame);
+  ovBtn.addEventListener('click', function () {
+    if (state === 'paused') resumeGame();
+    else startGame();
+  });
+  ovRestart.addEventListener('click', startGame);
+  document.addEventListener('keydown', function (e) {
+    if (e.key >= '1' && e.key <= '9') {
+      hitHole(parseInt(e.key, 10) - 1);
+    } else if (e.key === ' ' || e.key === 'p' || e.key === 'P') {
+      if (state === 'playing' || state === 'paused') { e.preventDefault(); togglePause(); }
+    } else if (e.key === 'Enter' && (state === 'ready' || state === 'over')) {
+      startGame();
+    }
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && state === 'playing') pauseGame();
+  });
+
+  createBoard();
+  updateHud();
+  window.__mole = {
+    getState: function () { return { state: state, score: score, best: best, remaining: remaining }; },
+    debugSpawn: function () { spawnOne(); },
+    finish: finishRound
+  };
+})();
+</script>
+</body>
+</html>

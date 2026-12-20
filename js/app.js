@@ -22,7 +22,11 @@
     { id: "hanzi-study", name: "识字小达人", icon: "✏️", desc: "听音识字、笔顺书写、古诗数学", path: "games/hanzi-study/index.html" },
     { id: "math-games", name: "趣味数学", icon: "🎮", desc: "比大小、加法、数一数、找不同", path: "games/math-games/index.html" },
     { id: "snake", name: "贪吃蛇", icon: "🐍", desc: "全屏畅玩，滑动屏幕控制方向", path: "games/snake/index.html" },
-    { id: "tetris", name: "俄罗斯方块", icon: "🧱", desc: "全屏触控，大按钮轻松摆放", path: "games/tetris/index.html" }
+    { id: "tetris", name: "俄罗斯方块", icon: "🧱", desc: "全屏触控，大按钮轻松摆放", path: "games/tetris/index.html" },
+    { id: "mole", name: "欢乐打地鼠", icon: "🐹", desc: "眼疾手快，45 秒敲地鼠挑战", path: "games/mole/index.html", resume: false },
+    { id: "memory", name: "记忆翻牌", icon: "🃏", desc: "翻开卡片找相同，锻炼记忆力", path: "games/memory/index.html" },
+    { id: "brick", name: "弹球打砖块", icon: "🏓", desc: "拖动挡板弹球，击碎彩色砖块", path: "games/brick/index.html" },
+    { id: "game2048", name: "数字叠叠乐", icon: "🔢", desc: "滑动合并数字，挑战 2048", path: "games/game2048/index.html" }
   ];
 
   // 发音源：有道快但约 1/4 的字返回 500；换一套参数再覆盖一部分；百度作为主兜底
@@ -1299,13 +1303,18 @@
   function renderGameList() {
     var box = $("gameList");
     box.innerHTML = "";
+    var tip = document.createElement("p");
+    tip.className = "game-count-tip";
+    tip.textContent = "共 " + GAMES.length + " 款小游戏 · 全屏畅玩 · 离线可用";
+    box.appendChild(tip);
     GAMES.forEach(function (g) {
       var gp = window.Progress.getGameProgress(g.id);
       var card = document.createElement("button");
       card.className = "game-card";
+      var history = gp ? (g.resume === false ? '<em>🏆 已有最高分记录</em>' : '<em>💾 上次玩过，可继续</em>') : '';
       card.innerHTML = '<span class="gc-icon">' + g.icon + '</span>' +
         '<span class="gc-text"><b>' + g.name + '</b><small>' + g.desc + '</small>' +
-        (gp ? '<em>💾 上次玩过，可继续</em>' : '') + '</span>' +
+        history + '</span>' +
         '<span class="gc-arrow">›</span>';
       card.addEventListener("click", function () { launchGame(g); });
       box.appendChild(card);
