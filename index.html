@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <!-- 必须：去掉 Referer，否则百度 TTS 反盗链返回空内容，备用发音源全部失效 -->
   <meta name="referrer" content="no-referrer" />
-  <meta name="description" content="小学识字、英语启蒙、数学专项与常识练习：点字发音、点词翻译、课文朗读、专项闯关与智能复习。" />
+  <meta name="description" content="小学识字、1~6 年级英语、数学专项与常识练习：点字发音、点词翻译、课文朗读、专项闯关与智能复习。" />
   <title>识字闯关 · 学习乐园</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="assets/icon-192.png" />
@@ -32,12 +32,12 @@
     <div class="home-card">
       <div class="start-emoji">📚✨</div>
       <h1>学习乐园</h1>
-      <p class="lead">语文课文点字听发音，英语启蒙课文带中文翻译，还有数学专项和常识·认识世界，边学边闯关！</p>
+      <p class="lead">语文课文点字听发音，1~6 年级英语课文带中文翻译，还有数学专项和常识·认识世界，边学边闯关！</p>
       <div id="homeStats" class="stats-row"></div>
       <button id="startReadBtn" class="big-btn">📖 开始读课文</button>
       <button id="startQuizHomeBtn" class="big-btn ghost big-margin">✏️ 直接测试</button>
       <div class="home-subjects">
-        <button id="homeGoEnglish" class="subject-entry"><span class="se-icon">🔤</span><b>英语启蒙</b><small>10 篇课文 · 中文翻译</small></button>
+        <button id="homeGoEnglish" class="subject-entry"><span class="se-icon">🔤</span><b>英语启蒙</b><small>1~6 年级 · 40 篇课文</small></button>
         <button id="homeGoGeneral" class="subject-entry"><span class="se-icon">🌍</span><b>常识 · 认识世界</b><small>科学 · 社会 · 方位 · 安全</small></button>
       </div>
       <div class="debug-entry">
@@ -45,7 +45,7 @@
         <button id="debugVideoBtn" class="debug-btn">🎬 直接看视频</button>
         <button id="debugGameBtn" class="debug-btn">🎮 直接玩游戏</button>
       </div>
-      <p class="version-tag">v2.13.0 · 9 款趣味小游戏 · 英语启蒙 · 常识世界</p>
+      <p class="version-tag">v2.14.0 · 1~6 年级英语课文 · 9 款趣味小游戏 · 常识世界</p>
     </div>
     <div class="review-card">
       <h3 id="reviewTitle">📌 复习建议</h3>
@@ -199,12 +199,12 @@
   <section id="english-screen" class="screen">
     <div id="englishListView" class="math-pane">
       <div class="math-head">
-        <h2 class="list-title-inline">🔤 英语启蒙 · 课文</h2>
-        <span class="subject-pill">入门 10 课</span>
+        <h2 class="list-title-inline">🔤 英语课文</h2>
+        <span class="subject-pill">40 篇 · 不分年级</span>
       </div>
       <p id="englishProgress" class="review-summary"></p>
       <div class="review-explain">
-        <b>怎么学：</b>每篇都是简短的英文小课文，每句配中文翻译；点英文单词听发音、看音标和中文意思，点 🔊 听整句（英文 + 中文）。
+        <b>怎么学：</b>40 篇英文小课文覆盖 1~6 年级，全部放在一个列表里、不按年级分标签，每篇标注适合年级；每句配中文翻译，点英文单词听发音、看音标和中文意思，点 🔊 听整句（英文 + 中文）。
       </div>
       <div id="englishLessonList" class="english-list"></div>
     </div>

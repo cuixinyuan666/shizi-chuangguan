@@ -1,6 +1,6 @@
 /* =========================================================
-   英语启蒙模块：课文列表 / 课文阅读 / 点单词听发音+中文翻译 / 朗读整句全文
-   仿照语文课文形式，每句都带中文翻译，适合初次学英语的小学生
+   小学英语 1~6 年级课文（40 篇）：课文列表 / 课文阅读 / 点单词听发音+中文翻译 / 朗读整句全文
+   仿照语文课文形式，每句都带中文翻译，统一列表不分年级，卡片上标注适合年级
    ========================================================= */
 (function () {
   "use strict";
@@ -38,13 +38,17 @@
     for (var i = 0; i < LESSONS.length; i++) if (LESSONS[i].id === id) return i;
     return -1;
   }
-  // 单词释义：先查词典；复数/三单形式自动回退到词根（apples → apple）
+  // 单词释义：先查词典；所有格、复数、三单形式自动回退到词根（apples → apple）
   function lookupWord(word) {
     var k = normWord(word);
     var hit = WORDS[k];
+    if (!hit && k.length > 3 && k.slice(-2) === "'s") {
+      hit = WORDS[k.slice(0, -2)];
+    }
     if (!hit && k.length > 3 && k.slice(-1) === "s") {
-      if (WORDS[k.slice(0, -1)]) hit = WORDS[k.slice(0, -1)];
+      if (k.slice(-3) === "ies" && WORDS[k.slice(0, -3) + "y"]) hit = WORDS[k.slice(0, -3) + "y"];
       else if (k.slice(-2) === "es" && WORDS[k.slice(0, -2)]) hit = WORDS[k.slice(0, -2)];
+      else if (WORDS[k.slice(0, -1)]) hit = WORDS[k.slice(0, -1)];
     }
     if (!hit) return { zh: "暂无翻译", ipa: "" };
     return { zh: hit.zh || "", ipa: hit.ipa || "" };
@@ -59,6 +63,9 @@
     var re = /[A-Za-z]+(?:['’][A-Za-z]+)?/g;
     var last = 0, m;
     while ((m = re.exec(text)) !== null) {
+      // 1st / 2nd / 3rd / 4th 等序数词后缀不单独拆成可点单词
+      var prev = m.index > 0 ? text.charAt(m.index - 1) : "";
+      if (/[0-9]/.test(prev) && /^(st|nd|rd|th)$/i.test(m[0])) continue;
       if (m.index > last) out.push({ type: "text", text: text.slice(last, m.index) });
       out.push({ type: "word", text: m[0] });
       last = m.index + m[0].length;
@@ -83,7 +90,7 @@
     var learnedCount = 0;
     LESSONS.forEach(function (l) { if (learned.lessons[l.id]) learnedCount++; });
     var wordCount = Object.keys(learned.words).length;
-    $("englishProgress").textContent = "入门英语 · 共 " + LESSONS.length + " 篇课文 · 已学 " + learnedCount +
+    $("englishProgress").textContent = "小学英语 1~6 年级 · 共 " + LESSONS.length + " 篇课文 · 已学 " + learnedCount +
       " 篇 · 学过 " + wordCount + " 个单词";
     var box = $("englishLessonList");
     box.innerHTML = "";
@@ -91,9 +98,12 @@
       var done = !!learned.lessons[lesson.id];
       var card = document.createElement("button");
       card.className = "topic-card en-lesson-card";
+      var gradeName = lesson.grade || "一年级";
+      card.setAttribute("data-grade", String(lesson.gradeOrder || 1));
       card.innerHTML =
         '<span class="tc-icon">' + lesson.icon + '</span>' +
-        '<span class="tc-body"><b>Lesson ' + (i + 1) + ' · ' + escapeHtml(lesson.title) + '</b>' +
+        '<span class="tc-body"><span class="en-card-title"><b>Lesson ' + (i + 1) + ' · ' + escapeHtml(lesson.title) + '</b>' +
+        '<span class="en-grade-badge">' + escapeHtml(gradeName) + '</span></span>' +
         '<small>' + escapeHtml(lesson.zh) + ' · ' + escapeHtml(lesson.desc) + ' · ' + lesson.lines.length + ' 句</small>' +
         '<span class="en-preview">' + escapeHtml(lesson.lines[0].en) + '</span>' +
         '</span>' +
@@ -108,7 +118,7 @@
     if (!lesson) { showList(); return; }
     var n = lessonIndex(lesson.id) + 1;
     $("englishTitle").textContent = "Lesson " + n + " · " + lesson.title;
-    $("englishMeta").textContent = lesson.zh + " · " + lesson.desc + " · 共 " + lesson.lines.length + " 句";
+    $("englishMeta").textContent = (lesson.grade || "一年级") + " · " + lesson.zh + " · " + lesson.desc + " · 共 " + lesson.lines.length + " 句";
     var box = $("englishText");
     box.innerHTML = "";
     lesson.lines.forEach(function (line, idx) {

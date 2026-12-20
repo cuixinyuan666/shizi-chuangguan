@@ -483,6 +483,8 @@ html, body {
 .english-list { overflow-y: auto; flex: 1 1 auto; min-height: 0; padding-bottom: 8px; }
 .en-lesson-card { border-color: #cfe3ff; box-shadow: 0 3px 10px rgba(64, 140, 220, .10); }
 .en-lesson-card .tc-icon { background: #eef6ff; }
+.en-card-title { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.en-grade-badge { flex: 0 0 auto; font-size: 11px; font-weight: 800; color: #2568a8; background: #e6f2ff; border-radius: 99px; padding: 2px 7px; line-height: 1.4; white-space: nowrap; }
 .en-preview { font-size: 12.5px; color: #2568a8; font-weight: 700; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .en-learned { flex: 0 0 auto; font-size: 12px; font-weight: 800; color: #2568a8; background: #eef6ff; border-radius: 99px; padding: 4px 8px; white-space: nowrap; }
 .en-learned.done { color: #1f8a5b; background: #e3f7ef; }
