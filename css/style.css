@@ -363,6 +363,8 @@ html, body {
 .math-explain { background: #fff8f0; border-radius: 14px; padding: 12px 14px; margin-top: 12px; font-size: 15px; color: var(--muted); line-height: 1.8; }
 .math-explain b { color: var(--primary-d); }
 .math-explain-text { display: inline; }
+.ex-step { margin-bottom: 8px; line-height: 1.8; }
+.ex-step b { color: var(--primary-d); font-weight: 800; }
 .math-word { font-size: 24px; font-weight: 800; color: var(--good-d); background: #e3fbe9; border-radius: 12px; padding: 10px 18px; margin: 8px 0 16px; }
 .mw-char { display: inline-block; cursor: pointer; padding: 0 2px; border-radius: 4px; }
 .mw-char:active { background: #b8e9c4; }

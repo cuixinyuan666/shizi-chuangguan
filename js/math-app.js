@@ -113,7 +113,7 @@
     $("mathChar").textContent = ch;
     $("mathPinyin").textContent = py || "";
     var phrase = window.charWordPhrase ? window.charWordPhrase(ch)
-      : (((window.WORD_GROUPS && window.WORD_GROUPS[ch]) || ch + ch) + "的" + ch);
+      : (((window.WORD_GROUPS && window.WORD_GROUPS[ch]) || "这个" + ch) + "的" + ch);
     var box = $("mathWord");
     box.innerHTML = "";
     phrase.split("").forEach(function (c) {
@@ -320,6 +320,20 @@
   }
 
   // ---------- 打开题目 ----------
+  // 渲染选择题选项（乱序；答错后重新乱序重选）
+  function renderMathOptions(q) {
+    var ansBox = $("mathAnswerArea");
+    ansBox.innerHTML = "";
+    var opts = shuffle(q.options || []);
+    opts.forEach(function (opt) {
+      var b = document.createElement("button");
+      b.className = "math-opt";
+      renderSegments(b, opt, false);
+      b.addEventListener("click", function () { checkAnswer(segText(opt)); });
+      ansBox.appendChild(b);
+    });
+  }
+
   function openQuestion(q) {
     clearAutoNext();
     if (window.stopSpeaking) window.stopSpeaking();
@@ -344,14 +358,8 @@
     var ansBox = $("mathAnswerArea");
     ansBox.innerHTML = "";
 
-    // 所有题都是选择题（含图片题、判断题）
-    (q.options || []).forEach(function (opt) {
-      var b = document.createElement("button");
-      b.className = "math-opt";
-      renderSegments(b, opt, false);
-      b.addEventListener("click", function () { checkAnswer(segText(opt)); });
-      ansBox.appendChild(b);
-    });
+    // 所有题都是选择题（含图片题、判断题），选项乱序显示
+    renderMathOptions(q);
     $("mathFeedback").textContent = "";
     $("mathFeedback").className = "math-feedback";
     // 只隐藏解析区并清空文字，不能清空 #mathExplain 本身（会连同 #mathExplainText 一起删掉）
@@ -366,6 +374,76 @@
     if (!currentQ) return;
     var txt = problemStemText(currentQ);
     if (txt) speak(txt);
+  }
+
+  // ---------- 详细引导式解析（讲方法，不直接给答案；逐字可点）----------
+  function textToSegs(text) {
+    // 把文字转成逐字 [字,拼音] 结构，拼音从 WORD_PINYIN / WORD_GROUPS 查
+    var out = [];
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      var py = (window.WORD_PINYIN && window.WORD_PINYIN[ch]) || null;
+      if (!py && /[\u4e00-\u9fff]/.test(ch)) py = null;
+      out.push([ch, py]);
+    }
+    return out;
+  }
+
+  function showDetailedExplain(q) {
+    var box = $("mathExplain");
+    box.classList.remove("hidden");
+    var target = $("mathExplainText");
+    target.innerHTML = "";
+
+    // 第一步：读题（用题干）
+    var step1 = document.createElement("div");
+    step1.className = "ex-step";
+    var t1 = document.createElement("b");
+    t1.textContent = "① 先读题：";
+    step1.appendChild(t1);
+    renderSegments(step1, q.stem || [], true);
+    target.appendChild(step1);
+
+    // 第二步：找方法（用原解析，它含列式思路）
+    var step2 = document.createElement("div");
+    step2.className = "ex-step";
+    var t2 = document.createElement("b");
+    t2.textContent = "② 想一想：";
+    step2.appendChild(t2);
+    var exp = (q.explain || []).slice();
+    // 把解析末尾的"等于X""是X"去掉，避免直接给答案
+    exp = trimAnswerFromExplain(exp, q.answer);
+    renderSegments(step2, exp, true);
+    target.appendChild(step2);
+
+    // 第三步：引导提示
+    var step3 = document.createElement("div");
+    step3.className = "ex-step";
+    var t3 = document.createElement("b");
+    t3.textContent = "③ 再试一次：";
+    step3.appendChild(t3);
+    var hint = document.createElement("span");
+    hint.textContent = "按上面的方法算一算，再选一个答案吧！";
+    step3.appendChild(hint);
+    target.appendChild(step3);
+  }
+
+  // 去掉解析里直接暴露答案的片段（如"等于5""是5条"）
+  function trimAnswerFromExplain(exp, answer) {
+    var text = exp.map(function (x) { return x[0]; }).join('');
+    var ansNum = (answer + '').match(/\d+/);
+    if (ansNum) {
+      // 找到"等于X""是X"等直接答案表述，截断到逗号前
+      var idx = text.indexOf('等于' + ansNum[0]);
+      if (idx < 0) idx = text.indexOf('是' + ansNum[0]);
+      if (idx >= 0) {
+        // 把直接答案改成问句，保留列式思路（如"9减4等于几呢"）
+        var tail = text.slice(idx);
+        tail = tail.replace(new RegExp(ansNum[0], 'g'), '几');
+        text = text.slice(0, idx) + tail;
+      }
+    }
+    return textToSegs(text);
   }
 
   // ---------- 判断对错 ----------
@@ -387,19 +465,18 @@
       }
     } else {
       combo = 0;
-      fb.textContent = "❌ 答错了，正确答案是 " + (currentQ.answer || "");
+      // 答错：不给任何正确答案提示，只温和鼓励，打乱选项让孩子重新选
+      fb.textContent = "再想想哦～";
       fb.className = "math-feedback bad";
       if (window.playAnswerSound) window.playAnswerSound(false);
+      settled = false; // 允许重新作答
+      renderMathOptions(currentQ); // 选项重新乱序
+      // 显示详细引导式解析（讲方法，不直接给答案），逐字可点
+      showDetailedExplain(currentQ);
+      return; // 不自动跳题、不锁定选项
     }
-    // 显示解析（逐字可点），随后自动跳下一题；也可点“下一题”按钮立即跳转
-    $("mathExplain").classList.remove("hidden");
-    renderSegments($("mathExplainText"), currentQ.explain || [], true);
-    // 锁定全部选项：正确项高亮，其余置灰，之后点选项不再重复判分
-    var opts = $("mathAnswerArea").querySelectorAll(".math-opt");
-    opts.forEach(function (b) {
-      if (b.textContent === currentQ.answer) b.classList.add("correct");
-      b.classList.add("disabled");
-    });
+    // 答对：显示详细解析（逐字可点），随后自动跳下一题
+    showDetailedExplain(currentQ);
     // 自动下一题倒计时（点字弹窗打开时暂停，关闭后继续）；按钮只显示“下一题”，不显示倒计时数字
     var nextBtn = $("mathNextBtn");
     var remain = correct ? AUTO_NEXT_SEC.right : AUTO_NEXT_SEC.wrong;
@@ -416,6 +493,15 @@
       remain--;
       if (remain <= 0) { clearAutoNext(); nextQuestion(); }
     }, 1000);
+  }
+
+  // 跳到上一题（向下滑）
+  function prevQuestion() {
+    clearAutoNext();
+    if (playlistIndex > 0) {
+      playlistIndex--;
+      openQuestion(playlist[playlistIndex]);
+    }
   }
 
   // 跳到当前练习序列的下一题；已是最后一题则结算/返回列表
@@ -586,6 +672,25 @@
         if (!$("mathCharModal").classList.contains("hidden")) $("mathCharModal").classList.add("hidden");
       }
     });
+    // 上下滑动切题：向上滑下一题、向下滑上一题
+    var swipeArea = $("math-screen");
+    var sy = null, sx = null;
+    swipeArea.addEventListener("touchstart", function (e) {
+      if (!$("math-screen").classList.contains("active")) return;
+      if (!$("mathQuizScreen") || $("mathQuizScreen").classList.contains("hidden")) return; // 仅做题界面
+      if (!$("mathCharModal").classList.contains("hidden")) return; // 弹窗打开时不切题
+      if (e.touches.length !== 1) return;
+      sy = e.touches[0].clientY; sx = e.touches[0].clientX;
+    }, { passive: true });
+    swipeArea.addEventListener("touchend", function (e) {
+      if (sy === null || sx === null) return;
+      var dy = (e.changedTouches[0].clientY - sy);
+      var dx = (e.changedTouches[0].clientX - sx);
+      sy = sx = null;
+      if (Math.abs(dy) < 60 || Math.abs(dx) > Math.abs(dy)) return; // 只响应明显竖向滑动
+      if (dy < 0) nextQuestion();   // 向上滑 → 下一题
+      else prevQuestion();          // 向下滑 → 上一题
+    }, { passive: true });
   }
 
   function showMathScreen() {

@@ -132,7 +132,7 @@
     $("generalChar").textContent = ch;
     $("generalPinyin").textContent = py || "";
     var phrase = window.charWordPhrase ? window.charWordPhrase(ch)
-      : (((window.WORD_GROUPS && window.WORD_GROUPS[ch]) || ch + ch) + "的" + ch);
+      : (((window.WORD_GROUPS && window.WORD_GROUPS[ch]) || "这个" + ch) + "的" + ch);
     var box = $("generalWord");
     box.innerHTML = "";
     phrase.split("").forEach(function (c) {
@@ -301,15 +301,7 @@
     var t = topicMap[q.topic] || { name: "" };
     var kind = (q.options || []).length === 2 ? "判断题" : "选择题";
     $("generalTypeLabel").textContent = t.name + " · " + kind + " · " + (playlistIndex + 1) + "/" + playlist.length;
-    var ansBox = $("generalAnswerArea");
-    ansBox.innerHTML = "";
-    (q.options || []).forEach(function (opt) {
-      var b = document.createElement("button");
-      b.className = "math-opt";
-      renderSegments(b, opt, false);
-      b.addEventListener("click", function () { checkAnswer(segText(opt)); });
-      ansBox.appendChild(b);
-    });
+    renderGeneralOptions(q);
     $("generalFeedback").textContent = "";
     $("generalFeedback").className = "math-feedback";
     $("generalExplain").classList.add("hidden");
@@ -323,6 +315,62 @@
     if (!currentQ) return;
     var txt = problemStemText(currentQ);
     if (txt) sayChinese(txt);
+  }
+
+  // 详细引导式解析（讲方法，不直接给答案；逐字可点）
+  function showGeneralExplain(q) {
+    var box = $("generalExplain");
+    box.classList.remove("hidden");
+    var target = $("generalExplainText");
+    target.innerHTML = "";
+    var step1 = document.createElement("div");
+    step1.className = "ex-step";
+    var t1 = document.createElement("b"); t1.textContent = "① 先读题：";
+    step1.appendChild(t1); renderSegments(step1, q.stem || [], true); target.appendChild(step1);
+    var step2 = document.createElement("div");
+    step2.className = "ex-step";
+    var t2 = document.createElement("b"); t2.textContent = "② 想一想：";
+    step2.appendChild(t2);
+    var exp = (q.explain || []).slice();
+    var text = exp.map(function (x) { return x[0]; }).join('');
+    var ansNum = ((q.answer || '') + '').match(/\d+/);
+    if (ansNum) {
+      var idx = text.indexOf('等于' + ansNum[0]);
+      if (idx < 0) idx = text.indexOf('是' + ansNum[0]);
+      if (idx >= 0) {
+        var tail = text.slice(idx).replace(new RegExp(ansNum[0], 'g'), '几');
+        text = text.slice(0, idx) + tail;
+      }
+    }
+    renderSegments(step2, textToSegs(text), true); target.appendChild(step2);
+    var step3 = document.createElement("div");
+    step3.className = "ex-step";
+    var t3 = document.createElement("b"); t3.textContent = "③ 再试一次：";
+    step3.appendChild(t3);
+    var hint = document.createElement("span"); hint.textContent = "按上面的方法想一想，再选一个答案吧！";
+    step3.appendChild(hint); target.appendChild(step3);
+  }
+
+  function textToSegs(text) {
+    var out = [];
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      out.push([ch, (window.WORD_PINYIN && window.WORD_PINYIN[ch]) || null]);
+    }
+    return out;
+  }
+
+  // 渲染选项（乱序；答错后重新乱序）
+  function renderGeneralOptions(q) {
+    var ansBox = $("generalAnswerArea");
+    ansBox.innerHTML = "";
+    shuffle(q.options || []).forEach(function (opt) {
+      var b = document.createElement("button");
+      b.className = "math-opt";
+      renderSegments(b, opt, false);
+      b.addEventListener("click", function () { checkAnswer(segText(opt)); });
+      ansBox.appendChild(b);
+    });
   }
 
   function checkAnswer(val) {
@@ -341,17 +389,15 @@
       if (window.playAnswerSound) window.playAnswerSound(true, combo, { firstInSession: sessionCorrect === 1 });
     } else {
       combo = 0;
-      fb.textContent = "❌ 答错了，正确答案是 " + (currentQ.answer || "");
+      fb.textContent = "再想想哦～";
       fb.className = "math-feedback bad";
       if (window.playAnswerSound) window.playAnswerSound(false);
+      settled = false; // 允许重选
+      renderGeneralOptions(currentQ); // 打乱选项重新选
+      showGeneralExplain(currentQ);   // 详细引导解析（不给答案）
+      return;
     }
-    $("generalExplain").classList.remove("hidden");
-    renderSegments($("generalExplainText"), currentQ.explain || [], true);
-    var opts = $("generalAnswerArea").querySelectorAll(".math-opt");
-    opts.forEach(function (b) {
-      if (b.textContent === currentQ.answer) b.classList.add("correct");
-      b.classList.add("disabled");
-    });
+    showGeneralExplain(currentQ);
     var nextBtn = $("generalNextBtn");
     var remain = correct ? AUTO_NEXT_SEC.right : AUTO_NEXT_SEC.wrong;
     var isLast = playlistIndex >= playlist.length - 1;
@@ -365,6 +411,11 @@
       remain--;
       if (remain <= 0) { clearAutoNext(); nextQuestion(); }
     }, 1000);
+  }
+
+  function prevQuestion() {
+    clearAutoNext();
+    if (playlistIndex > 0) { playlistIndex--; openQuestion(playlist[playlistIndex]); }
   }
 
   function nextQuestion() {
@@ -519,6 +570,23 @@
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && $("generalCharModal") && !$("generalCharModal").classList.contains("hidden")) closeCharModal();
     });
+    // 上下滑动切题
+    var sw = $("general-screen");
+    var sy = null, sx = null;
+    sw.addEventListener("touchstart", function (e) {
+      if (!$("general-screen").classList.contains("active")) return;
+      if (!$("generalQuizScreen") || $("generalQuizScreen").classList.contains("hidden")) return;
+      if (!$("generalCharModal").classList.contains("hidden")) return;
+      if (e.touches.length !== 1) return;
+      sy = e.touches[0].clientY; sx = e.touches[0].clientX;
+    }, { passive: true });
+    sw.addEventListener("touchend", function (e) {
+      if (sy === null || sx === null) return;
+      var dy = e.changedTouches[0].clientY - sy, dx = e.changedTouches[0].clientX - sx;
+      sy = sx = null;
+      if (Math.abs(dy) < 60 || Math.abs(dx) > Math.abs(dy)) return;
+      if (dy < 0) nextQuestion(); else prevQuestion();
+    }, { passive: true });
   }
 
   function init() { bind(); }

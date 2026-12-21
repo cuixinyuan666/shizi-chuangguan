@@ -537,7 +537,7 @@
   // ---------- 点字 + 组词 连读 ----------
   // 组词短语：“天” → “天空的天”；无组词数据时沿用“X X 的 X”兜底（与数学弹窗显示保持一致）
   function charWordPhrase(ch) {
-    var g = (window.WORD_GROUPS && window.WORD_GROUPS[ch]) || (ch + ch);
+    var g = (window.WORD_GROUPS && window.WORD_GROUPS[ch]) || ("这个" + ch);
     return g + "的" + ch;
   }
   function speakCharWithGroup(ch, onAllFail, onFinish) {
@@ -1063,6 +1063,14 @@
         });
         setFeedback("", "");
       }, 700);
+    }
+  }
+
+  function prevQuiz() {
+    clearQuizTimers();
+    if (state.quizIdx > 0) {
+      state.quizIdx--;
+      renderQuiz();
     }
   }
 
@@ -1605,6 +1613,28 @@
   // 事件绑定
   // =========================================================
   function bind() {
+    // 语文闯关：上下滑动切题（向上滑下一题、向下滑上一题）
+    var quizArea = $("quiz-screen");
+    var qsy = null, qsX = null;
+    quizArea.addEventListener("touchstart", function (e) {
+      if (state.screen !== "quiz" || e.touches.length !== 1) return;
+      if (!$("popupCharScreen") || !$("popupCharScreen").classList.contains("hidden")) return;
+      qsy = e.touches[0].clientY; qsX = e.touches[0].clientX;
+    }, { passive: true });
+    quizArea.addEventListener("touchend", function (e) {
+      if (qsy === null || qsX === null) return;
+      var dy = e.changedTouches[0].clientY - qsy;
+      var dx = e.changedTouches[0].clientX - qsX;
+      qsy = qsX = null;
+      if (Math.abs(dy) < 60 || Math.abs(dx) > Math.abs(dy)) return;
+      if (dy < 0) {
+        // 向上滑：下一题（未答对也允许跳过）
+        clearQuizTimers();
+        if (state.quizIdx < state.quizWords.length - 1) { state.quizIdx++; renderQuiz(); }
+        else advanceQuiz();
+      } else prevQuiz(); // 向下滑：上一题
+    }, { passive: true });
+
     // 全局按钮轻点音效（选项按钮有自己的答题音效，不重复叠加）
     document.addEventListener("click", function (e) {
       var b = e.target && e.target.closest ? e.target.closest("button") : null;
