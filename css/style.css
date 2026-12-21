@@ -365,6 +365,17 @@ html, body {
 .math-explain-text { display: inline; }
 .ex-step { margin-bottom: 8px; line-height: 1.8; }
 .ex-step b { color: var(--primary-d); font-weight: 800; }
+
+/* 滑动切题动画（像滑视频） */
+.slide-inner { will-change: transform, opacity; }
+.slide-inner.dragging { transition: none; }
+.slide-inner.snap-back { transition: transform .22s cubic-bezier(.2,.8,.3,1), opacity .22s ease; }
+.slide-inner.slide-out-up { transition: transform .26s cubic-bezier(.4,0,.6,1), opacity .26s ease; transform: translateY(-110%); opacity: 0; }
+.slide-inner.slide-out-down { transition: transform .26s cubic-bezier(.4,0,.6,1), opacity .26s ease; transform: translateY(110%); opacity: 0; }
+.slide-inner.slide-in-from-below { animation: slideInFromBelow .28s cubic-bezier(.2,.8,.3,1); }
+.slide-inner.slide-in-from-above { animation: slideInFromAbove .28s cubic-bezier(.2,.8,.3,1); }
+@keyframes slideInFromBelow { from { transform: translateY(60%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes slideInFromAbove { from { transform: translateY(-60%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 .math-word { font-size: 24px; font-weight: 800; color: var(--good-d); background: #e3fbe9; border-radius: 12px; padding: 10px 18px; margin: 8px 0 16px; }
 .mw-char { display: inline-block; cursor: pointer; padding: 0 2px; border-radius: 4px; }
 .mw-char:active { background: #b8e9c4; }

@@ -1613,26 +1613,49 @@
   // 事件绑定
   // =========================================================
   function bind() {
-    // 语文闯关：上下滑动切题（向上滑下一题、向下滑上一题）
+    // 语文闯关：上下滑动切题（跟手位移 + 松手动画，像滑视频）
     var quizArea = $("quiz-screen");
-    var qsy = null, qsX = null;
+    var qsy = null, qsX = null, qdy = 0, qdrag = false;
+    var qSlide = $("quizSlideInner");
     quizArea.addEventListener("touchstart", function (e) {
       if (state.screen !== "quiz" || e.touches.length !== 1) return;
       if (!$("popupCharScreen") || !$("popupCharScreen").classList.contains("hidden")) return;
-      qsy = e.touches[0].clientY; qsX = e.touches[0].clientX;
+      qsy = e.touches[0].clientY; qsX = e.touches[0].clientX; qdy = 0; qdrag = true;
+      qSlide.classList.remove("snap-back", "slide-in-from-below", "slide-in-from-above");
+      qSlide.classList.add("dragging");
+    }, { passive: true });
+    quizArea.addEventListener("touchmove", function (e) {
+      if (!qdrag || qsy === null) return;
+      qdy = e.touches[0].clientY - qsy;
+      var dx = e.touches[0].clientX - qsX;
+      if (Math.abs(dx) > Math.abs(qdy)) return;
+      qSlide.style.transform = "translateY(" + (qdy * 0.6) + "px)";
+      qSlide.style.opacity = String(Math.max(0.4, 1 - Math.abs(qdy) / 500));
     }, { passive: true });
     quizArea.addEventListener("touchend", function (e) {
-      if (qsy === null || qsX === null) return;
-      var dy = e.changedTouches[0].clientY - qsy;
-      var dx = e.changedTouches[0].clientX - qsX;
-      qsy = qsX = null;
-      if (Math.abs(dy) < 60 || Math.abs(dx) > Math.abs(dy)) return;
-      if (dy < 0) {
-        // 向上滑：下一题（未答对也允许跳过）
-        clearQuizTimers();
-        if (state.quizIdx < state.quizWords.length - 1) { state.quizIdx++; renderQuiz(); }
-        else advanceQuiz();
-      } else prevQuiz(); // 向下滑：上一题
+      if (!qdrag || qsy === null) return;
+      qdrag = false; qSlide.classList.remove("dragging"); qsX = qsy = null;
+      var THRESH = 70;
+      var dir = qdy < -THRESH ? "up" : (qdy > THRESH ? "down" : null);
+      if (!dir) {
+        qSlide.classList.add("snap-back");
+        qSlide.style.transform = "translateY(0)"; qSlide.style.opacity = "1";
+        return;
+      }
+      qSlide.classList.add(dir === "up" ? "slide-out-up" : "slide-out-down");
+      qSlide.style.transform = ""; qSlide.style.opacity = "";
+      setTimeout(function () {
+        if (dir === "up") {
+          clearQuizTimers();
+          if (state.quizIdx < state.quizWords.length - 1) { state.quizIdx++; renderQuiz(); }
+          else advanceQuiz();
+        } else prevQuiz();
+        var el = $("quizSlideInner");
+        el.classList.remove("slide-out-up", "slide-out-down");
+        el.style.transform = ""; el.style.opacity = "";
+        el.classList.add(dir === "up" ? "slide-in-from-below" : "slide-in-from-above");
+        setTimeout(function () { el.classList.remove("slide-in-from-below", "slide-in-from-above"); }, 300);
+      }, 240);
     }, { passive: true });
 
     // 全局按钮轻点音效（选项按钮有自己的答题音效，不重复叠加）

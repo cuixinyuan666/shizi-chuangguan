@@ -45,7 +45,7 @@
         <button id="debugVideoBtn" class="debug-btn">🎬 直接看视频</button>
         <button id="debugGameBtn" class="debug-btn">🎮 直接玩游戏</button>
       </div>
-      <p class="version-tag">v2.16.0 · 滑动切题 + 组词优化 + 引导式解析</p>
+      <p class="version-tag">v2.17.0 · 滑动动画 + 覆盖安装修复 + 组词优化</p>
     </div>
     <div class="review-card">
       <h3 id="reviewTitle">📌 复习建议</h3>
@@ -91,13 +91,15 @@
       <div class="progress-bar"><div id="quizFill" class="progress-fill"></div></div>
     </div>
     <div class="quiz-source" id="quizSource"></div>
-    <div class="char-card">
-      <button id="quizSpeakBtn" class="speak-char" aria-label="听读音">🔊</button>
-      <div id="quizChar" class="char-display">字</div>
-      <div id="quizFeedback" class="feedback"></div>
+    <div id="quizSlideInner" class="slide-inner">
+      <div class="char-card">
+        <button id="quizSpeakBtn" class="speak-char" aria-label="听读音">🔊</button>
+        <div id="quizChar" class="char-display">字</div>
+        <div id="quizFeedback" class="feedback"></div>
+      </div>
+      <div id="quizOptions" class="options-grid"></div>
     </div>
-    <div id="quizOptions" class="options-grid"></div>
-    <button id="backFromQuiz" class="back-btn center">‹ 退出测试</button>
+    <button id="backFromQuiz" class="back-btn center">‹ 退出测试 · 上下滑切题</button>
   </section>
 
   <!-- 小结 -->
@@ -170,18 +172,20 @@
           <span id="mathTypeLabel" class="math-type-label"></span>
         </div>
       </div>
-      <div class="math-stem-card">
-        <div id="mathStem" class="math-stem"></div>
-        <div id="mathImage" class="math-image hidden"></div>
+      <div id="mathSlideInner" class="slide-inner">
+        <div class="math-stem-card">
+          <div id="mathStem" class="math-stem"></div>
+          <div id="mathImage" class="math-image hidden"></div>
+        </div>
+        <div id="mathAnswerArea" class="math-answer-area"></div>
+        <div id="mathFeedback" class="math-feedback"></div>
+        <div id="mathExplain" class="math-explain hidden">
+          <b>💡 解析：</b>
+          <div id="mathExplainText" class="math-explain-text"></div>
+        </div>
+        <button id="mathNextBtn" class="big-btn hidden">下一题 ➡</button>
+        <p class="reader-tip">💡 点题目里的汉字：听发音 + 看组词；上下滑动切题</p>
       </div>
-      <div id="mathAnswerArea" class="math-answer-area"></div>
-      <div id="mathFeedback" class="math-feedback"></div>
-      <div id="mathExplain" class="math-explain hidden">
-        <b>💡 解析：</b>
-        <div id="mathExplainText" class="math-explain-text"></div>
-      </div>
-      <button id="mathNextBtn" class="big-btn hidden">下一题 ➡</button>
-      <p class="reader-tip">💡 点题目里的汉字：听发音 + 看组词</p>
     </div>
 
     <div id="mathRoundResult" class="math-round-result hidden">
@@ -289,17 +293,19 @@
           <span id="generalTypeLabel" class="math-type-label"></span>
         </div>
       </div>
-      <div class="math-stem-card">
-        <div id="generalStem" class="math-stem"></div>
+      <div id="generalSlideInner" class="slide-inner">
+        <div class="math-stem-card">
+          <div id="generalStem" class="math-stem"></div>
+        </div>
+        <div id="generalAnswerArea" class="math-answer-area gen-answer-area"></div>
+        <div id="generalFeedback" class="math-feedback"></div>
+        <div id="generalExplain" class="math-explain hidden">
+          <b>💡 小知识：</b>
+          <div id="generalExplainText" class="math-explain-text"></div>
+        </div>
+        <button id="generalNextBtn" class="big-btn hidden">下一题 ➡</button>
+        <p class="reader-tip">💡 点字发音 + 看组词；上下滑动切题</p>
       </div>
-      <div id="generalAnswerArea" class="math-answer-area gen-answer-area"></div>
-      <div id="generalFeedback" class="math-feedback"></div>
-      <div id="generalExplain" class="math-explain hidden">
-        <b>💡 小知识：</b>
-        <div id="generalExplainText" class="math-explain-text"></div>
-      </div>
-      <button id="generalNextBtn" class="big-btn hidden">下一题 ➡</button>
-      <p class="reader-tip">💡 点题目里的汉字：听发音 + 看组词</p>
     </div>
 
     <div id="generalRoundResult" class="math-round-result hidden">

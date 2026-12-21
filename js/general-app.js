@@ -570,22 +570,46 @@
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && $("generalCharModal") && !$("generalCharModal").classList.contains("hidden")) closeCharModal();
     });
-    // 上下滑动切题
+    // 上下滑动切题（跟手 + 动画）
     var sw = $("general-screen");
-    var sy = null, sx = null;
+    var sy = null, sx = null, gdy = 0, gdrag = false;
+    var gSlide = $("generalSlideInner");
     sw.addEventListener("touchstart", function (e) {
       if (!$("general-screen").classList.contains("active")) return;
       if (!$("generalQuizScreen") || $("generalQuizScreen").classList.contains("hidden")) return;
       if (!$("generalCharModal").classList.contains("hidden")) return;
       if (e.touches.length !== 1) return;
-      sy = e.touches[0].clientY; sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY; sx = e.touches[0].clientX; gdy = 0; gdrag = true;
+      gSlide.classList.remove("snap-back", "slide-in-from-below", "slide-in-from-above");
+      gSlide.classList.add("dragging");
+    }, { passive: true });
+    sw.addEventListener("touchmove", function (e) {
+      if (!gdrag || sy === null) return;
+      gdy = e.touches[0].clientY - sy;
+      var dx = e.touches[0].clientX - sx;
+      if (Math.abs(dx) > Math.abs(gdy)) return;
+      gSlide.style.transform = "translateY(" + (gdy * 0.6) + "px)";
+      gSlide.style.opacity = String(Math.max(0.4, 1 - Math.abs(gdy) / 500));
     }, { passive: true });
     sw.addEventListener("touchend", function (e) {
-      if (sy === null || sx === null) return;
-      var dy = e.changedTouches[0].clientY - sy, dx = e.changedTouches[0].clientX - sx;
-      sy = sx = null;
-      if (Math.abs(dy) < 60 || Math.abs(dx) > Math.abs(dy)) return;
-      if (dy < 0) nextQuestion(); else prevQuestion();
+      if (!gdrag || sy === null) return;
+      gdrag = false; gSlide.classList.remove("dragging"); sx = sy = null;
+      var dir = gdy < -70 ? "up" : (gdy > 70 ? "down" : null);
+      if (!dir) {
+        gSlide.classList.add("snap-back");
+        gSlide.style.transform = "translateY(0)"; gSlide.style.opacity = "1";
+        return;
+      }
+      gSlide.classList.add(dir === "up" ? "slide-out-up" : "slide-out-down");
+      gSlide.style.transform = ""; gSlide.style.opacity = "";
+      setTimeout(function () {
+        if (dir === "up") nextQuestion(); else prevQuestion();
+        var el = $("generalSlideInner");
+        el.classList.remove("slide-out-up", "slide-out-down");
+        el.style.transform = ""; el.style.opacity = "";
+        el.classList.add(dir === "up" ? "slide-in-from-below" : "slide-in-from-above");
+        setTimeout(function () { el.classList.remove("slide-in-from-below", "slide-in-from-above"); }, 300);
+      }, 240);
     }, { passive: true });
   }
 

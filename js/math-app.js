@@ -672,24 +672,56 @@
         if (!$("mathCharModal").classList.contains("hidden")) $("mathCharModal").classList.add("hidden");
       }
     });
-    // 上下滑动切题：向上滑下一题、向下滑上一题
+    // 上下滑动切题：跟手位移 + 松手动画（像滑视频）
     var swipeArea = $("math-screen");
-    var sy = null, sx = null;
+    var sy = null, sx = null, curDy = 0, dragging = false;
+    var slideEl = $("mathSlideInner");
     swipeArea.addEventListener("touchstart", function (e) {
       if (!$("math-screen").classList.contains("active")) return;
-      if (!$("mathQuizScreen") || $("mathQuizScreen").classList.contains("hidden")) return; // 仅做题界面
-      if (!$("mathCharModal").classList.contains("hidden")) return; // 弹窗打开时不切题
+      if (!$("mathQuizScreen") || $("mathQuizScreen").classList.contains("hidden")) return;
+      if (!$("mathCharModal").classList.contains("hidden")) return;
       if (e.touches.length !== 1) return;
-      sy = e.touches[0].clientY; sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY; sx = e.touches[0].clientX; curDy = 0; dragging = true;
+      slideEl.classList.remove("snap-back", "slide-in-from-below", "slide-in-from-above");
+      slideEl.classList.add("dragging");
+    }, { passive: true });
+    swipeArea.addEventListener("touchmove", function (e) {
+      if (!dragging || sy === null) return;
+      curDy = e.touches[0].clientY - sy;
+      var dx = e.touches[0].clientX - sx;
+      if (Math.abs(dx) > Math.abs(curDy)) return; // 横向滑动不处理
+      // 阻尼：位移越大阻力越大
+      var damped = curDy * 0.6;
+      slideEl.style.transform = "translateY(" + damped + "px)";
+      slideEl.style.opacity = String(Math.max(0.4, 1 - Math.abs(curDy) / 500));
     }, { passive: true });
     swipeArea.addEventListener("touchend", function (e) {
-      if (sy === null || sx === null) return;
-      var dy = (e.changedTouches[0].clientY - sy);
-      var dx = (e.changedTouches[0].clientX - sx);
-      sy = sx = null;
-      if (Math.abs(dy) < 60 || Math.abs(dx) > Math.abs(dy)) return; // 只响应明显竖向滑动
-      if (dy < 0) nextQuestion();   // 向上滑 → 下一题
-      else prevQuestion();          // 向下滑 → 上一题
+      if (!dragging || sy === null) return;
+      dragging = false;
+      slideEl.classList.remove("dragging");
+      sx = sy = null;
+      var THRESH = 70;
+      var dir = curDy < -THRESH ? "up" : (curDy > THRESH ? "down" : null);
+      if (!dir) {
+        // 未达阈值：回弹
+        slideEl.classList.add("snap-back");
+        slideEl.style.transform = "translateY(0)";
+        slideEl.style.opacity = "1";
+        return;
+      }
+      // 滑出动画，动画结束后切题并滑入
+      slideEl.classList.add(dir === "up" ? "slide-out-up" : "slide-out-down");
+      slideEl.style.transform = "";
+      slideEl.style.opacity = "";
+      setTimeout(function () {
+        if (dir === "up") nextQuestion(); else prevQuestion();
+        // 新题从反方向滑入
+        var el = $("mathSlideInner");
+        el.classList.remove("slide-out-up", "slide-out-down");
+        el.style.transform = ""; el.style.opacity = "";
+        el.classList.add(dir === "up" ? "slide-in-from-below" : "slide-in-from-above");
+        setTimeout(function () { el.classList.remove("slide-in-from-below", "slide-in-from-above"); }, 300);
+      }, 240);
     }, { passive: true });
   }
 
