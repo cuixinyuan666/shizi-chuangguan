@@ -1,0 +1,106 @@
+/* 英语测试：看单词选中文 / 看中文选英文，10题选择题 */
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var words = [], pool = [], idx = 0, settled = false;
+
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+  function collectWords() {
+    var out = [];
+    (window.ENGLISH_ALPHABET || []).forEach(function (a) {
+      (a.words || []).forEach(function (w) { if (w.w && w.zh) out.push(w); });
+    });
+    return out;
+  }
+
+  function start() {
+    words = collectWords();
+    if (words.length < 4) { alert("词库不足，无法测试"); return; }
+    // 生成10题：奇偶交替两种题型
+    pool = [];
+    for (var i = 0; i < 10; i++) {
+      var w = words[Math.floor(Math.random() * words.length)];
+      var others = shuffle(words.filter(function (x) { return x.zh !== w.zh && x.w !== w.w; })).slice(0, 3);
+      var enToZh = (i % 2 === 0);
+      var opts = enToZh
+        ? shuffle([w.zh].concat(others.map(function (x) { return x.zh; })))
+        : shuffle([w.w].concat(others.map(function (x) { return x.w; })));
+      pool.push({
+        q: enToZh ? ('单词 “' + w.w + '” 是什么意思？') : ('“' + w.zh + '” 对应的英文单词是？'),
+        options: opts,
+        answer: enToZh ? w.zh : w.w,
+        speak: enToZh ? w.w : null,
+        explain: w.w + ' = ' + w.zh
+      });
+    }
+    idx = 0;
+    $("enQuizArea").classList.remove("hidden");
+    $("enQuizStartBtn").classList.add("hidden");
+    render();
+  }
+
+  function render() {
+    var q = pool[idx];
+    settled = false;
+    $("enQuizProgress").textContent = "第 " + (idx + 1) + " / " + pool.length + " 题";
+    $("enQuizFill").style.width = (idx / pool.length * 100) + "%";
+    $("enQuizStem").textContent = q.q;
+    $("enQuizFeedback").textContent = "";
+    $("enQuizFeedback").className = "math-feedback";
+    $("enQuizNextBtn").classList.add("hidden");
+    var box = $("enQuizOptions");
+    box.innerHTML = "";
+    q.options.forEach(function (o) {
+      var b = document.createElement("button");
+      b.className = "math-opt"; b.textContent = o;
+      b.addEventListener("click", function () { answer(q, b, o); });
+      box.appendChild(b);
+    });
+    // 自动朗读英文单词
+    if (q.speak && window.speakEnglish) window.speakEnglish(q.speak);
+  }
+
+  function answer(q, btn, val) {
+    if (settled) return;
+    settled = true;
+    var correct = (val === q.answer);
+    if (correct) {
+      btn.classList.add("correct");
+      $("enQuizFeedback").textContent = "✅ 答对啦！" + q.explain;
+      $("enQuizFeedback").className = "math-feedback good";
+      if (window.Progress && window.Progress.recordRightQuestion) window.Progress.recordRightQuestion("english:" + q.answer, "英语");
+      $("enQuizNextBtn").classList.remove("hidden");
+      if (window.playAnswerSound) window.playAnswerSound(true);
+    } else {
+      btn.classList.add("wrong");
+      $("enQuizFeedback").textContent = "再想想哦～";
+      $("enQuizFeedback").className = "math-feedback bad";
+      if (window.Progress && window.Progress.recordWrongQuestion) window.Progress.recordWrongQuestion("english:" + q.answer, "英语", q.q);
+      if (window.playAnswerSound) window.playAnswerSound(false);
+      // 乱序重选
+      var box = $("enQuizOptions"); box.innerHTML = "";
+      shuffle(q.options).forEach(function (o) {
+        var b = document.createElement("button"); b.className = "math-opt"; b.textContent = o;
+        b.addEventListener("click", function () { answer(q, b, o); });
+        box.appendChild(b);
+      });
+    }
+  }
+
+  function next() {
+    if (idx + 1 < pool.length) { idx++; render(); }
+    else {
+      $("enQuizArea").classList.add("hidden");
+      $("enQuizStartBtn").classList.remove("hidden");
+      alert("英语测试完成！");
+    }
+  }
+
+  function bind() {
+    $("enQuizStartBtn").addEventListener("click", start);
+    $("enQuizNextBtn").addEventListener("click", next);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bind);
+  else bind();
+})();

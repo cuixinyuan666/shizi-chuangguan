@@ -7,6 +7,8 @@
   var KEY = "shizi_progress_v2";
   var REWARD_KEY = "shizi_reward_v2";
   var PARENT_KEY = "shizi_parent_control_v1";
+  var WRONG_KEY = "shizi_wrongbook_v1";
+  var wrongBook = {};  // { 题目key: {subject, stem, wrongTimes, last} }
   var data = {};       // { 字: {clicks, wrong, right, last} }
   var reward = null;   // 奖励进度状态
   var parentCtl = null; // 家长控制：每日视频/游戏时长限制与今日已用
@@ -23,7 +25,27 @@
     if (!reward.watched) reward.watched = {};
     try { var pr = localStorage.getItem(PARENT_KEY); if (pr) parentCtl = JSON.parse(pr); } catch (e) { parentCtl = null; }
     parentCtl = normalizeParent(parentCtl);
+    try { var wb = localStorage.getItem(WRONG_KEY); if (wb) wrongBook = JSON.parse(wb) || {}; } catch (e) { wrongBook = {}; }
   }
+  function saveWrongBook() { try { localStorage.setItem(WRONG_KEY, JSON.stringify(wrongBook)); } catch (e) {} }
+
+  // ---------- 全局错题本 ----------
+  function recordWrongQuestion(key, subject, stemText) {
+    if (!wrongBook[key]) wrongBook[key] = { subject: subject, stem: stemText || key, wrongTimes: 0, last: 0 };
+    wrongBook[key].wrongTimes++;
+    wrongBook[key].last = Date.now();
+    wrongBook[key].subject = subject;
+    wrongBook[key].stem = stemText || wrongBook[key].stem;
+    saveWrongBook();
+  }
+  function clearWrongQuestion(key) { if (wrongBook[key]) { delete wrongBook[key]; saveWrongBook(); } }
+  function getWrongBook() {
+    return Object.keys(wrongBook).map(function (k) {
+      return { key: k, subject: wrongBook[k].subject, stem: wrongBook[k].stem,
+               wrongTimes: wrongBook[k].wrongTimes, last: wrongBook[k].last };
+    }).sort(function (a, b) { return b.wrongTimes - a.wrongTimes || b.last - a.last; });
+  }
+  function wrongBookCount() { return Object.keys(wrongBook).length; }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
   }
@@ -272,6 +294,8 @@
     getParentSettings: getParentSettings, setParentSettings: setParentSettings,
     getTodayUsage: getTodayUsage, addUsage: addUsage,
     getRemainingSec: getRemainingSec, isLimitReached: isLimitReached, resetTodayUsage: resetTodayUsage,
-    exportBackup: exportBackup, importBackup: importBackup
+    exportBackup: exportBackup, importBackup: importBackup,
+    recordWrongQuestion: recordWrongQuestion, clearWrongQuestion: clearWrongQuestion,
+    getWrongBook: getWrongBook, wrongBookCount: wrongBookCount
   };
 })();

@@ -90,9 +90,10 @@
     if (window.scrollTo) window.scrollTo(0, 0);
   }
   function setModeTabs(mode) {
-    var l = $("enModeLessons"), w = $("enModeWords");
+    var l = $("enModeLessons"), w = $("enModeWords"), q = $("enModeQuiz");
     if (l) l.classList.toggle("sel", mode === "lessons");
     if (w) w.classList.toggle("sel", mode === "words");
+    if (q) q.classList.toggle("sel", mode === "quiz");
   }
   function renderList() {
     state.view = "list";
@@ -193,6 +194,7 @@
     state.lesson = null;
     if ($("englishLessonsPane")) $("englishLessonsPane").classList.remove("hidden");
     if ($("englishWordsPane")) $("englishWordsPane").classList.add("hidden");
+    if ($("englishQuizPane")) $("englishQuizPane").classList.add("hidden");
     setModeTabs("lessons");
     renderList();
     showListView();
@@ -219,6 +221,7 @@
     state.lesson = null;
     if ($("englishLessonsPane")) $("englishLessonsPane").classList.add("hidden");
     if ($("englishWordsPane")) $("englishWordsPane").classList.remove("hidden");
+    if ($("englishQuizPane")) $("englishQuizPane").classList.add("hidden");
     setModeTabs("words");
     renderLetterGrid();
     showListView();
@@ -537,6 +540,16 @@
     if (modeLessons) modeLessons.addEventListener("click", function () { showList(); });
     var modeWords = $("enModeWords");
     if (modeWords) modeWords.addEventListener("click", function () { showWordLettersView(); });
+    var modeQuiz = $("enModeQuiz");
+    if (modeQuiz) modeQuiz.addEventListener("click", function () {
+      stopReading(); stopVocabRead(); closeWord();
+      state.view = "list"; state.mode = "quiz"; state.lesson = null;
+      if ($("englishLessonsPane")) $("englishLessonsPane").classList.add("hidden");
+      if ($("englishWordsPane")) $("englishWordsPane").classList.add("hidden");
+      if ($("englishQuizPane")) $("englishQuizPane").classList.remove("hidden");
+      setModeTabs("quiz");
+      showListView();
+    });
     var letterBack = $("englishLetterBackBtn");
     if (letterBack) letterBack.addEventListener("click", function () { showWordLettersView(); });
     var letterRead = $("englishLetterReadBtn");

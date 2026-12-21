@@ -63,8 +63,8 @@
   };
 
   var $ = function (id) { return document.getElementById(id); };
-  var SCREENS = ["home", "list", "reader", "quiz", "summary", "review", "reward", "math", "english", "general"];
-  var NAV_MAP = { home: "navHome", list: "navList", reader: "navList", quiz: "navList", summary: "navList", review: "navReview", math: "navMath", english: "navEnglish", general: "navGeneral" };
+  var SCREENS = ["home", "list", "reader", "quiz", "summary", "review", "reward", "math", "english", "general", "wrongBook", "mixed", "mixed-result"];
+  var NAV_MAP = { home: "navHome", list: "navList", reader: "navList", quiz: "navList", summary: "navList", review: "navHome", math: "navMath", english: "navEnglish", general: "navGeneral" };
   var quizAdvanceTimer = null, quizWrongTimer = null;
   function clearQuizTimers() {
     if (quizAdvanceTimer) { clearTimeout(quizAdvanceTimer); quizAdvanceTimer = null; }
@@ -779,6 +779,9 @@
       $("reviewTitle").textContent = "📌 复习建议";
       box.innerHTML = '<p class="empty-tip">还没产生复习记录。先去课文里点字、做测试吧！</p>';
     }
+    // 错题本数量
+    var wc = $("wrongBookCount");
+    if (wc && window.Progress.wrongBookCount) wc.textContent = window.Progress.wrongBookCount() + " 道错题";
   }
 
   // 查任意字的拼音（走全局拼音索引，只建一次）
@@ -1044,6 +1047,9 @@
       if (!state.quizWrongCredited) {
         state.quizWrongCredited = true;
         window.Progress.recordWrong(item.ch);
+        if (window.Progress.recordWrongQuestion) {
+          window.Progress.recordWrongQuestion("chinese:" + item.ch, "语文", item.ch + "（" + item.py + "）");
+        }
       }
       btn.classList.add("wrong");
       playAnswerSound(false);
@@ -1517,6 +1523,11 @@
       if ($("parentGameMin")) $("parentGameMin").value = ps.gameMin;
       refreshParentUsageUI();
     }
+    // 主题按钮高亮
+    var curTheme = window.Theme && window.Theme.get();
+    document.querySelectorAll(".theme-btn").forEach(function (b) {
+      b.classList.toggle("sel", b.getAttribute("data-theme") === curTheme);
+    });
     $("settingsModal").classList.remove("hidden");
   }
   function closeSettings() { $("settingsModal").classList.add("hidden"); }
@@ -1669,7 +1680,8 @@
     document.addEventListener("pointerdown", ensureAudio, { once: true });
     $("navHome").addEventListener("click", function () { renderHome(); showScreen("home"); });
     $("navList").addEventListener("click", function () { renderList(); showScreen("list"); });
-    $("navReview").addEventListener("click", function () { renderReview(); showScreen("review"); });
+    var navReviewBtn = $("navReview");
+    if (navReviewBtn) navReviewBtn.addEventListener("click", function () { renderReview(); showScreen("review"); });
     $("backFromList").addEventListener("click", function () { renderHome(); showScreen("home"); });
     $("backFromReview").addEventListener("click", function () { renderHome(); showScreen("home"); });
     $("reviewStartBtn").addEventListener("click", function () { startQuiz(null, true); });
@@ -1760,6 +1772,14 @@
     $("settingsBtn").addEventListener("click", openSettings);
     $("settingsCancel").addEventListener("click", closeSettings);
     $("settingsSave").addEventListener("click", saveSettings);
+    // 主题切换
+    document.querySelectorAll(".theme-btn").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var t = b.getAttribute("data-theme");
+        if (window.Theme) { window.Theme.set(t); window.Theme.apply(); }
+        document.querySelectorAll(".theme-btn").forEach(function (x) { x.classList.toggle("sel", x === b); });
+      });
+    });
     var parentResetBtn = $("parentResetUsageBtn");
     if (parentResetBtn) parentResetBtn.addEventListener("click", function () {
       if (window.Progress && window.Progress.resetTodayUsage) window.Progress.resetTodayUsage();
@@ -1860,5 +1880,6 @@
   window.showMathScreen = function () { showScreen("math"); };
   window.showEnglishScreen = function () { showScreen("english"); };
   window.showGeneralScreen = function () { showScreen("general"); };
+  window.showScreen = showScreen;
   window.__appTapSfx = tapSfx;
 })();

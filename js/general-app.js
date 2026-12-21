@@ -393,6 +393,9 @@
       fb.className = "math-feedback bad";
       if (window.playAnswerSound) window.playAnswerSound(false);
       settled = false; // 允许重选
+      if (window.Progress && window.Progress.recordWrongQuestion) {
+        window.Progress.recordWrongQuestion("general:" + currentQ.id, "常识", problemStemText(currentQ));
+      }
       renderGeneralOptions(currentQ); // 打乱选项重新选
       showGeneralExplain(currentQ);   // 详细引导解析（不给答案）
       return;

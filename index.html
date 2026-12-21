@@ -45,12 +45,24 @@
         <button id="debugVideoBtn" class="debug-btn">🎬 直接看视频</button>
         <button id="debugGameBtn" class="debug-btn">🎮 直接玩游戏</button>
       </div>
-      <p class="version-tag">v2.17.0 · 滑动动画 + 覆盖安装修复 + 组词优化</p>
+      <p class="version-tag">v2.18.0 · 四科统一 + 英语测试 + 错题本 + 综合测验 + 三主题</p>
     </div>
     <div class="review-card">
       <h3 id="reviewTitle">📌 复习建议</h3>
       <div id="homeReview" class="chips"></div>
       <button id="homeReviewBtn" class="big-btn small">进入复习闯关 ➡</button>
+    </div>
+    <div class="home-tools">
+      <button id="homeWrongBookBtn" class="tool-card">
+        <span class="tc-icon">📕</span>
+        <span class="tc-text"><b>错题本</b><small id="wrongBookCount">0 道错题</small></span>
+        <span class="tc-arrow">›</span>
+      </button>
+      <button id="homeMixedBtn" class="tool-card">
+        <span class="tc-icon">🏆</span>
+        <span class="tc-text"><b>综合测验</b><small>四科混合 · 主攻错题</small></span>
+        <span class="tc-arrow">›</span>
+      </button>
     </div>
   </section>
 
@@ -126,6 +138,41 @@
     <div id="reviewList" class="review-list"></div>
     <button id="reviewStartBtn" class="big-btn">开始复习闯关 ➡</button>
     <button id="resetBtn" class="small-btn danger">清空学习记录</button>
+  </section>
+
+  <!-- 错题本 -->
+  <section id="wrongBook-screen" class="screen">
+    <div class="list-head">
+      <button id="wrongBookBack" class="back-btn">‹ 返回首页</button>
+      <h2 class="list-title-inline">📕 错题本</h2>
+    </div>
+    <p id="wrongBookSummary" class="review-summary"></p>
+    <div id="wrongBookList" class="wrong-list"></div>
+    <button id="wrongBookMixedBtn" class="big-btn" onclick="document.getElementById('homeMixedBtn').click()">🏆 用错题做综合测验</button>
+  </section>
+
+  <!-- 综合测验 -->
+  <section id="mixed-screen" class="screen">
+    <div class="progress-wrap">
+      <div class="progress-text"><span id="mixedProgress">第 1 / 10 题</span> <span id="mixedSubject" class="stars"></span></div>
+      <div class="progress-bar"><div id="mixedFill" class="progress-fill"></div></div>
+    </div>
+    <div class="math-stem-card"><div id="mixedStem" class="math-stem"></div></div>
+    <div id="mixedOptions" class="math-answer-area"></div>
+    <div id="mixedFeedback" class="math-feedback"></div>
+    <div id="mixedExplain" class="math-explain hidden"><b>💡 解析：</b><div id="mixedExplainText" class="math-explain-text"></div></div>
+    <button id="mixedNextBtn" class="big-btn hidden">下一题 ➡</button>
+    <button id="mixedBack" class="back-btn center">‹ 退出测验</button>
+  </section>
+
+  <!-- 综合测验结果 -->
+  <section id="mixed-result-screen" class="screen">
+    <div class="summary-card">
+      <div class="summary-emoji">🏆</div>
+      <h2>测验完成！</h2>
+      <p id="mixedResultText" class="summary-text"></p>
+      <button id="mixedResultBack" class="big-btn">回首页</button>
+    </div>
   </section>
 
   <!-- 数学专项练习 -->
@@ -205,6 +252,22 @@
       <div class="en-mode-tabs term-switch" role="tablist" aria-label="英语学习模式">
         <button id="enModeLessons" class="term-btn sel" data-en-mode="lessons" role="tab">📖 课文</button>
         <button id="enModeWords" class="term-btn" data-en-mode="words" role="tab">🔤 学习单词</button>
+        <button id="enModeQuiz" class="term-btn" data-en-mode="quiz" role="tab">✏️ 测试</button>
+      </div>
+      <div id="englishQuizPane" class="math-pane hidden">
+        <div class="math-head"><h2 class="list-title-inline">✏️ 英语测试</h2></div>
+        <div class="review-explain"><b>怎么测：</b>看英文单词选中文意思，或看中文选英文。全部选择题，点字可听发音。</div>
+        <button id="enQuizStartBtn" class="big-btn">开始英语测试（10题）➡</button>
+        <div id="enQuizArea" class="hidden">
+          <div class="progress-wrap">
+            <div class="progress-text"><span id="enQuizProgress">第 1 / 10 题</span></div>
+            <div class="progress-bar"><div id="enQuizFill" class="progress-fill"></div></div>
+          </div>
+          <div class="math-stem-card"><div id="enQuizStem" class="math-stem"></div></div>
+          <div id="enQuizOptions" class="math-answer-area"></div>
+          <div id="enQuizFeedback" class="math-feedback"></div>
+          <button id="enQuizNextBtn" class="big-btn hidden">下一题 ➡</button>
+        </div>
       </div>
       <div id="englishLessonsPane" class="math-pane">
         <div class="math-head">
@@ -389,7 +452,6 @@
     <button id="navEnglish" class="nav-btn"><span class="nav-ico">🔤</span><span>英语</span></button>
     <button id="navMath" class="nav-btn"><span class="nav-ico">➕</span><span>数学</span></button>
     <button id="navGeneral" class="nav-btn"><span class="nav-ico">🌍</span><span>常识</span></button>
-    <button id="navReview" class="nav-btn"><span class="nav-ico">📌</span><span>复习</span></button>
   </nav>
 
 </div>
@@ -444,6 +506,12 @@
 <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="设置">
   <div class="modal-card">
     <h3>⚙️ 设置</h3>
+    <label class="field-label">🎨 显示模式</label>
+    <div class="theme-switch">
+      <button class="theme-btn" data-theme="light">☀️ 浅色</button>
+      <button class="theme-btn" data-theme="eye">🌿 护眼</button>
+      <button class="theme-btn" data-theme="night">🌙 夜晚</button>
+    </div>
     <label class="field-label">奖励小视频地址（可选，推荐竖屏 9:16 的 mp4 网址）</label>
     <input id="videoUrlInput" class="text-input" type="text" placeholder="留空 = 默认轮换 3 支竖屏卡通短片" />
     <p class="field-tip">内置 3 支原创竖屏儿童卡通小短片，每轮随机播放一支、离线也能看。想固定只看某一支，点下面快速选择；也可以粘贴自己的公开竖屏 mp4 网址。</p>
@@ -478,6 +546,7 @@
   </div>
 </div>
 
+<script src="js/theme.js"></script>
 <script src="js/lessons.js"></script>
 <script src="js/progress.js"></script>
 <script src="js/app.js"></script>
@@ -487,7 +556,9 @@
 <script src="js/english.js"></script>
 <script src="js/english-vocab.js"></script>
 <script src="js/english-app.js"></script>
+<script src="js/english-quiz.js"></script>
 <script src="js/general.js"></script>
 <script src="js/general-app.js"></script>
+<script src="js/mixed-app.js"></script>
 </body>
 </html>

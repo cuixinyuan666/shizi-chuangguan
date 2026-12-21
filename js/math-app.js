@@ -470,6 +470,10 @@
       fb.className = "math-feedback bad";
       if (window.playAnswerSound) window.playAnswerSound(false);
       settled = false; // 允许重新作答
+      // 记入全局错题本
+      if (window.Progress && window.Progress.recordWrongQuestion) {
+        window.Progress.recordWrongQuestion("math:" + currentQ.id, "数学", problemStemText(currentQ));
+      }
       renderMathOptions(currentQ); // 选项重新乱序
       // 显示详细引导式解析（讲方法，不直接给答案），逐字可点
       showDetailedExplain(currentQ);
