@@ -843,18 +843,50 @@
     if (cdoc.getElementById("tvGameStyle")) return;
     var st = cdoc.createElement("style");
     st.id = "tvGameStyle";
+    // 电视大屏缩放：全部使用 vh / vw，不依赖 clamp() / min() / aspect-ratio（Android 6 老电视 WebView 不支持）。
+    // 游戏原本是手机竖屏布局，字号 11~19px、按钮 38~42px，在 1080p 电视上几乎看不清、遥控器也点不准。
     st.textContent = [
       "html.tv-game, html.tv-game body { cursor: default; }",
       ".tv-game [data-tv-focus], .tv-game .tv-focus, .tv-game :focus { outline: none !important; }",
       ".tv-game .tv-focus, .tv-game [data-tv-focus='1'], .tv-game button:focus, .tv-game .card:focus, .tv-game .gbtn:focus, .tv-game .opt:focus, .tv-game .hanzi-item:focus, .tv-game .btn:focus, .tv-game select:focus, .tv-game input:focus {",
-      "  box-shadow: 0 0 0 4px #fff, 0 0 0 8px #ff9d2e, 0 0 26px rgba(255,157,46,.65) !important;",
-      "  border-radius: 14px; position: relative; z-index: 5;",
+      "  box-shadow: 0 0 0 6px #fff, 0 0 0 12px #ff9d2e, 0 0 32px rgba(255,157,46,.7) !important;",
+      "  border-radius: 2vh !important; position: relative; z-index: 5;",
       "}",
-      ".tv-game .hole.tv-cursor { box-shadow: inset 0 0 0 5px #fff, inset 0 0 0 10px #ff9d2e !important; }",
-      ".tv-game .tv-game-tip { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 99999; background: rgba(10,14,34,.86); color: #ffe2b0; border: 1px solid rgba(255,209,102,.42); border-radius: 999px; padding: 8px 18px; font-size: 15px; font-weight: 700; white-space: nowrap; pointer-events: none; }",
-      ".tv-game .tv-back-btn { position: fixed; left: 16px; top: 12px; z-index: 99999; border: 0; border-radius: 12px; padding: 9px 16px; font-size: 15px; font-weight: 800; color: #fff; background: rgba(10,14,34,.78); cursor: pointer; }",
-      ".tv-game .board-wrap { width: min(92vw, 74vh, 700px) !important; }",
-      ".tv-game .board-wrap .face { font-size: clamp(30px, 11vh, 72px) !important; }"
+      ".tv-game .hole.tv-cursor { box-shadow: inset 0 0 0 6px #fff, inset 0 0 0 12px #ff9d2e !important; }",
+      ".tv-game .tv-game-tip { position: fixed; left: 50%; bottom: 1.6vh; transform: translateX(-50%); z-index: 99999; background: rgba(10,14,34,.88); color: #ffe2b0; border: 2px solid rgba(255,209,102,.55); border-radius: 999px; padding: 1.2vh 2.4vw; font-size: 2vh; font-weight: 800; white-space: nowrap; pointer-events: none; }",
+      ".tv-game .tv-back-btn { position: fixed; left: 1.6vw; top: 1.4vh; z-index: 99999; border: 0; border-radius: 1.4vh; padding: 1.2vh 2vw; font-size: 2vh; font-weight: 800; color: #fff; background: rgba(10,14,34,.78); cursor: pointer; }",
+      // 顶部状态栏 / 按钮：从 12~14px、38~42px 放大到电视比例
+      ".tv-game .hud { min-height: 8vh !important; gap: 1.2vh !important; padding: 1.2vh 1.6vw .8vh !important; }",
+      ".tv-game .chip { font-size: 2.1vh !important; padding: 1.3vh 2vh !important; }",
+      ".tv-game .chip b { font-size: 3vh !important; min-width: 3vh !important; }",
+      ".tv-game .icon-btn { width: 5.6vh !important; height: 5.6vh !important; font-size: 2.8vh !important; border-radius: 1.6vh !important; }",
+      ".tv-game .nextbox { font-size: 1.9vh !important; padding: 1vh 1.2vw !important; }",
+      ".tv-game .nextbox canvas { width: 7vh !important; height: 7vh !important; }",
+      ".tv-game .hint { font-size: 2vh !important; padding: 1vh 2vw 1.6vh !important; }",
+      ".tv-game .pad-btn { min-height: 8vh !important; border-radius: 2vh !important; font-size: 3.4vh !important; }",
+      ".tv-game .pad-btn b { font-size: 3.6vh !important; }",
+      ".tv-game .pad-btn small { font-size: 1.8vh !important; }",
+      // 触屏方向板在电视上用不到（遥控器方向键已由游戏自身处理），隐藏它把高度让给画布/棋盘
+      ".tv-game .pad { display: none !important; }",
+      // 开始 / 结算弹窗卡片：310x266px → 约 670px 宽，字 19px → 32px
+      // 只放大 overlay 里的开始/结算卡片；记忆翻牌的 .card 是棋盘格，不能动
+      ".tv-game .overlay .card { width: 62vh !important; max-width: 84vw !important; padding: 4vh 3.4vh 3.4vh !important; border-radius: 4vh !important; }",
+      ".tv-game .overlay .card .emoji, .tv-game .overlay .card .card-emoji { font-size: 7vh !important; }",
+      ".tv-game .overlay .card h2 { font-size: 4vh !important; }",
+      ".tv-game .overlay .card p { font-size: 2.4vh !important; line-height: 1.6 !important; }",
+      ".tv-game .overlay .card .big-score { font-size: 3vh !important; }",
+      ".tv-game .overlay .card .big-score b { font-size: 4.4vh !important; }",
+      ".tv-game .btn { font-size: 3vh !important; min-height: 7vh !important; padding: 1.8vh 2.4vh !important; border-radius: 2.2vh !important; }",
+      ".tv-game .btn.secondary { font-size: 2.4vh !important; min-height: 6vh !important; }",
+      // 棋盘：430~700px 上限 → 86vh（1080p 下约 928px），显式 height 兜底老 WebView 无 aspect-ratio
+      ".tv-game .board-wrap { width: 86vh !important; height: 86vh !important; max-width: 92vw !important; max-height: 92vw !important; }",
+      ".tv-game .board { gap: 1.4vh !important; padding: 1.6vh !important; border-radius: 4vh !important; }",
+      ".tv-game .board-wrap .face, .tv-game .front, .tv-game .back { font-size: 8vh !important; }",
+      ".tv-game .tile-face { font-size: 4.6vh !important; }",
+      ".tv-game .mole { font-size: 10vh !important; }",
+      ".tv-game .gb-cell { border-radius: 1.6vh !important; }",
+      ".tv-game .tile-face { border-radius: 1.6vh !important; }",
+      ".tv-game .hole { border-radius: 2.6vh !important; }"
     ].join("\n");
     (cdoc.head || cdoc.documentElement).appendChild(st);
   }
@@ -1057,6 +1089,27 @@
       }, 150);
     }, 80);
   }
+  // 5 款新游戏原本靠自带 keydown 处理方向键，却没有电视端操作提示，遥控器用户不知道怎么开始/退出
+  function tvGameTipText(path) {
+    if (path.indexOf("snake") >= 0) return "方向键控制小蛇 · OK 开始 / 重来 · 返回键退出游戏";
+    if (path.indexOf("tetris") >= 0) return "← → 移动 · ↑ 旋转 · ↓ 加速 · OK 开始 / 重来 · 返回键退出";
+    if (path.indexOf("mole") >= 0) return "方向键移动准星 · OK 敲地鼠 · 返回键退出游戏";
+    if (path.indexOf("brick") >= 0) return "← → 移动挡板 · OK 发球 / 开始 · 返回键退出游戏";
+    if (path.indexOf("game2048") >= 0) return "方向键合并数字 · OK 开始 / 重来 · 返回键退出游戏";
+    if (path.indexOf("memory") >= 0) return "方向键选卡片 · OK 翻牌 · 返回键退出游戏";
+    if (path.indexOf("math-games") >= 0) return "方向键选答案 · OK 确认 · 返回键退出游戏";
+    if (path.indexOf("hanzi-study") >= 0) return "方向键切换 · OK 确认 · 返回键退出游戏";
+    return "方向键移动 · OK 确认 · 返回键退出游戏";
+  }
+  function installTvGameHints(win, cdoc, path) {
+    if (cdoc.__tvGameHints || cdoc.querySelector(".tv-game-tip")) return;
+    cdoc.__tvGameHints = true;
+    var tip = cdoc.createElement("div");
+    tip.className = "tv-game-tip";
+    tip.textContent = tvGameTipText(path);
+    cdoc.body.appendChild(tip);
+  }
+
   function prepareGameIframe() {
     if (!isGameActive()) return;
     var frame = getGameFrame();
@@ -1069,8 +1122,8 @@
     try {
       cdoc.documentElement.classList.add("tv-game");
       win.__TV_MODE__ = true;
-      win.dispatchEvent(new win.Event("resize"));
     } catch (e) {}
+    // 必须先注入大屏样式再派发 resize：贪吃蛇/俄罗斯方块/2048/弹球会按新尺寸重算画布与方块坐标
     injectIframeStyle(cdoc);
     installIframeBackHandler(win, cdoc);
     var path = "";
@@ -1080,6 +1133,10 @@
     } else if (path.indexOf("hanzi-study") >= 0 || path.indexOf("math-games") >= 0 || path.indexOf("memory") >= 0) {
       installGenericIframeNav(win, cdoc);
     }
+    installTvGameHints(win, cdoc, path);
+    function fireResize() { try { win.dispatchEvent(new win.Event("resize")); } catch (err) {} }
+    fireResize();
+    setTimeout(fireResize, 160);
     try { win.focus(); } catch (e3) {}
   }
 
@@ -1237,7 +1294,11 @@
       return;
     }
     if (isGameActive()) {
-      if (key === "ArrowUp" || key === "ArrowDown" || key === "ArrowLeft" || key === "ArrowRight" || key === "Enter" || key === "Space") {
+      // 打地鼠的数字键 1~9 与媒体播放/暂停键、暂停键 p 也要转发进 iframe
+      var gameKey = key === "ArrowUp" || key === "ArrowDown" || key === "ArrowLeft" || key === "ArrowRight" ||
+        key === "Enter" || key === "Space" || key === "MediaPlayPause" ||
+        /^[1-9]$/.test(rawKey) || rawKey === "p" || rawKey === "P";
+      if (gameKey) {
         e.preventDefault();
         forwardKeyToGame(e, "keydown");
         return;

@@ -108,6 +108,63 @@
     if (quizAdvanceTimer) { clearTimeout(quizAdvanceTimer); quizAdvanceTimer = null; }
     if (quizWrongTimer) { clearTimeout(quizWrongTimer); quizWrongTimer = null; }
   }
+  /* ---------- 游戏 iframe 统一卸载 / 静音 ----------
+     只把 #rewardGameWrap 隐藏而不清空 iframe.src 时，游戏文档仍在后台运行：
+     识字小达人的循环背景音、各游戏 AudioContext 的振荡器与 setInterval 循环都会继续响。
+     这里在卸载前主动暂停媒体、关闭收集到的 AudioContext，再置 about:blank 彻底销毁文档。 */
+  var gameAudioContexts = [];
+  function hookGameAudio(win) {
+    if (!win || win.__shiziAudioHooked) return;
+    win.__shiziAudioHooked = true;
+    ["AudioContext", "webkitAudioContext"].forEach(function (name) {
+      var Orig = win[name];
+      if (typeof Orig !== "function" || Orig.__shiziWrapped) return;
+      var Wrapped = function () {
+        var inst = new Orig();
+        try { gameAudioContexts.push(inst); } catch (e) {}
+        return inst;
+      };
+      Wrapped.__shiziWrapped = true;
+      Wrapped.prototype = Orig.prototype;
+      try { win[name] = Wrapped; } catch (e) {}
+    });
+    // 文档被卸载（含 iframe.src 切换）时再做一次兜底静音，老 WebView 尤其需要
+    try {
+      win.addEventListener("pagehide", function () {
+        try {
+          var media = win.document.querySelectorAll("audio, video");
+          for (var i = 0; i < media.length; i++) { try { media[i].pause(); } catch (e) {} }
+          gameAudioContexts.forEach(function (c) { try { c.close(); } catch (e) {} });
+          if (win.speechSynthesis) win.speechSynthesis.cancel();
+        } catch (e2) {}
+      });
+    } catch (e3) {}
+  }
+  function unloadGameFrame() {
+    var frame = $("gameFrame");
+    if (!frame) return;
+    var src = "";
+    try { src = frame.getAttribute("src") || ""; } catch (e) {}
+    try {
+      var win = frame.contentWindow, cdoc = frame.contentDocument;
+      if (win && cdoc && src && src !== "about:blank") {
+        try {
+          var media = cdoc.querySelectorAll("audio, video");
+          for (var i = 0; i < media.length; i++) {
+            try { media[i].pause(); media[i].currentTime = 0; } catch (e) {}
+          }
+        } catch (e1) {}
+        try { if (win.speechSynthesis) win.speechSynthesis.cancel(); } catch (e2) {}
+        try { if (win.__shiziGameSuspend) win.__shiziGameSuspend(); } catch (e3) {}
+        gameAudioContexts.forEach(function (c) { try { c.suspend(); c.close(); } catch (e) {} });
+      }
+    } catch (e4) {}
+    gameAudioContexts = [];
+    try { frame.src = "about:blank"; } catch (e5) {}
+    var wrap = $("rewardGameWrap");
+    if (wrap) wrap.classList.add("hidden");
+  }
+
   function showScreen(name) {
     if (name !== state.screen) { try { cancelKidReward(); } catch (e) {} }
     state.screen = name;
@@ -117,6 +174,7 @@
     if (name !== "reward") {
       var rvEl = $("rewardVideo");
       if (rvEl && !rvEl.paused) { try { rvEl.pause(); } catch (e) {} }
+      unloadGameFrame(); // 离开奖励页时，游戏 iframe 必须一起销毁
     }
     if (name !== "math" && window.MathApp && window.MathApp.leave) window.MathApp.leave();
     if (name !== "english" && window.EnglishApp && window.EnglishApp.leave) window.EnglishApp.leave();
@@ -1628,8 +1686,7 @@
       try { $("rewardVideo").pause(); } catch (e) {}
       $("rewardVideoWrap").classList.add("hidden");
     } else {
-      $("gameFrame").src = "about:blank";
-      $("rewardGameWrap").classList.add("hidden");
+      unloadGameFrame();
       $("gameCenterWrap").classList.add("hidden");
     }
     showRewardChoice();
@@ -1668,7 +1725,7 @@
     showScreen("reward");
     $("rewardChoice").classList.remove("hidden");
     $("rewardVideoWrap").classList.add("hidden");
-    $("rewardGameWrap").classList.add("hidden");
+    unloadGameFrame();
     $("gameCenterWrap").classList.add("hidden");
     $("rewardLoading").classList.add("hidden");
     $("rewardFallback").classList.add("hidden");
@@ -1715,7 +1772,7 @@
       return;
     }
     $("rewardChoice").classList.add("hidden");
-    $("rewardGameWrap").classList.add("hidden");
+    unloadGameFrame();
     $("rewardVideoWrap").classList.remove("hidden");
     var video = $("rewardVideo"), loading = $("rewardLoading"), fallback = $("rewardFallback"), nextBtn = $("rewardNextBtn");
     loading.classList.remove("hidden"); fallback.classList.add("hidden"); nextBtn.classList.add("hidden");
@@ -1901,12 +1958,13 @@
   function finishGame() {
     stopUsageTicker();
     window.Progress.clearRewardPending();
-    $("rewardGameWrap").classList.add("hidden");
+    unloadGameFrame();
     afterReward();
   }
 
   function showFallback() {
     if (window.__rewardCleanup) window.__rewardCleanup();
+    unloadGameFrame();
     $("rewardChoice").classList.add("hidden");
     $("rewardVideoWrap").classList.add("hidden");
     $("rewardVideo").classList.add("hidden");
@@ -1944,7 +2002,7 @@
     }
     $("rewardChoice").classList.add("hidden");
     $("rewardVideoWrap").classList.add("hidden");
-    $("rewardGameWrap").classList.add("hidden");
+    unloadGameFrame();
     $("gameCenterWrap").classList.remove("hidden");
     renderGameList();
   }
@@ -1992,6 +2050,7 @@
 
   function afterReward() {
     stopUsageTicker();
+    unloadGameFrame();
     if (window.__rewardCleanup) { window.__rewardCleanup(); window.__rewardCleanup = null; }
     window.Progress.clearRewardPending();
     // 数学闯关奖励：看完奖励回到数学结算页
@@ -2095,7 +2154,7 @@
   function leaveRewardToHome() {
     stopUsageTicker();
     if (window.__rewardCleanup) { window.__rewardCleanup(); window.__rewardCleanup = null; }
-    try { $("gameFrame").src = "about:blank"; } catch (e) {}
+    unloadGameFrame();
     window.Progress.clearRewardPending();
     if (state.rewardReturn) { state.rewardReturn = null; if (window.MathApp && window.MathApp.backToTopics) window.MathApp.backToTopics(); }
     renderHome(); showScreen("home");
@@ -2116,7 +2175,7 @@
       if (state.screen === "reward") {
         if (isVisibleEl("rewardGameWrap")) {
           stopUsageTicker();
-          $("gameFrame").src = "about:blank";
+          unloadGameFrame();
           openGameCenter();
           return true;
         }
@@ -2178,6 +2237,14 @@
   // =========================================================
   function bind() {
     bindKidReward();
+    // 游戏 iframe 加载后挂钩 AudioContext，退出游戏时可主动关闭，避免残留音效
+    var gf = $("gameFrame");
+    if (gf) gf.addEventListener("load", function () {
+      try {
+        var w = gf.contentWindow;
+        if (w && w.location && w.location.href !== "about:blank") hookGameAudio(w);
+      } catch (e) {}
+    });
     // 语文闯关：上下滑动切题（跟手位移 + 松手动画，像滑视频）
     var quizArea = $("quiz-screen");
     var qsy = null, qsX = null, qdy = 0, qdrag = false;
@@ -2295,7 +2362,7 @@
     $("rewardHomeBtn").addEventListener("click", leaveRewardToHome);
     $("gameCenterHomeBtn").addEventListener("click", function () {
       stopUsageTicker();
-      $("gameFrame").src = "about:blank";
+      unloadGameFrame();
       $("gameCenterWrap").classList.add("hidden");
       window.Progress.clearRewardPending();
       if (state.rewardReturn) { state.rewardReturn = null; renderHome(); showScreen("home"); return; }
@@ -2309,7 +2376,7 @@
     });
     $("gameBackBtn").addEventListener("click", function () {
       stopUsageTicker();
-      $("gameFrame").src = "about:blank"; // 卸载游戏，触发进度保存（空 src 会把当前页面加载进 iframe）
+      unloadGameFrame(); // 主动静音并销毁游戏文档，避免退出后残留背景音
       openGameCenter();
     });
     $("rewardVideoBackBtn").addEventListener("click", function () {
