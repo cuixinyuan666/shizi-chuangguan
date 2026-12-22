@@ -178,6 +178,7 @@
   function renderTopics() {
     view = "topics";
     activeTopic = null;
+    $("math-screen").classList.remove("tv-chapter-open");
     $("mathTopicsView").classList.remove("hidden");
     $("mathChapterView").classList.add("hidden");
     $("mathGradeTabs").querySelectorAll(".term-btn").forEach(function (b) {
@@ -254,6 +255,7 @@
     if (!t) { renderTopics(); return; }
     view = "chapter";
     activeTopic = tid;
+    $("math-screen").classList.add("tv-chapter-open");
     $("mathTopicsView").classList.add("hidden");
     $("mathChapterView").classList.remove("hidden");
     var qs = questionsByTopic(tid);
@@ -273,6 +275,7 @@
     showListBase();
     view = "wrong";
     activeTopic = null;
+    $("math-screen").classList.add("tv-chapter-open");
     $("mathTopicsView").classList.add("hidden");
     $("mathChapterView").classList.remove("hidden");
     var qs = wrongQuestions();
@@ -463,6 +466,9 @@
       if (window.playAnswerSound) {
         window.playAnswerSound(true, combo, { firstInSession: sessionCorrect === 1 });
       }
+      if (window.maybeKidReward) {
+        try { window.maybeKidReward(combo, { firstInSession: sessionCorrect === 1 }); } catch (e) {}
+      }
     } else {
       combo = 0;
       // 答错：不给任何正确答案提示，只温和鼓励，打乱选项让孩子重新选
@@ -493,6 +499,7 @@
     autoTimer = setInterval(function () {
       var modal = $("mathCharModal");
       if (modal && !modal.classList.contains("hidden")) return; // 正在点字查看，暂停计时
+      if (window.KidReward && window.KidReward.isBusy && window.KidReward.isBusy()) return; // 小朋友奖励弹窗/语音期间暂停
       if (!$("math-screen").classList.contains("active")) { clearAutoNext(); return; }
       remain--;
       if (remain <= 0) { clearAutoNext(); nextQuestion(); }

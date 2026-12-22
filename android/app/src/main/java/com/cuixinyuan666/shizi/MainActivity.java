@@ -2,6 +2,8 @@ package com.cuixinyuan666.shizi;
 
 import android.os.Build;
 import android.os.Bundle;
+import android.view.KeyEvent;
+import android.view.SoundEffectConstants;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebSettings;
@@ -32,6 +34,35 @@ public class MainActivity extends BridgeActivity {
                 webView.getSettings().setMediaPlaybackRequiresUserGesture(false);
                 webView.addJavascriptInterface(new MediaBridge(), "ShiziMedia");
             }
+        }
+    }
+
+    /** 仅 TV 版：方向键 / OK / 返回键复用电视系统原生按键音效，手机版不启用 */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (isTvEdition() && event != null && event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+            int keyCode = event.getKeyCode();
+            if (keyCode == KeyEvent.KEYCODE_DPAD_UP || keyCode == KeyEvent.KEYCODE_DPAD_DOWN ||
+                    keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ||
+                    keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER ||
+                    keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER || keyCode == KeyEvent.KEYCODE_BACK) {
+                WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+                if (webView != null) {
+                    try {
+                        webView.playSoundEffect(SoundEffectConstants.CLICK);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    private boolean isTvEdition() {
+        try {
+            return getPackageName() != null && getPackageName().endsWith(".tv");
+        } catch (Throwable t) {
+            return false;
         }
     }
 

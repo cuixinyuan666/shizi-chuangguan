@@ -16,7 +16,7 @@
   ].join(",");
   var EXTRA_SELECTOR = ".hz, .m-hz, .mw-char, .en-word, .cet-token, .review-chip, .rr-ch";
   var OVERLAY_IDS = [
-    "cetQuizModal", "settingsModal", "cetWordModal", "cetTransModal",
+    "kidRewardModal", "cetQuizModal", "settingsModal", "cetWordModal", "cetTransModal",
     "popupCharScreen", "mathCharModal", "englishWordModal", "generalCharModal"
   ];
 
@@ -42,6 +42,21 @@
   };
 
   // 首页左右两栏卡片的遥控器方向映射（纯几何算法会漏掉右侧工具卡）
+  // 电视版大屏首页（清爽 6 宫格 + 底部工具栏）的遥控器方向映射
+  var TV_HOME_NAV = {
+    soundBtn: { right: "settingsBtn", down: "tvGoChinese", left: null, up: null },
+    settingsBtn: { left: "soundBtn", down: "tvGoMath", right: null, up: null },
+    tvGoChinese: { right: "tvGoMath", down: "tvGoEnglish", left: null, up: "soundBtn" },
+    tvGoMath: { left: "tvGoChinese", down: "tvGoGeneral", right: null, up: "settingsBtn" },
+    tvGoEnglish: { up: "tvGoChinese", right: "tvGoGeneral", left: null, down: "tvGoMixed" },
+    tvGoGeneral: { up: "tvGoMath", left: "tvGoEnglish", right: null, down: "tvGoCet46" },
+    tvGoMixed: { up: "tvGoEnglish", right: "tvGoCet46", left: null, down: "tvGoReview" },
+    tvGoCet46: { up: "tvGoGeneral", left: "tvGoMixed", right: null, down: "tvGoGame" },
+    tvGoReview: { right: "tvGoWrongBook", up: "tvGoMixed", left: null, down: null },
+    tvGoWrongBook: { left: "tvGoReview", right: "tvGoVideo", up: "tvGoMixed", down: null },
+    tvGoVideo: { left: "tvGoWrongBook", right: "tvGoGame", up: "tvGoCet46", down: null },
+    tvGoGame: { left: "tvGoVideo", up: "tvGoCet46", right: null, down: null }
+  };
   var HOME_NAV = {
     startReadBtn: { right: "homeReviewBtn", down: "startQuizHomeBtn", left: null, up: "settingsBtn" },
     startQuizHomeBtn: { right: "homeWrongBookBtn", left: null, up: "startReadBtn", down: "homeGoEnglish" },
@@ -230,6 +245,10 @@
     else if (id === "popupCharScreen") el = $("popupSpeak") || $("closePopup");
     else if (id === "englishWordModal") el = $("englishReplayBtn") || $("englishCloseModal");
     else if (id === "mathCharModal" || id === "generalCharModal") el = overlayEl.querySelector(".popup-close") || null;
+    else if (id === "kidRewardModal") {
+      var lastKid = window.KidReward && window.KidReward.getLast ? window.KidReward.getLast() : null;
+      el = (lastKid === "anan" ? $("kidRewardAnan") : $("kidRewardEnwei")) || overlayEl.querySelector(".kid-reward-btn");
+    }
     else if (id === "settingsModal") el = overlayEl.querySelector(".theme-btn") || overlayEl.querySelector("button, input");
     if (el && cands.indexOf(el) >= 0) return el;
     return cands[0] || null;
@@ -238,7 +257,7 @@
     if (!screenEl) return cands[0] || null;
     var id = screenEl.id;
     var el = null;
-    if (id === "home-screen") el = $("startReadBtn");
+    if (id === "home-screen") el = $("tvGoChinese") || $("startReadBtn");
     else if (id === "list-screen") el = firstMatching(cands, ".lesson-card") || $("termShang");
     else if (id === "reader-screen") el = firstMatching(cands, ".hz") || $("readBtn");
     else if (id === "quiz-screen") el = firstMatching(cands, ".opt-btn:not([disabled])") || $("quizSpeakBtn");
@@ -336,7 +355,10 @@
     }
     if (overlay) {
       if (lastOverlayId !== overlay.key) {
-        if (!lastOverlayId) overlayReturnFocus = activeValid ? active : null;
+        if (!lastOverlayId) {
+          // 打开弹窗时焦点可能还在弹窗外的触发元素（如题干汉字/选项），也要记住它，关闭后原路返回
+          overlayReturnFocus = (active && active !== doc.body && doc.contains(active)) ? active : null;
+        }
         lastOverlayId = overlay.key;
         var first = pickInitialInModal(overlay.el, cands);
         if (first) focusEl(first);
@@ -412,7 +434,7 @@
     if (active.id === "settingsSave" && direction === "left") return $("settingsCancel");
     if (active.id === "parentLimitEnabled") {
       if (direction === "down" || direction === "right") return firstStepBtn("parentVideoMinStepper");
-      if (direction === "up") return $("resetWatchedBtn");
+      if (direction === "up") return doc.querySelector(".theme-btn.sel") || doc.querySelector(".theme-btn");
       return null;
     }
     if (active.id === "parentResetUsageBtn") {
@@ -444,7 +466,13 @@
   // 阅读类文字（英语单词、四六级文章词、语文汉字、数学题干汉字）：左右键严格按行文顺序移动
   function moveReadingToken(active, direction, scope) {
     if (!isReadingToken(active)) return false;
-    var tokens = Array.prototype.slice.call(scope.querySelectorAll(TOKEN_SELECTOR)).filter(function (t) {
+    // 数学/常识/综合题干和解析各自成组，左右移动到本段末尾就停住，不会串到另一段
+    var group = null;
+    if (active.closest) {
+      group = active.closest("#mathStem, #generalStem, #mixedStem, #mathExplainText, #generalExplainText, #mixedExplainText");
+    }
+    var root = group || scope;
+    var tokens = Array.prototype.slice.call(root.querySelectorAll(TOKEN_SELECTOR)).filter(function (t) {
       return t === active || (t.offsetWidth > 0 && t.offsetHeight > 0 && getComputedStyle(t).visibility !== "hidden");
     });
     var idx = tokens.indexOf(active);
@@ -452,6 +480,67 @@
     var next = tokens[idx + (direction === "right" ? 1 : -1)];
     if (next) focusEl(next);
     return true; // 到头后停住，不跳到顶部按钮
+  }
+
+  // 数学/常识/综合测验：从选项按「上」进入题干点字；按「下」可从选项底行进入解析点字
+  function nearestCharIn(container, active, wantAbove) {
+    if (!container || !visible(container)) return null;
+    var chars = container.querySelectorAll(".m-hz");
+    var cur = rectOf(active);
+    var best = null, bestScore = Infinity;
+    for (var i = 0; i < chars.length; i++) {
+      var ch = chars[i];
+      if (!visible(ch)) continue;
+      var r = rectOf(ch);
+      var dy = wantAbove ? (cur.top - r.bottom) : (r.top - cur.bottom);
+      if (dy < -10) continue; // 方向不对
+      var score = Math.max(0, dy) + Math.abs(r.cx - cur.cx) * 0.85;
+      if (score < bestScore) { bestScore = score; best = ch; }
+    }
+    return best;
+  }
+  function focusStemCharFromOption(active, direction, cands) {
+    var scr = getActiveScreen();
+    if (!scr) return false;
+    var isOpt = active.classList && active.classList.contains("math-opt");
+    if (!isOpt) return false;
+    if (direction === "up") {
+      var stemIds = ["mathStem", "generalStem", "mixedStem"];
+      var best = null, bestScore = Infinity;
+      for (var i = 0; i < stemIds.length; i++) {
+        var stem = $(stemIds[i]);
+        if (!stem || !visible(stem)) continue;
+        var ch = nearestCharIn(stem, active, true);
+        if (!ch) continue;
+        var r = rectOf(ch), cur = rectOf(active);
+        var score = Math.max(0, cur.top - r.bottom) + Math.abs(r.cx - cur.cx) * 0.85;
+        if (score < bestScore) { bestScore = score; best = ch; }
+      }
+      if (best) { focusEl(best); return true; }
+    }
+    if (direction === "down") {
+      // 如果下面一行还有选项，先正常在选项之间移动
+      var cur0 = rectOf(active), hasOptBelow = false;
+      for (var k = 0; k < cands.length; k++) {
+        var el = cands[k];
+        if (el === active || !el.classList || !el.classList.contains("math-opt")) continue;
+        if (rectOf(el).top > cur0.bottom - 6) { hasOptBelow = true; break; }
+      }
+      if (hasOptBelow) return false;
+      var expIds = ["mathExplain", "generalExplain", "mixedExplain"];
+      var bestExp = null, bestExpScore = Infinity;
+      for (var j = 0; j < expIds.length; j++) {
+        var exp = $(expIds[j]);
+        if (!exp || !visible(exp)) continue;
+        var ech = nearestCharIn(exp, active, false);
+        if (!ech) continue;
+        var er = rectOf(ech);
+        var escore = Math.max(0, er.top - cur0.bottom) + Math.abs(er.cx - cur0.cx) * 0.85;
+        if (escore < bestExpScore) { bestExpScore = escore; bestExp = ech; }
+      }
+      if (bestExp) { focusEl(bestExp); return true; }
+    }
+    return false;
   }
 
   function moveFocus(direction) {
@@ -469,14 +558,27 @@
       var st = tvSettingsNav(active, direction);
       if (st && cands.indexOf(st) >= 0 && visible(st) && !disabled(st)) { focusEl(st); return; }
     }
-    if (!overlay && getScreenKey() === "home-screen" && active.id && HOME_NAV[active.id]) {
-      var homeMap = HOME_NAV[active.id];
+    if (overlay && overlay.el.id === "kidRewardModal") {
+      var eW = $("kidRewardEnwei"), aN = $("kidRewardAnan");
+      var kTarget = null;
+      if (active === eW && (direction === "right" || direction === "down")) kTarget = aN;
+      else if (active === aN && (direction === "left" || direction === "up")) kTarget = eW;
+      if (kTarget && visible(kTarget) && !disabled(kTarget)) { focusEl(kTarget); return; }
+      return; // 方向键不离开弹窗，必须先选一位小朋友
+    }
+    if (!overlay && getScreenKey() === "home-screen" && active.id && (TV_HOME_NAV[active.id] || HOME_NAV[active.id])) {
+      var homeMap = TV_HOME_NAV[active.id] || HOME_NAV[active.id];
       if (Object.prototype.hasOwnProperty.call(homeMap, direction)) {
         var targetId = homeMap[direction];
         if (!targetId) return;
         var targetEl = $(targetId);
         if (targetEl && cands.indexOf(targetEl) >= 0 && visible(targetEl) && !disabled(targetEl)) { focusEl(targetEl); return; }
       }
+    }
+    if (!overlay && (direction === "up" || direction === "down")) {
+      try {
+        if (focusStemCharFromOption(active, direction, cands)) return;
+      } catch (e) {}
     }
     if (direction === "left" || direction === "right") {
       var tokenScope = overlay ? overlay.el : (getActiveScreen() || doc);
@@ -576,7 +678,7 @@
       var right = doc.createElement("div");
       right.id = "tvVideoSideRight";
       right.className = "tv-video-side right";
-      right.innerHTML = '<div class="tv-video-tip-title">遥控器操作</div><p>← / → 快退 / 快进 10 秒</p><p>OK 键 播放 / 暂停</p><p>↑ 返回按钮 · 返回键退出</p><p class="tv-video-note">内置儿童卡通短片 · 离线可看</p>';
+      right.innerHTML = '<div class="tv-video-tip-title">遥控器操作</div><p>← / → 快退 / 快进 10 秒</p><p>OK 键 播放 / 暂停</p><p>↑ 返回按钮 · 返回键退出</p><p class="tv-video-note">热门儿童竖屏短视频 · 断网自动切离线</p>';
       stage.appendChild(right);
     }
     var reason = $("rewardReason") ? $("rewardReason").textContent : "";
@@ -595,6 +697,19 @@
     ensureVideoEnhance();
     var video = $("rewardVideo"), bg = $("tvVideoBg");
     if (!video || !bg) return;
+    // 老电视只有一颗低性能硬解：主视频已足够，不再同时解码模糊背景视频，避免首个视频起播失败
+    if (window.ShiziMedia) {
+      try {
+        if (bg.getAttribute("data-legacy-off") !== "1") {
+          bg.setAttribute("data-legacy-off", "1");
+          bg.pause();
+          bg.removeAttribute("src");
+          bg.load();
+          bg.style.display = "none";
+        }
+      } catch (e) {}
+      return;
+    }
     try {
       var src = video.currentSrc || video.src || "";
       if (src && bg.getAttribute("data-src") !== src) {
@@ -928,7 +1043,7 @@
       var inp = $(id), box = $(id + "Stepper");
       if (!inp || !box) return;
       var val = box.querySelector(".tv-step-val");
-      if (val) val.textContent = (inp.value === "" ? "0" : inp.value) + " 分钟";
+      if (val) val.textContent = (inp.value === "" ? "0" : inp.value);
       var btns = box.querySelectorAll(".tv-step-btn");
       var num = parseInt(inp.value, 10);
       if (isNaN(num)) num = 0;
@@ -959,6 +1074,74 @@
     setTimeout(function () { scheduleRefresh(30); }, 30);
   });
 
+  /* ---------- 电视版大屏首页：6 个大功能块 + 1 条工具栏，减少卡片和视觉噪音 ---------- */
+  function tvHomeTap(id) {
+    if (id === "tvGoChinese") { var b = $("startReadBtn"); if (b) b.click(); return; }
+    if (id === "tvGoMath") { var nm = $("navMath"); if (nm) nm.click(); else if (window.showMathScreen) window.showMathScreen(); return; }
+    if (id === "tvGoEnglish") { var ne = $("navEnglish"); if (ne) ne.click(); else if (window.showEnglishScreen) window.showEnglishScreen(); return; }
+    if (id === "tvGoGeneral") { var g = $("homeGoGeneral"); if (g) g.click(); return; }
+    if (id === "tvGoMixed") { var m = $("homeMixedBtn"); if (m) m.click(); return; }
+    if (id === "tvGoCet46") { var c = $("homeGoCet46"); if (c) c.click(); return; }
+    if (id === "tvGoReview") { var r = $("homeReviewBtn"); if (r) r.click(); return; }
+    if (id === "tvGoWrongBook") { var w = $("homeWrongBookBtn"); if (w) w.click(); return; }
+    if (id === "tvGoVideo") { var v = $("debugVideoBtn"); if (v) v.click(); return; }
+    if (id === "tvGoGame") { var gm = $("debugGameBtn"); if (gm) gm.click(); return; }
+  }
+  function updateTvHomeStats() {
+    var stats = $("homeStats");
+    var target = $("tvHomeStats");
+    if (!stats || !target) return;
+    var items = stats.querySelectorAll(".stat");
+    var parts = [];
+    for (var i = 0; i < items.length; i++) {
+      var b = items[i].querySelector("b"), sp = items[i].querySelector("span");
+      if (b && sp) parts.push(sp.textContent.replace(/\s+/g, "") + " " + b.textContent);
+    }
+    var txt = parts.join("  ·  ");
+    if (target.textContent !== txt) target.textContent = txt || "欢迎来到恩维安安快乐学习";
+    var reviewBtn = $("tvGoReview");
+    if (reviewBtn) {
+      var title = $("reviewTitle") ? $("reviewTitle").textContent : "";
+      var m = /(\d+)/.exec(title);
+      var label = "📌 复习闯关" + (m ? " · " + m[1] + " 字" : "");
+      if (reviewBtn.textContent !== label) reviewBtn.textContent = label;
+    }
+  }
+  function buildTvHome() {
+    if ($("tvHome")) return;
+    var home = $("home-screen");
+    if (!home) return;
+    var wrap = doc.createElement("div");
+    wrap.id = "tvHome";
+    wrap.className = "tv-home";
+    wrap.innerHTML = '' +
+      '<div class="tv-home-head">' +
+        '<div class="tv-home-title">今天想学什么？</div>' +
+        '<div id="tvHomeStats" class="tv-home-stats"></div>' +
+      '</div>' +
+      '<div class="tv-home-grid">' +
+        '<button id="tvGoChinese" class="tv-tile tile-chinese" type="button"><span class="tv-tile-icon">📖</span><span class="tv-tile-text"><b>语文课文</b><small>点字听发音 · 拼音测试</small></span><span class="tv-tile-arrow">›</span></button>' +
+        '<button id="tvGoMath" class="tv-tile tile-math" type="button"><span class="tv-tile-icon">🔢</span><span class="tv-tile-text"><b>数学专项</b><small>1~4 年级 · 分章节练习</small></span><span class="tv-tile-arrow">›</span></button>' +
+        '<button id="tvGoEnglish" class="tv-tile tile-english" type="button"><span class="tv-tile-icon">🔤</span><span class="tv-tile-text"><b>英语启蒙</b><small>1~6 年级课文 · A~Z 单词</small></span><span class="tv-tile-arrow">›</span></button>' +
+        '<button id="tvGoGeneral" class="tv-tile tile-general" type="button"><span class="tv-tile-icon">🌍</span><span class="tv-tile-text"><b>常识世界</b><small>科学 · 社会 · 方位 · 安全</small></span><span class="tv-tile-arrow">›</span></button>' +
+        '<button id="tvGoMixed" class="tv-tile tile-mixed" type="button"><span class="tv-tile-icon">🏆</span><span class="tv-tile-text"><b>综合测验</b><small>四科混合 · 主攻错题</small></span><span class="tv-tile-arrow">›</span></button>' +
+        '<button id="tvGoCet46" class="tv-tile tile-cet" type="button"><span class="tv-tile-icon">🎓</span><span class="tv-tile-text"><b>四六级 · 成人学习</b><small>独立模块 · 文章 · 背单词</small></span><span class="tv-tile-arrow">›</span></button>' +
+      '</div>' +
+      '<div class="tv-home-util">' +
+        '<button id="tvGoReview" class="tv-util-btn" type="button">📌 复习闯关</button>' +
+        '<button id="tvGoWrongBook" class="tv-util-btn" type="button">📕 错题本</button>' +
+        '<button id="tvGoVideo" class="tv-util-btn" type="button">🎬 奖励视频</button>' +
+        '<button id="tvGoGame" class="tv-util-btn" type="button">🎮 小游戏</button>' +
+      '</div>';
+    home.insertBefore(wrap, home.firstChild);
+    var ids = ["tvGoChinese", "tvGoMath", "tvGoEnglish", "tvGoGeneral", "tvGoMixed", "tvGoCet46", "tvGoReview", "tvGoWrongBook", "tvGoVideo", "tvGoGame"];
+    ids.forEach(function (id) {
+      var b = $(id);
+      if (b) b.addEventListener("click", function () { tvHomeTap(id); });
+    });
+    updateTvHomeStats();
+  }
+
   /* ---------- 事件绑定 ---------- */
   function scheduleRefresh(delay) {
     clearTimeout(refreshTimer);
@@ -966,6 +1149,8 @@
       decorate(doc);
       compatEmojiTree(doc.body);
       enhanceParentSteppers();
+      buildTvHome();
+      updateTvHomeStats();
       ensureFocus(false);
       syncVideoBackground();
       if (isGameActive()) prepareGameIframe();
@@ -1123,28 +1308,14 @@
 
   doc.addEventListener("DOMContentLoaded", function () {
     doc.body.classList.add("tv-mode");
-    var label = doc.querySelector(".debug-label");
-    if (label) label.textContent = "🎬 奖励天地（直接体验）";
-    var home = $("home-screen");
-    if (home && !$("tvHomeTips")) {
-      var tips = doc.createElement("div");
-      tips.id = "tvHomeTips";
-      tips.innerHTML = '<h4>🎮 电视遥控器操作</h4>' +
-        '<p><b>移动</b><span>方向键 ← ↑ ↓ → 移动焦点，选中框会高亮放大</span></p>' +
-        '<p><b>确认</b><span>按 <span class="tv-key">OK</span> 键进入 / 朗读 / 选择答案</span></p>' +
-        '<p><b>返回</b><span>按遥控器返回键逐级退回上一页</span></p>' +
-        '<p><b>点词</b><span>语文汉字、英语单词和四六级文章选中后按 OK 听发音</span></p>' +
-        '<p><b>家长</b><span>右上角 ⚙️ 设置可控制视频与游戏每日时长</span></p>';
-      var cetBtn = $("homeGoCet46");
-      if (cetBtn && cetBtn.parentNode === home) home.insertBefore(tips, cetBtn);
-      else home.appendChild(tips);
-    }
+    buildTvHome();
     var v = $("rewardVideo");
     if (v) v.setAttribute("tabindex", "0");
     scheduleRefresh(80);
   });
   if (doc.readyState !== "loading") {
     doc.body.classList.add("tv-mode");
+    buildTvHome();
     scheduleRefresh(80);
   }
 })();

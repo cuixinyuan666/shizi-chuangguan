@@ -9,7 +9,7 @@
   <!-- 必须：去掉 Referer，否则百度 TTS 反盗链返回空内容，备用发音源全部失效 -->
   <meta name="referrer" content="no-referrer" />
   <meta name="description" content="小学识字、1~6 年级英语、数学专项与常识练习，以及独立的四六级成人学习模块：点字发音、点词翻译、双语精读、艾宾浩斯背词与智能复习。" />
-  <title>识字闯关 · 学习乐园</title>
+  <title>恩维安安</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="assets/icon-192.png" />
   <link rel="icon" type="image/png" href="assets/icon-192.png" />
@@ -22,7 +22,7 @@
 
   <!-- 顶部栏 -->
   <header class="topbar">
-    <div class="brand">🌟 识字闯关</div>
+    <div class="brand">🌟 恩维安安快乐学习</div>
     <div class="topbar-actions">
       <button id="soundBtn" class="icon-btn" title="声音开关" aria-label="声音开关">🔊</button>
       <button id="settingsBtn" class="icon-btn" title="设置" aria-label="设置">⚙️</button>
@@ -47,7 +47,7 @@
         <button id="debugVideoBtn" class="debug-btn">🎬 直接看视频</button>
         <button id="debugGameBtn" class="debug-btn">🎮 直接玩游戏</button>
       </div>
-      <p class="version-tag">v2.22.0 · 手机版 + Android TV 遥控器横屏版（兼容 Android 6+ 老电视）</p>
+      <p class="version-tag">v2.24.0 · 手机版 + Android TV 遥控器横屏版（兼容 Android 6+ 老电视）</p>
     </div>
     <div class="review-card">
       <h3 id="reviewTitle">📌 复习建议</h3>
@@ -425,7 +425,7 @@
         <p id="rewardReason" class="reward-reason">你真棒！</p>
         <button id="rewardVideoBtn" class="reward-option">
           <span class="ro-icon">🎬</span>
-          <span class="ro-text"><b>看奖励视频</b><small id="rewardVideoSub">看竖屏卡通小短片（离线可看）</small></span>
+          <span class="ro-text"><b>看奖励视频</b><small id="rewardVideoSub">看热门儿童竖屏短视频（含离线备用）</small></span>
           <span class="ro-arrow">›</span>
         </button>
         <button id="rewardGameBtn" class="reward-option">
@@ -444,7 +444,7 @@
           <div id="rewardLoading" class="reward-loading">🌐 正在准备竖屏小视频…</div>
           <video id="rewardVideo" class="reward-video" playsinline webkit-playsinline controls></video>
         </div>
-        <p class="video-tip">🎬 竖屏卡通小短片 · 看完自动结束奖励</p>
+        <p class="video-tip">🎬 竖屏儿童短视频 · 看完自动结束奖励</p>
       </div>
 
       <!-- 游戏中心列表 -->
@@ -586,25 +586,55 @@
       <button class="theme-btn" data-theme="eye">🌿 护眼</button>
       <button class="theme-btn" data-theme="night">🌙 夜晚</button>
     </div>
-    <label class="field-label">奖励小视频地址（可选，推荐竖屏 9:16 的 mp4 网址）</label>
-    <input id="videoUrlInput" class="text-input" type="text" placeholder="留空 = 默认轮换 3 支竖屏卡通短片" />
-    <p class="field-tip">内置 3 支原创竖屏儿童卡通小短片，每轮随机播放一支、离线也能看。想固定只看某一支，点下面快速选择；也可以粘贴自己的公开竖屏 mp4 网址。</p>
-    <div class="preset-row">
-      <span>快速选择：</span>
-      <button class="preset-btn" data-url="videos/reward_dragon.mp4">🐉 小黄龙泡泡乐园</button>
-      <button class="preset-btn" data-url="videos/reward_pig.mp4">🐷 粉粉猪彩虹雨</button>
-      <button class="preset-btn" data-url="videos/reward_puppy.mp4">🐶 小狗巡逻队</button>
+    <div id="videoSettingsBox">
+      <label class="field-label">奖励小视频地址（可选，推荐竖屏 9:16 的 mp4 网址）</label>
+      <input id="videoUrlInput" class="text-input" type="text" placeholder="留空 = 默认轮换热门竖屏儿童短视频 + 离线短片" />
+      <p class="field-tip">默认内置 6 支抖音高赞儿童竖屏短视频（奶龙、小猪佩奇、汪汪队、宝宝巴士儿歌等，联网播放）和 3 支离线原创短片保底；断网或加载失败会自动切下一支。想固定只看某一支，点下面快速选择；也可以粘贴自己的公开竖屏 mp4 网址。</p>
+      <div class="preset-row">
+        <span>快速选择：</span>
+        <button class="preset-btn" data-url="videos/reward_dragon.mp4">🐉 小黄龙泡泡乐园</button>
+        <button class="preset-btn" data-url="videos/reward_pig.mp4">🐷 粉粉猪彩虹雨</button>
+        <button class="preset-btn" data-url="videos/reward_puppy.mp4">🐶 小狗巡逻队</button>
+        <button class="preset-btn" data-url="https://aweme.snssdk.com/aweme/v1/play/?video_id=v0200fg10000cuvb5p7og65pfj05m640&amp;ratio=720p&amp;line=0">🐉 奶龙搞笑小剧场</button>
+        <button class="preset-btn" data-url="https://aweme.snssdk.com/aweme/v1/play/?video_id=v1e00fgi0000d9h9s5nog65smt72cgmg&amp;ratio=720p&amp;line=0">🐷 小猪佩奇水滑梯</button>
+        <button class="preset-btn" data-url="https://aweme.snssdk.com/aweme/v1/play/?video_id=v1e00fgi0000d5a7oivog65mb6a3skf0&amp;ratio=720p&amp;line=0">🐶 汪汪队救援小故事</button>
+        <button class="preset-btn" data-url="https://aweme.snssdk.com/aweme/v1/play/?video_id=v2800fgi0000dch3f1nog65tkvd01n10&amp;ratio=720p&amp;line=0">🚌 宝宝巴士早教儿歌</button>
+      </div>
+      <p class="field-tip">💡 留空 = 每轮随机轮换默认短片（联网失败自动换离线短片）；填了网址或固定选一支后，只播放这一支。全部加载失败会显示庆祝动画。</p>
+      <button id="resetWatchedBtn" class="small-btn" style="margin: 0 0 14px">↺ 重置已看过的奖励视频</button>
     </div>
-    <p class="field-tip">💡 留空 = 每轮随机轮换默认短片；填了网址或固定选一支后，只播放这一支。断网或视频加载失败会自动显示庆祝动画。</p>
-    <button id="resetWatchedBtn" class="small-btn" style="margin: 0 0 14px">↺ 重置已看过的奖励视频</button>
     <div class="parent-box">
-      <div class="parent-box-title">👨‍👩‍👧 家长控制 · 游戏 / 视频每日时长</div>
-      <label class="parent-check"><input id="parentLimitEnabled" type="checkbox" /> 开启每日时长限制</label>
-      <div class="parent-row"><span>视频每日上限</span><span><input id="parentVideoMin" type="number" min="0" max="180" step="5" inputmode="numeric" /> 分钟</span></div>
-      <div class="parent-row"><span>游戏每日上限</span><span><input id="parentGameMin" type="number" min="0" max="180" step="5" inputmode="numeric" /> 分钟</span></div>
-      <p class="field-tip">0 表示不限时；关闭开关后不限制。每天 0 点自动重新计时，到时间会暂停视频或结束游戏。</p>
-      <div id="parentUsage" class="parent-usage">今日已用：视频 0 分钟 · 游戏 0 分钟</div>
-      <button id="parentResetUsageBtn" class="small-btn" type="button">↺ 重置今日已用时间</button>
+        <div class="parent-box-title">👨‍👩‍👧 家长控制 · 游戏 / 视频每日时长</div>
+        <label class="parent-check"><input id="parentLimitEnabled" type="checkbox" /> 开启每日时长限制</label>
+        <div class="parent-row"><span>视频每日上限</span><span><input id="parentVideoMin" type="number" min="0" max="180" step="5" inputmode="numeric" /> 分钟</span></div>
+        <div class="parent-row"><span>游戏每日上限</span><span><input id="parentGameMin" type="number" min="0" max="180" step="5" inputmode="numeric" /> 分钟</span></div>
+        <p class="field-tip">0 表示不限时；关闭开关后不限制。每天 0 点自动重新计时，到时间会暂停视频或结束游戏。</p>
+        <div id="parentUsage" class="parent-usage">今日已用：视频 0 分钟 · 游戏 0 分钟</div>
+        <button id="parentResetUsageBtn" class="small-btn" type="button">↺ 重置今日已用时间</button>
+      </div>
+    <div id="kidAudioBox" class="parent-box kid-audio-box">
+      <div class="parent-box-title">🎁 小朋友奖励音效 · 手机版自定义</div>
+      <label class="parent-check"><input id="kidCustomEnabled" type="checkbox" /> 启用自定义奖励语音（不勾选则用内置语音）</label>
+      <p class="field-tip">奖励语音出现频率高于普通答题音效。可给恩维、安安分别设置奖励话术，或上传自己的短音频；上传音频优先于文字朗读。</p>
+      <div class="kid-voice-row">
+        <div class="kid-voice-title">👧 恩维的奖励语音</div>
+        <input id="kidEnweiText" class="text-input" type="text" maxlength="60" placeholder="留空使用默认：恩维，你太棒了！" aria-label="恩维的奖励文字" />
+        <div class="kid-audio-upload">
+          <label class="small-btn file-btn">🎵 上传恩维音频<input id="kidEnweiAudio" type="file" accept="audio/*" hidden /></label>
+          <button id="kidEnweiAudioClear" class="small-btn" type="button">移除音频</button>
+          <span id="kidEnweiAudioName" class="kid-audio-name">未上传，使用文字朗读 / 内置语音</span>
+        </div>
+      </div>
+      <div class="kid-voice-row">
+        <div class="kid-voice-title">👦 安安的奖励语音</div>
+        <input id="kidAnanText" class="text-input" type="text" maxlength="60" placeholder="留空使用默认：安安，你太棒了！" aria-label="安安的奖励文字" />
+        <div class="kid-audio-upload">
+          <label class="small-btn file-btn">🎵 上传安安音频<input id="kidAnanAudio" type="file" accept="audio/*" hidden /></label>
+          <button id="kidAnanAudioClear" class="small-btn" type="button">移除音频</button>
+          <span id="kidAnanAudioName" class="kid-audio-name">未上传，使用文字朗读 / 内置语音</span>
+        </div>
+      </div>
+      <p class="field-tip">支持 mp3 / wav / m4a 等浏览器可播放音频，单个不超过 5MB（建议 1~5 秒）；点“保存”后生效。电视版固定使用内置语音，不显示此设置。</p>
     </div>
     <div class="backup-row">
       <button id="exportDataBtn" class="small-btn">💾 导出学习记录</button>
@@ -619,6 +649,26 @@
     </div>
   </div>
 </div>
+
+<!-- 小朋友答对奖励：选择身份 + 专属表扬语音 -->
+<div id="kidRewardModal" class="modal kid-reward-modal hidden" role="dialog" aria-modal="true" aria-labelledby="kidRewardTitle">
+  <div class="kid-reward-card">
+    <div class="kid-reward-emoji">🎉🌟</div>
+    <h3 id="kidRewardTitle">答对啦！你是哪位小朋友？</h3>
+    <p class="kid-reward-sub">选一个名字，领取你的专属表扬奖励～</p>
+    <div class="kid-reward-btns">
+      <button id="kidRewardEnwei" class="kid-reward-btn enwei" type="button" data-kid="enwei">
+        <span class="kid-avatar">🌟</span>
+        <span class="kid-btn-text"><b>恩维小朋友</b><small>点我领取奖励</small></span>
+      </button>
+      <button id="kidRewardAnan" class="kid-reward-btn anan" type="button" data-kid="anan">
+        <span class="kid-avatar">🌈</span>
+        <span class="kid-btn-text"><b>安安小朋友</b><small>点我领取奖励</small></span>
+      </button>
+    </div>
+  </div>
+</div>
+<div id="kidPraiseToast" class="kid-praise-toast hidden" aria-live="polite"></div>
 
 <script src="js/platform.js"></script>
 <script src="js/theme.js"></script>

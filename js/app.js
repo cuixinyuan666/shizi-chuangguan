@@ -6,11 +6,18 @@
   "use strict";
 
   // ---------- 配置 ----------
-  // 奖励视频池：内置 3 支原创竖屏 9:16 儿童卡通小短片（离线可看），每轮随机一个；失败自动换下一个
+  // 奖励视频池：3 支离线原创竖屏短片保底 + 6 支高赞联网热门儿童竖屏短视频（抖音）。
+  // 每轮随机一个未看过的；联网视频加载失败/超时会自动切下一支，并优先回退到离线短片。
   var REWARD_VIDEOS = [
-    { name: "小黄龙·泡泡乐园（竖屏 20秒）", url: "videos/reward_dragon.mp4" },
-    { name: "粉粉猪·彩虹雨（竖屏 20秒）", url: "videos/reward_pig.mp4" },
-    { name: "小狗巡逻队·出发啦（竖屏 20秒）", url: "videos/reward_puppy.mp4" }
+    { name: "小黄龙·泡泡乐园（离线竖屏 20秒）", url: "videos/reward_dragon.mp4", offline: true },
+    { name: "粉粉猪·彩虹雨（离线竖屏 20秒）", url: "videos/reward_pig.mp4", offline: true },
+    { name: "小狗巡逻队·出发啦（离线竖屏 20秒）", url: "videos/reward_puppy.mp4", offline: true },
+    { name: "奶龙·搞笑小剧场（抖音 16.3万赞 · 竖屏）", url: "https://aweme.snssdk.com/aweme/v1/play/?video_id=v0200fg10000cuvb5p7og65pfj05m640&ratio=720p&line=0", online: true, likes: 163008 },
+    { name: "奶龙·可爱日常（抖音 3.0万赞 · 竖屏）", url: "https://aweme.snssdk.com/aweme/v1/play/?video_id=v2700fgi0000d8ta0anog65hk679keig&ratio=720p&line=0", online: true, likes: 29570 },
+    { name: "小猪佩奇·水滑梯（抖音 9千赞 · 竖屏）", url: "https://aweme.snssdk.com/aweme/v1/play/?video_id=v1e00fgi0000d9h9s5nog65smt72cgmg&ratio=720p&line=0", online: true, likes: 9035 },
+    { name: "汪汪队·救援小故事（抖音 4.0万赞 · 竖屏）", url: "https://aweme.snssdk.com/aweme/v1/play/?video_id=v1e00fgi0000d5a7oivog65mb6a3skf0&ratio=720p&line=0", online: true, likes: 39685 },
+    { name: "宝宝巴士·早教儿歌（抖音 4.1万赞 · 竖屏）", url: "https://aweme.snssdk.com/aweme/v1/play/?video_id=v2800fgi0000dch3f1nog65tkvd01n10&ratio=720p&line=0", online: true, likes: 40933 },
+    { name: "奶龙与小七·搞笑合集（抖音 1.8万赞 · 竖屏）", url: "https://aweme.snssdk.com/aweme/v1/play/?video_id=v0200fg10000cb8aiijc77udvagq86dg&ratio=720p&line=0", online: true, likes: 18154 }
   ];
   var DEFAULT_REWARD_VIDEO = REWARD_VIDEOS[0].url;
   // 安卓旧版 WebView（Android 6 及以下）无法让原生播放器直接播放 Capacitor 的 https://localhost 虚拟地址，
@@ -82,6 +89,7 @@
     if (quizWrongTimer) { clearTimeout(quizWrongTimer); quizWrongTimer = null; }
   }
   function showScreen(name) {
+    if (name !== state.screen) { try { cancelKidReward(); } catch (e) {} }
     state.screen = name;
     if (name !== "reader" && readingLesson) stopReading();
     if (name !== "quiz") { clearQuizTimers(); stopAnnouncer(); }
@@ -593,7 +601,9 @@
   var ANNOUNCER_FILES = [
     "unbelievable", "first_blood", "unstoppable", "legendary", "excellent",
     "amazing", "awesome", "well_done", "good_job", "nice", "perfect",
-    "oops", "try_again", "keep_going", "victory", "godlike"
+    "oops", "try_again", "keep_going", "victory", "godlike",
+    "double_kill", "triple_kill", "quadra_kill", "penta_kill", "ace",
+    "rampage", "killing_spree", "dominating", "mega_kill"
   ];
   var announcerPool = {};
   var currentAnnouncer = null;
@@ -603,7 +613,9 @@
     unbelievable: 1700, first_blood: 1000, unstoppable: 1100, legendary: 1750,
     excellent: 1400, amazing: 1000, awesome: 1400, well_done: 1000, good_job: 1000,
     nice: 1200, perfect: 1400, oops: 1250, try_again: 1000, keep_going: 1000,
-    victory: 1500, godlike: 900
+    victory: 1500, godlike: 900,
+    double_kill: 1320, triple_kill: 1490, quadra_kill: 1400, penta_kill: 1370,
+    ace: 850, rampage: 1350, killing_spree: 1230, dominating: 940, mega_kill: 1350
   };
   function announcerMsFor(key) { return ANNOUNCER_MS[key] || 1500; }
 
@@ -712,18 +724,20 @@
     seq.forEach(function (f) { sfxTone(f, 0.47, 0.5, "sine", 0.07); });
   }
 
+  // 答对播报：连对里程碑必给更有气势的游戏庆祝播报；普通答对只偶尔给，不是每题都播
   function correctAnnouncerFor(combo, firstInSession) {
     combo = combo || 1;
     if (combo === 1) {
       if (firstInSession) return "first_blood";
-      var pool = ["nice", "good_job", "well_done", "keep_going"];
+      if (Math.random() < 0.5) return null; // 普通答对约一半不播报，避免听觉疲劳
+      var pool = ["nice", "good_job", "well_done", "keep_going", "excellent", "amazing", "awesome"];
       return pool[Math.floor(Math.random() * pool.length)];
     }
-    if (combo === 2) return "amazing";
-    if (combo === 3) return "unbelievable";
-    if (combo === 4) return "unstoppable";
-    if (combo === 5) return "legendary";
-    var cycle = ["unbelievable", "unstoppable", "legendary", "perfect", "godlike"];
+    if (combo === 2) return Math.random() < 0.65 ? "double_kill" : "amazing";
+    if (combo === 3) return Math.random() < 0.65 ? "triple_kill" : "unbelievable";
+    if (combo === 4) return Math.random() < 0.65 ? "quadra_kill" : "unstoppable";
+    if (combo === 5) return Math.random() < 0.65 ? "penta_kill" : "legendary";
+    var cycle = ["mega_kill", "unstoppable", "ace", "legendary", "rampage", "godlike", "dominating", "killing_spree", "unbelievable", "perfect"];
     return cycle[(combo - 6) % cycle.length];
   }
   function playCorrectAnnouncer(combo, firstInSession) {
@@ -764,6 +778,405 @@
 
   var PRAISE = ["真棒！", "太厉害了！", "答对啦！", "你真聪明！", "好样的！", "了不起！"];
   function pickPraise() { return PRAISE[Math.floor(Math.random() * PRAISE.length)]; }
+
+  // =========================================================
+  // 小朋友答对奖励：偶尔弹出「你是哪位小朋友？」→ 专属表扬语音
+  // 手机端 + 电视端共用；四六级成人模块不触发
+  // =========================================================
+  var KID_PRAISE = {
+    enwei: {
+      key: "enwei", name: "恩维", label: "恩维小朋友",
+      files: ["enwei_0", "enwei_1", "enwei_2", "enwei_3"],
+      texts: ["恩维，你太棒了！", "恩维，你真是太厉害了！", "恩维，你真聪明！", "恩维，为你点赞！"],
+      // “你太棒了”权重更高，出现频率更高
+      pick: [0, 0, 0, 1, 2, 3]
+    },
+    anan: {
+      key: "anan", name: "安安", label: "安安小朋友",
+      files: ["anan_0", "anan_1", "anan_2", "anan_3"],
+      texts: ["安安，你太棒了！", "安安，你真是太厉害了！", "安安，你真聪明！", "安安，为你点赞！"],
+      pick: [0, 0, 0, 1, 2, 3]
+    }
+  };
+  var KID_CUSTOM_KEY = "shizi_kid_reward_custom_v1";
+  var KID_AUDIO_DB = "shizi_kid_audio_v1";
+  var KID_AUDIO_STORE = "audio";
+  var kidCustom = { enabled: false, enwei: { text: "", audioName: "" }, anan: { text: "", audioName: "" } };
+  var kidCustomAudioUrl = { enwei: "", anan: "" };
+  var kidAudioDbPromise = null;
+  var pendingKidAudio = {};
+
+  function loadKidCustom() {
+    try {
+      var raw = localStorage.getItem(KID_CUSTOM_KEY);
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      if (!o || typeof o !== "object") return;
+      kidCustom.enabled = !!o.enabled;
+      ["enwei", "anan"].forEach(function (kid) {
+        var c = o[kid] && typeof o[kid] === "object" ? o[kid] : {};
+        kidCustom[kid] = {
+          text: typeof c.text === "string" ? c.text.slice(0, 60) : "",
+          audioName: typeof c.audioName === "string" ? c.audioName.slice(0, 80) : ""
+        };
+      });
+    } catch (e) {}
+  }
+  function saveKidCustom() {
+    try {
+      localStorage.setItem(KID_CUSTOM_KEY, JSON.stringify({
+        enabled: !!kidCustom.enabled,
+        enwei: { text: kidCustom.enwei.text || "", audioName: kidCustom.enwei.audioName || "" },
+        anan: { text: kidCustom.anan.text || "", audioName: kidCustom.anan.audioName || "" }
+      }));
+    } catch (e) {}
+  }
+  function openKidAudioDb() {
+    if (!window.indexedDB) return Promise.reject(new Error("no indexedDB"));
+    if (kidAudioDbPromise) return kidAudioDbPromise;
+    kidAudioDbPromise = new Promise(function (resolve, reject) {
+      try {
+        var req = window.indexedDB.open(KID_AUDIO_DB, 1);
+        req.onupgradeneeded = function () {
+          var db = req.result;
+          if (!db.objectStoreNames.contains(KID_AUDIO_STORE)) db.createObjectStore(KID_AUDIO_STORE, { keyPath: "kid" });
+        };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { reject(req.error || new Error("db error")); };
+      } catch (e) { reject(e); }
+    });
+    return kidAudioDbPromise;
+  }
+  function readKidAudioRecord(kid) {
+    return openKidAudioDb().then(function (db) {
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction(KID_AUDIO_STORE, "readonly");
+          var req = tx.objectStore(KID_AUDIO_STORE).get(kid);
+          req.onsuccess = function () { resolve(req.result && req.result.blob ? req.result : null); };
+          req.onerror = function () { resolve(null); };
+        } catch (e) { resolve(null); }
+      });
+    }).catch(function () { return null; });
+  }
+  function writeKidAudioRecord(kid, blob, name) {
+    return openKidAudioDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        try {
+          var tx = db.transaction(KID_AUDIO_STORE, "readwrite");
+          tx.objectStore(KID_AUDIO_STORE).put({ kid: kid, blob: blob, name: name || "自定义音频", ts: Date.now() });
+          tx.oncomplete = function () { resolve(true); };
+          tx.onerror = function () { reject(tx.error || new Error("write error")); };
+          tx.onabort = function () { reject(tx.error || new Error("write abort")); };
+        } catch (e) { reject(e); }
+      });
+    });
+  }
+  function deleteKidAudioRecord(kid) {
+    return openKidAudioDb().then(function (db) {
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction(KID_AUDIO_STORE, "readwrite");
+          tx.objectStore(KID_AUDIO_STORE).delete(kid);
+          tx.oncomplete = function () { resolve(true); };
+          tx.onerror = function () { resolve(false); };
+          tx.onabort = function () { resolve(false); };
+        } catch (e) { resolve(false); }
+      });
+    }).catch(function () { return false; });
+  }
+  function setKidAudioUrl(kid, blob) {
+    if (kidCustomAudioUrl[kid]) {
+      try { URL.revokeObjectURL(kidCustomAudioUrl[kid]); } catch (e) {}
+      kidCustomAudioUrl[kid] = "";
+    }
+    if (blob && window.URL && URL.createObjectURL) {
+      try { kidCustomAudioUrl[kid] = URL.createObjectURL(blob); } catch (e) {}
+    }
+  }
+  function restoreKidAudioFromDb() {
+    if (window.__TV_EDITION__) return;
+    ["enwei", "anan"].forEach(function (kid) {
+      readKidAudioRecord(kid).then(function (rec) {
+        if (!rec || !rec.blob) return;
+        setKidAudioUrl(kid, rec.blob);
+        kidCustom[kid].audioName = rec.name || "自定义音频";
+        updateKidAudioLabels();
+      });
+    });
+  }
+  function kidAudioLabelId(kid) { return kid === "enwei" ? "kidEnweiAudioName" : "kidAnanAudioName"; }
+  function updateKidAudioLabels() {
+    ["enwei", "anan"].forEach(function (kid) {
+      var label = $(kidAudioLabelId(kid));
+      if (!label) return;
+      if (pendingKidAudio[kid] === null) label.textContent = "已移除（保存后生效）";
+      else if (pendingKidAudio[kid]) label.textContent = "待保存：" + pendingKidAudio[kid].name;
+      else if (kidCustomAudioUrl[kid]) label.textContent = "已上传：" + (kidCustom[kid].audioName || "自定义音频");
+      else label.textContent = "未上传，使用文字朗读 / 内置语音";
+    });
+  }
+  function openKidSettingsUI() {
+    if (window.__TV_EDITION__) return;
+    loadKidCustom();
+    pendingKidAudio = {};
+    var en = $("kidCustomEnabled");
+    if (en) en.checked = !!kidCustom.enabled;
+    var et = $("kidEnweiText"), at = $("kidAnanText");
+    if (et) et.value = kidCustom.enwei.text || "";
+    if (at) at.value = kidCustom.anan.text || "";
+    updateKidAudioLabels();
+  }
+  function saveKidSettingsUI() {
+    if (window.__TV_EDITION__) return Promise.resolve(false);
+    var en = $("kidCustomEnabled");
+    kidCustom.enabled = !!(en && en.checked);
+    var et = $("kidEnweiText"), at = $("kidAnanText");
+    kidCustom.enwei.text = et ? String(et.value || "").trim().slice(0, 60) : "";
+    kidCustom.anan.text = at ? String(at.value || "").trim().slice(0, 60) : "";
+    var jobs = [];
+    ["enwei", "anan"].forEach(function (kid) {
+      if (pendingKidAudio[kid] === null) {
+        jobs.push(deleteKidAudioRecord(kid).then(function () {
+          setKidAudioUrl(kid, null);
+          kidCustom[kid].audioName = "";
+        }));
+      } else if (pendingKidAudio[kid] && pendingKidAudio[kid].blob) {
+        var blob = pendingKidAudio[kid].blob, name = pendingKidAudio[kid].name || "自定义音频";
+        jobs.push(writeKidAudioRecord(kid, blob, name).then(function () {
+          setKidAudioUrl(kid, blob);
+          kidCustom[kid].audioName = name;
+        }).catch(function () {}));
+      } else {
+        kidCustom[kid].audioName = kidCustomAudioUrl[kid] ? (kidCustom[kid].audioName || "自定义音频") : "";
+      }
+    });
+    pendingKidAudio = {};
+    return Promise.all(jobs).catch(function () {}).then(function () {
+      saveKidCustom();
+      updateKidAudioLabels();
+      return true;
+    });
+  }
+  function pickKidVoice(kid) {
+    var conf = KID_PRAISE[kid];
+    if (!window.__TV_EDITION__ && kidCustom.enabled) {
+      var c = kidCustom[kid] || {};
+      var customText = (c.text || "").trim();
+      var customUrl = kidCustomAudioUrl[kid] || "";
+      if (customUrl || customText) {
+        return { text: customText || (conf.name + "，你太棒了！"), audioUrl: customUrl, custom: true };
+      }
+    }
+    var pick = conf.pick || [0, 1, 2, 3];
+    var idx = pick[Math.floor(Math.random() * pick.length)] || 0;
+    return { text: conf.texts[idx], audioUrl: "assets/praise/" + conf.files[idx] + ".mp3", custom: false };
+  }
+  var KID_NAME_KEY = "shizi_kid_name_v1";
+  var lastKid = null;
+  try { lastKid = localStorage.getItem(KID_NAME_KEY); } catch (e) {}
+  var kidRewardOpen = false;
+  var kidRewardBusy = false;
+  var kidRewardSessionFirst = true;
+  var kidRewardLastAt = 0;
+  var kidCorrectCount = 0;
+  var kidCorrectSinceReward = 0;
+  var kidRewardCbs = [];
+  var kidPraiseAudio = null;
+  var kidPraiseTimer = null;
+
+  function kidEls() {
+    return {
+      modal: $("kidRewardModal"),
+      toast: $("kidPraiseToast")
+    };
+  }
+  function hideKidToast() {
+    var t = $("kidPraiseToast");
+    if (t) { t.classList.add("hidden"); t.textContent = ""; }
+  }
+  function showKidToast(text) {
+    var t = $("kidPraiseToast");
+    if (!t) return;
+    t.textContent = text;
+    t.classList.remove("hidden");
+  }
+  function stopKidPraiseAudio() {
+    if (kidPraiseAudio) {
+      try { kidPraiseAudio.onended = null; kidPraiseAudio.onerror = null; kidPraiseAudio.pause(); } catch (e) {}
+      kidPraiseAudio = null;
+    }
+    if (kidPraiseTimer) { clearTimeout(kidPraiseTimer); kidPraiseTimer = null; }
+  }
+  function shouldGiveKidReward(combo, opts) {
+    opts = opts || {};
+    if (state.screen === "cet46") return false; // 四六级成人模块严格隔离，即使测试强制也不弹出
+    if (opts.force) { kidCorrectSinceReward = 0; return true; }
+    if (kidRewardOpen || kidRewardBusy) return false;
+    var now = Date.now();
+    // 每次打开 APP 的第一次答对一定给一次，让小朋友知道有这个奖励
+    if (kidRewardSessionFirst) {
+      kidRewardSessionFirst = false;
+      kidRewardLastAt = now;
+      kidCorrectSinceReward = 0;
+      return true;
+    }
+    // 奖励语音出现频率高于普通答题音效：5 秒冷却后大概率出现，最多隔 2 题必出
+    if (now - kidRewardLastAt < 5000) return false;
+    if (kidCorrectSinceReward >= 2) return true;
+    combo = combo || 1;
+    var chance = combo >= 3 ? 0.9 : (combo >= 2 ? 0.82 : 0.72);
+    return Math.random() < chance;
+  }
+  function maybeKidReward(combo, opts) {
+    opts = opts || {};
+    if (state.screen === "cet46") return false;
+    if (!opts.force && (kidRewardOpen || kidRewardBusy)) return false;
+    kidCorrectCount++;
+    kidCorrectSinceReward++;
+    if (!shouldGiveKidReward(combo, opts)) return false;
+    kidCorrectSinceReward = 0;
+    var el = kidEls();
+    if (!el.modal) return false;
+    kidRewardOpen = true;
+    kidRewardBusy = true;
+    kidRewardLastAt = Date.now();
+    stopAnnouncer();
+    el.modal.classList.remove("hidden");
+    if (window.__tvRefreshSoon) window.__tvRefreshSoon(30);
+    return true;
+  }
+  function runKidRewardCbs() {
+    var cbs = kidRewardCbs.slice();
+    kidRewardCbs = [];
+    for (var i = 0; i < cbs.length; i++) {
+      try { cbs[i](); } catch (e) {}
+    }
+  }
+  function finishKidPraise() {
+    if (!kidRewardBusy) return;
+    stopKidPraiseAudio();
+    if (kidRewardHideTimer) clearTimeout(kidRewardHideTimer);
+    kidRewardHideTimer = setTimeout(function () {
+      kidRewardHideTimer = null;
+      hideKidToast();
+      kidRewardBusy = false;
+      if (window.__tvRefreshSoon) window.__tvRefreshSoon(30);
+      runKidRewardCbs();
+    }, 420);
+  }
+  var kidRewardHideTimer = null;
+  function chooseKid(kid) {
+    if (!kidRewardOpen) return;
+    var conf = KID_PRAISE[kid];
+    if (!conf) return;
+    kidRewardOpen = false;
+    var el = kidEls();
+    if (el.modal) el.modal.classList.add("hidden");
+    lastKid = kid;
+    try { localStorage.setItem(KID_NAME_KEY, kid); } catch (e) {}
+    var voice = pickKidVoice(kid);
+    var text = voice.text;
+    showKidToast("🎉 " + text + " 🎉");
+    stopAnnouncer();
+    if (window.stopSpeaking) { try { window.stopSpeaking(); } catch (e) {} }
+    if (window.__tvRefreshSoon) window.__tvRefreshSoon(30);
+    function fallbackSpeak() {
+      if (!text || !window.speak) { finishKidPraise(); return; }
+      try { window.speak(text, finishKidPraise, finishKidPraise); } catch (e) { finishKidPraise(); }
+      if (kidPraiseTimer) clearTimeout(kidPraiseTimer);
+      kidPraiseTimer = setTimeout(finishKidPraise, 9000);
+    }
+    if (state.soundOn && window.Audio) {
+      if (voice.audioUrl) {
+        try {
+          var a = new Audio(voice.audioUrl);
+          a.preload = "auto";
+          a.volume = 0.95;
+          kidPraiseAudio = a;
+          a.onended = finishKidPraise;
+          a.onerror = function () {
+            if (kidPraiseAudio === a) { kidPraiseAudio = null; }
+            fallbackSpeak();
+          };
+          var p = a.play();
+          if (p && p.catch) {
+            p.catch(function () {
+              if (kidPraiseAudio !== a) return;
+              fallbackSpeak();
+            });
+          }
+          kidPraiseTimer = setTimeout(finishKidPraise, voice.custom ? 12000 : 6000); // 本地/自定义音频异常兜底
+        } catch (e) {
+          fallbackSpeak();
+        }
+      } else {
+        fallbackSpeak();
+      }
+    } else {
+      kidRewardHideTimer = setTimeout(function () {
+        hideKidToast();
+        kidRewardBusy = false;
+        runKidRewardCbs();
+      }, 1500);
+    }
+  }
+  function whenKidRewardDone(cb) {
+    if (typeof cb !== "function") return;
+    if (!kidRewardOpen && !kidRewardBusy) { cb(); return; }
+    kidRewardCbs.push(cb);
+  }
+  function isKidRewardOpen() { return kidRewardOpen; }
+  function isKidRewardBusy() { return kidRewardOpen || kidRewardBusy; }
+  function cancelKidReward() {
+    if (!kidRewardOpen && !kidRewardBusy) return;
+    stopKidPraiseAudio();
+    if (kidRewardHideTimer) { clearTimeout(kidRewardHideTimer); kidRewardHideTimer = null; }
+    kidRewardOpen = false;
+    kidRewardBusy = false;
+    kidRewardCbs = [];
+    var el = kidEls();
+    if (el.modal) el.modal.classList.add("hidden");
+    hideKidToast();
+  }
+  function bindKidReward() {
+    var e = $("kidRewardEnwei"), a = $("kidRewardAnan");
+    if (e) e.addEventListener("click", function () { chooseKid("enwei"); });
+    if (a) a.addEventListener("click", function () { chooseKid("anan"); });
+    [["enwei", "kidEnweiAudio", "kidEnweiAudioClear"], ["anan", "kidAnanAudio", "kidAnanAudioClear"]].forEach(function (ids) {
+      var kid = ids[0], input = $(ids[1]), clearBtn = $(ids[2]);
+      if (input) input.addEventListener("change", function () {
+        var file = this.files && this.files[0];
+        if (!file) return;
+        if (file.size > 5 * 1024 * 1024) {
+          alert("自定义音频请控制在 5MB 以内");
+          this.value = "";
+          return;
+        }
+        pendingKidAudio[kid] = { blob: file, name: file.name || "自定义音频" };
+        updateKidAudioLabels();
+      });
+      if (clearBtn) clearBtn.addEventListener("click", function () {
+        pendingKidAudio[kid] = null;
+        updateKidAudioLabels();
+        if (input) input.value = "";
+      });
+    });
+  }
+  window.maybeKidReward = maybeKidReward;
+  window.KidReward = {
+    maybeShow: maybeKidReward,
+    show: function () { return maybeKidReward(1, { force: true }); },
+    choose: chooseKid,
+    whenDone: whenKidRewardDone,
+    isOpen: isKidRewardOpen,
+    isBusy: isKidRewardBusy,
+    cancel: cancelKidReward,
+    getLast: function () { return lastKid; },
+    openSettingsUI: openKidSettingsUI,
+    saveSettingsUI: saveKidSettingsUI,
+    pickVoice: pickKidVoice
+  };
 
   // =========================================================
   // 首页
@@ -1026,6 +1439,10 @@
       setFeedback(pickPraise() + (comboNow >= 2 ? " 连对" + comboNow + "题！" : ""), "good");
       // 成功连击音（不加英文播报，避免盖住汉字读音）；汉字读音结束后再播英文播报
       playAnswerSound(true, comboNow, { voice: false, firstInSession: firstInSession });
+      var kidRewardShown = false;
+      if (window.maybeKidReward) {
+        try { kidRewardShown = window.maybeKidReward(comboNow, { firstInSession: firstInSession }); } catch (e) { kidRewardShown = false; }
+      }
       var answeredIdx = state.quizIdx;
       var voiceKey = correctAnnouncerFor(comboNow, firstInSession);
       var voiceStarted = false;
@@ -1036,22 +1453,31 @@
           if (state.screen === "quiz") advanceQuiz();
         }, ms);
       }
-      // 读完汉字 → 播英文播报 → 等播报念完再跳下一题，避免把音效截断
+      // 读完汉字 →（若触发小朋友奖励则等选完名字、听完表扬）→ 播英文播报 → 等播报念完再跳下一题
       function startVoiceThenAdvance() {
         if (voiceStarted) return;
         voiceStarted = true;
-        if (state.screen === "quiz" && state.quizIdx === answeredIdx) {
-          if (!state.soundOn) { scheduleAdvance(900); return; }
+        if (state.screen !== "quiz" || state.quizIdx !== answeredIdx) return;
+        if (kidRewardShown) return; // 由下方 KidReward.whenDone 统一接管跳题
+        if (!state.soundOn) { scheduleAdvance(900); return; }
+        if (voiceKey) {
           playAnnouncer(voiceKey);
           scheduleAdvance(announcerMsFor(voiceKey) + 220);
+        } else {
+          scheduleAdvance(900);
         }
       }
       clearQuizTimers();
+      if (kidRewardShown && window.KidReward && window.KidReward.whenDone) {
+        window.KidReward.whenDone(function () {
+          if (state.screen === "quiz" && state.quizIdx === answeredIdx) scheduleAdvance(950);
+        });
+      }
       if (state.soundOn) {
-        scheduleAdvance(3200); // 先设兜底：极端情况下语音回调没回来，也不至于卡住
+        if (!kidRewardShown) scheduleAdvance(3200); // 先设兜底：极端情况下语音回调没回来，也不至于卡住
         speak(item.ch, startVoiceThenAdvance, startVoiceThenAdvance);
       } else {
-        scheduleAdvance(900);
+        if (!kidRewardShown) scheduleAdvance(900);
       }
     } else {
       // 答错：只标红所点项，不揭示答案、不锁定；稍后重新洗牌从头再选
@@ -1234,7 +1660,7 @@
     var fixedVideo = state.rewardSrc && state.rewardSrc !== DEFAULT_REWARD_VIDEO;
     $("rewardVideoSub").dataset.base = (vp && vp.time > 0)
       ? "上次看到 " + fmtTime(vp.time) + "，可接着看"
-      : (fixedVideo ? "播放你选定的竖屏小短片" : "看竖屏卡通小短片（离线可看）");
+      : (fixedVideo ? "播放你选定的竖屏小短片" : "看热门儿童竖屏短视频（含离线备用）");
     // 游戏进度提示
     var gp = window.Progress.getGameProgress("hanzi-slider");
     $("rewardGameSub").dataset.base = gp ? "上次玩过，接着玩" : "全屏小游戏：贪吃蛇、俄罗斯方块等";
@@ -1301,7 +1727,9 @@
       rewardSaveLast = 0; rewardSaveAt = Date.now(); rewardEnded = false;
       var item = queue[qIdx];
       currentVideoUrl = item.url;
-      loading.textContent = "🌐 正在准备竖屏小视频（" + (qIdx + 1) + "/" + queue.length + "）…";
+      loading.textContent = item.online
+        ? "🌐 正在连接热门竖屏小视频（" + (qIdx + 1) + "/" + queue.length + "）…"
+        : "🌐 正在准备离线竖屏小视频（" + (qIdx + 1) + "/" + queue.length + "）…";
       clearRewardTimer();
 
       var saved = window.Progress.getVideoProgress(item.url);
@@ -1337,21 +1765,46 @@
       video.src = resolveRewardVideoUrl(item.url);
       video.load();
       startUsageTicker("video");
-      var p = video.play();
-      if (p && p.catch) p.catch(function () {
-        // 自动播放被拒绝时不静音偷跑；提示用户轻点视频开始，并暂停超时跳过
-        clearRewardTimer();
-        loading.textContent = "👆 点一下视频开始播放";
-        try { video.controls = true; } catch (e) {}
-      });
-      rewardTimer = setTimeout(function () { if (!videoStarted) nextVideo(); }, REWARD_TIMEOUT);
+      // 老电视（Android 6 / Chromium 55）首次启动原生播放器时偶发 ERROR_SERVER_DIED，
+      // play() Promise 会被拒绝，稍等重试即可正常起播；连续失败再提示用户点按视频。
+      var playAttempts = 0;
+      function tryPlayReward() {
+        var p = video.play();
+        if (p && p.catch) p.catch(function () {
+          if (rewardEnded || currentVideoUrl !== item.url) return;
+          if (playAttempts < 3) {
+            playAttempts += 1;
+            clearRewardTimer();
+            loading.textContent = "🌐 视频加载中…";
+            setTimeout(function () {
+              if (!rewardEnded && currentVideoUrl === item.url) tryPlayReward();
+            }, 450);
+            return;
+          }
+          clearRewardTimer();
+          loading.textContent = "👆 点一下视频开始播放";
+          try { video.controls = true; } catch (e) {}
+        });
+      }
+      tryPlayReward();
+      rewardTimer = setTimeout(function () { if (!videoStarted) nextVideo(); }, item.online ? 9000 : REWARD_TIMEOUT);
     }
 
     function nextVideo() {
       clearRewardTimer();
+      var failed = queue[qIdx];
       qIdx++;
-      if (qIdx < queue.length) playCurrent();
-      else showFallback(); // 全部失败才回退庆祝动画
+      if (qIdx < queue.length) {
+        // 联网视频失败时，优先把后面的离线短片排到前面，避免断网时连续等待多个网络超时
+        if (failed && failed.online) {
+          var rest = queue.slice(qIdx);
+          rest.sort(function (a, b) { return (a.online ? 1 : 0) - (b.online ? 1 : 0); });
+          queue = queue.slice(0, qIdx).concat(rest);
+        }
+        playCurrent();
+      } else {
+        showFallback(); // 全部失败才回退庆祝动画
+      }
     }
 
     function clearRewardTimer() {
@@ -1524,6 +1977,7 @@
   // 设置
   // =========================================================
   function openSettings() {
+    if (window.KidReward && window.KidReward.openSettingsUI) { try { window.KidReward.openSettingsUI(); } catch (e) {} }
     // 默认池留空；固定选了某一支或自定义地址时显示出来，方便家长修改
     $("videoUrlInput").value = (state.rewardSrc && state.rewardSrc !== DEFAULT_REWARD_VIDEO) ? state.rewardSrc : "";
     var rwBtn = $("resetWatchedBtn");
@@ -1545,6 +1999,7 @@
   }
   function closeSettings() { $("settingsModal").classList.add("hidden"); }
   function saveSettings() {
+    if (window.KidReward && window.KidReward.saveSettingsUI) { try { window.KidReward.saveSettingsUI(); } catch (e) {} }
     var v = $("videoUrlInput").value.trim();
     state.rewardSrc = v || DEFAULT_REWARD_VIDEO; // 清空即恢复默认
     try {
@@ -1577,6 +2032,8 @@
   }
   window.__appBack = function () {
     try {
+      // 小朋友奖励选择弹窗必须先选一位小朋友，按返回键不关闭
+      if (isVisibleEl("kidRewardModal")) return true;
       if (isVisibleEl("settingsModal")) { closeSettings(); return true; }
       if (!$("popupCharScreen").classList.contains("hidden")) { closeCharPopup(); return true; }
       if (!$("mathCharModal").classList.contains("hidden")) { $("mathCharModal").classList.add("hidden"); return true; }
@@ -1644,6 +2101,7 @@
   // 事件绑定
   // =========================================================
   function bind() {
+    bindKidReward();
     // 语文闯关：上下滑动切题（跟手位移 + 松手动画，像滑视频）
     var quizArea = $("quiz-screen");
     var qsy = null, qsX = null, qdy = 0, qdrag = false;
@@ -1844,7 +2302,7 @@
       var url = URL.createObjectURL(blob);
       var a = document.createElement("a");
       a.href = url;
-      a.download = "识字闯关-学习记录-" + new Date().toISOString().slice(0, 10) + ".json";
+      a.download = "恩维安安-学习记录-" + new Date().toISOString().slice(0, 10) + ".json";
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     });
@@ -1866,6 +2324,8 @@
   }
 
   function init() {
+    loadKidCustom();
+    restoreKidAudioFromDb();
     try { var saved = localStorage.getItem("rewardVideoUrl"); if (saved) state.rewardSrc = saved; } catch (e) {}
     try {
       if (localStorage.getItem("shizi_sound_on") === "0") {

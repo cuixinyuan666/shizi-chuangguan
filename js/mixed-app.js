@@ -219,6 +219,9 @@
       renderSegments($("mixedExplainText"), q.explain, true);
       $("mixedNextBtn").classList.remove("hidden");
       if (window.playAnswerSound) window.playAnswerSound(true);
+      if (window.maybeKidReward) {
+        try { window.maybeKidReward(1, {}); } catch (e) {}
+      }
     } else {
       // 答错：不给提示、乱序重选、记错题本
       settled = false;

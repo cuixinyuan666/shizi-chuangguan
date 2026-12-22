@@ -172,6 +172,7 @@
   function renderTopics() {
     view = "topics";
     activeTopic = null;
+    $("general-screen").classList.remove("tv-chapter-open");
     $("generalTopicsView").classList.remove("hidden");
     $("generalChapterView").classList.add("hidden");
     var done = 0, right = 0, wrong = 0;
@@ -239,6 +240,7 @@
     stopSpeech();
     view = "chapter";
     activeTopic = tid;
+    $("general-screen").classList.add("tv-chapter-open");
     $("generalTopicsView").classList.add("hidden");
     $("generalChapterView").classList.remove("hidden");
     $("generalListScreen").classList.remove("hidden");
@@ -387,6 +389,9 @@
       fb.textContent = "✅ 答对啦！" + (combo >= 2 ? " 连对 " + combo + " 题！" : "");
       fb.className = "math-feedback good";
       if (window.playAnswerSound) window.playAnswerSound(true, combo, { firstInSession: sessionCorrect === 1 });
+      if (window.maybeKidReward) {
+        try { window.maybeKidReward(combo, { firstInSession: sessionCorrect === 1 }); } catch (e) {}
+      }
     } else {
       combo = 0;
       fb.textContent = "再想想哦～";
@@ -410,6 +415,7 @@
     autoTimer = setInterval(function () {
       var modal = $("generalCharModal");
       if (modal && !modal.classList.contains("hidden")) return; // 点字查看时暂停自动跳题
+      if (window.KidReward && window.KidReward.isBusy && window.KidReward.isBusy()) return; // 小朋友奖励弹窗/语音期间暂停
       if (!$("general-screen").classList.contains("active")) { clearAutoNext(); return; }
       remain--;
       if (remain <= 0) { clearAutoNext(); nextQuestion(); }

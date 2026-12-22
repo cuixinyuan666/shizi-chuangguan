@@ -518,6 +518,39 @@ body.tv-mode .tv-step-btn {
 body.tv-mode .tv-step-btn:focus { outline: 4px solid #ffb020; outline-offset: 2px; border-color: #4fa3e8; }
 body.tv-mode .tv-step-btn[disabled] { opacity: .35; }
 body.tv-mode .tv-step-val { min-width: 86px; text-align: center; font-weight: 900; font-size: 18px; }
+
+/* v2.24 电视版清爽首页：隐藏旧首页卡片，改用 #tvHome 大功能块 + 底部工具栏 */
+body.tv-mode #home-screen.active {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+  padding: 12px 4vw 16px;
+}
+body.tv-mode #home-screen.active > .home-card,
+body.tv-mode #home-screen.active > .review-card,
+body.tv-mode #home-screen.active > .home-tools,
+body.tv-mode #home-screen.active > #homeGoCet46,
+body.tv-mode #home-screen.active > #tvHomeTips { display: none !important; }
+body.tv-mode #home-screen.active::after { display: none; }
+body.tv-mode #home-screen.active #tvHome {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  gap: 14px;
+}
+body.tv-mode #home-screen.active .tv-home-head { flex: 0 0 auto; }
+body.tv-mode #home-screen.active .tv-home-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  align-content: stretch;
+}
+body.tv-mode #home-screen.active .tv-home-grid > .tv-tile { min-height: 108px; }
+body.tv-mode #home-screen.active .tv-home-util { flex: 0 0 auto; }
 `;
   const header = "/* 自动生成：node tools/build-tv-legacy-css.js —— 请勿手工编辑，改 css/style.css 或 css/tv.css 后重新生成 */\n";
   return header + "@supports not (display: grid) {\n" + out.join("\n") + "\n" + manual + "\n}\n__WARNINGS__\n" + JSON.stringify(warnings, null, 2);

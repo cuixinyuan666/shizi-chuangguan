@@ -376,8 +376,11 @@ body.tv-mode .math-opt {
   border-radius: clamp(12px, 1vw, 18px);
   min-height: clamp(48px, 4.2vw, 78px);
 }
-body.tv-mode .math-feedback { font-size: clamp(16px, 1.35vw, 26px); min-height: 24px; margin-top: 8px; }
-body.tv-mode .math-explain { padding: clamp(10px, 1vw, 18px); font-size: clamp(13px, 1.1vw, 21px); margin-top: 8px; }
+body.tv-mode .math-feedback { font-size: clamp(19px, 1.75vw, 34px); min-height: 24px; margin-top: 8px; line-height: 1.5; }
+body.tv-mode .math-explain { padding: clamp(12px, 1.1vw, 20px); font-size: clamp(19px, 1.75vw, 34px); line-height: 1.7; margin-top: 8px; }
+body.tv-mode .math-explain b,
+body.tv-mode .math-explain .m-hz,
+body.tv-mode .math-explain-text { font-size: inherit; line-height: inherit; }
 body.tv-mode .math-round-result h2 { font-size: clamp(22px, 2vw, 38px); }
 body.tv-mode .math-round-stars { font-size: clamp(30px, 2.8vw, 54px); }
 body.tv-mode .math-round-result .summary-text { font-size: clamp(14px, 1.15vw, 22px); }
@@ -686,4 +689,436 @@ body.tv-mode .video-tip { font-size: clamp(11px, .95vw, 18px); }
 /* 设置/规则等小屏高度适配 */
 @media (max-height: 620px) and (orientation: landscape) {
   body.tv-mode .debug-entry { display: none; }
+}
+
+/* ---------- 小朋友答对奖励：大屏弹窗 + 表扬横幅 ---------- */
+body.tv-mode .kid-reward-modal { z-index: 120; padding: 3vh 4vw; }
+body.tv-mode .kid-reward-card {
+  width: clamp(430px, 44vw, 680px);
+  border-radius: clamp(24px, 2vw, 36px);
+  padding: clamp(24px, 2.3vw, 44px) clamp(26px, 2.5vw, 48px);
+}
+body.tv-mode .kid-reward-emoji { font-size: clamp(44px, 4.2vw, 78px); }
+body.tv-mode .kid-reward-card h3 { font-size: clamp(24px, 2.15vw, 40px); margin: 4px 0 8px; }
+body.tv-mode .kid-reward-sub { font-size: clamp(15px, 1.3vw, 24px); margin-bottom: clamp(16px, 1.5vw, 28px); }
+body.tv-mode .kid-reward-btns { gap: clamp(12px, 1.2vw, 22px); }
+body.tv-mode .kid-reward-btn {
+  gap: clamp(12px, 1.2vw, 22px);
+  padding: clamp(14px, 1.35vw, 26px) clamp(16px, 1.6vw, 30px);
+  border-radius: clamp(16px, 1.4vw, 26px);
+}
+body.tv-mode .kid-avatar { font-size: clamp(32px, 3vw, 56px); }
+body.tv-mode .kid-reward-btn b { font-size: clamp(21px, 1.85vw, 34px); }
+body.tv-mode .kid-reward-btn small { font-size: clamp(12px, 1vw, 18px); }
+body.tv-mode .kid-praise-toast {
+  top: 8%;
+  max-width: 88vw;
+  padding: clamp(12px, 1.1vw, 22px) clamp(24px, 2.4vw, 46px);
+  font-size: clamp(24px, 2.2vw, 42px);
+}
+
+/* =========================================================
+   v2.24 Android TV 清爽大屏改版：少卡片、大字体、远距离可读、遥控器优先
+   ========================================================= */
+body.tv-mode .bottom-nav { display: none !important; }
+body.tv-mode .topbar {
+  height: clamp(70px, 8.4vh, 118px);
+  padding: 0 4vw;
+  border-bottom: 2px solid #ffe2c8;
+}
+body.tv-mode .brand {
+  font-size: clamp(28px, 2.35vw, 46px);
+  font-weight: 900;
+  letter-spacing: .5px;
+  white-space: nowrap;
+}
+body.tv-mode .icon-btn {
+  width: clamp(50px, 4.1vh, 70px);
+  height: clamp(50px, 4.1vh, 70px);
+  font-size: clamp(24px, 2vh, 34px);
+  border-radius: 16px;
+}
+body.tv-mode .screen { padding: 1.8vh 4vw 2.2vh; }
+body.tv-mode .screen.reward { padding: 0; }
+
+/* ---- 首页：6 个大功能块 + 底部 4 个轻量工具按钮，无其他卡片 ---- */
+body.tv-mode #home-screen.active {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 2vh, 24px);
+  overflow: hidden;
+  padding: 1.8vh 4vw 2.2vh;
+}
+body.tv-mode #home-screen.active > .home-card,
+body.tv-mode #home-screen.active > .review-card,
+body.tv-mode #home-screen.active > .home-tools,
+body.tv-mode #home-screen.active > #homeGoCet46,
+body.tv-mode #home-screen.active > #tvHomeTips { display: none !important; }
+body.tv-mode #tvHome {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 2vh, 24px);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+body.tv-mode .tv-home-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 0 4px;
+}
+body.tv-mode .tv-home-title {
+  font-size: clamp(34px, 3vw, 58px);
+  font-weight: 900;
+  color: #5a2f09;
+  white-space: nowrap;
+}
+body.tv-mode .tv-home-stats {
+  font-size: clamp(22px, 1.55vw, 32px);
+  font-weight: 800;
+  color: #8b5a20;
+  text-align: right;
+  white-space: nowrap;
+}
+body.tv-mode .tv-home-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 1fr;
+  gap: clamp(16px, 1.8vh, 26px);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+body.tv-mode .tv-tile {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 1.4vw, 26px);
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(12px, 1.6vh, 24px) clamp(18px, 1.8vw, 32px);
+  border-radius: clamp(18px, 1.5vw, 28px);
+  border: 3px solid #ffd9b0;
+  background: linear-gradient(150deg, #fff9f0, #fff1df);
+  color: #5a2f09;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(139, 82, 20, .10);
+  overflow: hidden;
+  transition: none;
+}
+body.tv-mode .tv-tile-icon {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(58px, 4.6vw, 92px);
+  height: clamp(58px, 4.6vw, 92px);
+  border-radius: clamp(14px, 1.2vw, 22px);
+  background: rgba(255, 255, 255, .72);
+  font-size: clamp(34px, 2.9vw, 58px);
+  line-height: 1;
+}
+body.tv-mode .tv-tile-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+body.tv-mode .tv-tile-text b {
+  font-size: clamp(30px, 2.4vw, 48px);
+  font-weight: 900;
+  line-height: 1.16;
+  letter-spacing: .5px;
+}
+body.tv-mode .tv-tile-text small {
+  margin-top: clamp(4px, .7vh, 10px);
+  font-size: clamp(19px, 1.35vw, 28px);
+  font-weight: 700;
+  line-height: 1.25;
+  color: #8a5d2c;
+}
+body.tv-mode .tv-tile-arrow {
+  flex: 0 0 auto;
+  font-size: clamp(36px, 3vw, 58px);
+  color: #b7763a;
+  line-height: 1;
+}
+body.tv-mode .tv-tile.tile-math { border-color: #bfe2ff; background: linear-gradient(150deg, #f1f9ff, #e3f3ff); }
+body.tv-mode .tv-tile.tile-math .tv-tile-text small { color: #3d6a94; }
+body.tv-mode .tv-tile.tile-english { border-color: #d8ceff; background: linear-gradient(150deg, #f8f5ff, #eeebff); }
+body.tv-mode .tv-tile.tile-english .tv-tile-text small { color: #5c4b9c; }
+body.tv-mode .tv-tile.tile-general { border-color: #c3ecd1; background: linear-gradient(150deg, #f2fbf5, #e5f7ec); }
+body.tv-mode .tv-tile.tile-general .tv-tile-text small { color: #3b7550; }
+body.tv-mode .tv-tile.tile-mixed { border-color: #ffd0ca; background: linear-gradient(150deg, #fff7f5, #ffebe8); }
+body.tv-mode .tv-tile.tile-mixed .tv-tile-text small { color: #99514a; }
+body.tv-mode .tv-tile.tile-cet {
+  border-color: #53688f;
+  background: linear-gradient(150deg, #33486c, #1b2c4c);
+  color: #f7f1e4;
+  box-shadow: 0 12px 28px rgba(20, 38, 72, .28);
+}
+body.tv-mode .tv-tile.tile-cet .tv-tile-icon { background: rgba(246, 199, 106, .16); }
+body.tv-mode .tv-tile.tile-cet .tv-tile-text small { color: #f1cf8e; }
+body.tv-mode .tv-tile.tile-cet .tv-tile-arrow { color: #f1cf8e; }
+body.tv-mode .tv-tile:focus {
+  box-shadow: 0 0 0 4px #fff, 0 0 0 9px #ff9d2e, 0 0 30px rgba(255, 157, 46, .7) !important;
+  transform: scale(1.025);
+  z-index: 5;
+}
+body.tv-mode .tv-tile.tile-cet:focus {
+  box-shadow: 0 0 0 4px #fff, 0 0 0 9px #f6c76a, 0 0 30px rgba(246, 199, 106, .65) !important;
+}
+body.tv-mode .tv-home-util {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(12px, 1.2vw, 20px);
+  flex: 0 0 auto;
+}
+body.tv-mode .tv-util-btn {
+  min-height: clamp(54px, 6.6vh, 88px);
+  padding: 8px 10px;
+  border-radius: clamp(14px, 1.1vw, 20px);
+  border: 2px solid #efd2ae;
+  background: #fff8ee;
+  color: #6b4315;
+  font-family: inherit;
+  font-size: clamp(22px, 1.65vw, 32px);
+  font-weight: 900;
+  white-space: nowrap;
+  cursor: pointer;
+}
+body.tv-mode .tv-util-btn:focus {
+  background: #ffe7c4 !important;
+  border-color: #ff9d2e !important;
+  box-shadow: 0 0 0 3px #fff, 0 0 0 7px #ff9d2e, 0 0 22px rgba(255, 157, 46, .65) !important;
+  transform: scale(1.035);
+  z-index: 5;
+}
+
+/* ---- 全站通用：减少说明性卡片，放大按钮与正文 ---- */
+body.tv-mode .review-explain,
+body.tv-mode .reader-tip { display: none !important; }
+body.tv-mode .list-head {
+  margin: 0 0 clamp(12px, 1.6vh, 22px);
+  gap: clamp(10px, 1.4vw, 22px);
+  align-items: center;
+}
+body.tv-mode .back-btn,
+body.tv-mode .small-btn,
+body.tv-mode .ghost-btn {
+  font-size: clamp(20px, 1.45vw, 30px);
+  min-height: clamp(48px, 6.2vh, 76px);
+  padding: clamp(8px, 1vh, 14px) clamp(16px, 1.5vw, 28px);
+  border-radius: clamp(12px, 1vw, 18px);
+}
+body.tv-mode .big-btn {
+  font-size: clamp(24px, 1.8vw, 36px);
+  min-height: clamp(58px, 7.4vh, 92px);
+  padding: clamp(12px, 1.3vh, 20px) clamp(22px, 2vw, 40px);
+  border-radius: clamp(16px, 1.2vw, 24px);
+}
+body.tv-mode .big-btn.small { font-size: clamp(22px, 1.55vw, 32px); min-height: clamp(52px, 6.4vh, 78px); }
+body.tv-mode .list-title,
+body.tv-mode .list-title-inline { font-size: clamp(30px, 2.25vw, 46px); }
+body.tv-mode .term-btn { font-size: clamp(21px, 1.5vw, 30px); padding: clamp(9px, 1.2vh, 15px) clamp(16px, 1.5vw, 28px); }
+body.tv-mode .progress-text { font-size: clamp(22px, 1.55vw, 32px); }
+
+/* 语文列表 / 阅读 / 测试 */
+body.tv-mode .lesson-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 1.5vw, 24px); }
+body.tv-mode .group-title { font-size: clamp(23px, 1.65vw, 34px); margin: 12px 0 10px; }
+body.tv-mode .lesson-card {
+  min-height: clamp(82px, 11vh, 136px);
+  padding: clamp(12px, 1.5vh, 20px) 12px;
+  border-radius: clamp(16px, 1.3vw, 24px);
+}
+body.tv-mode .lesson-card .lesson-num { font-size: clamp(16px, 1.1vw, 22px); top: 7px; left: 12px; }
+body.tv-mode .lesson-name { font-size: clamp(25px, 1.9vw, 38px); }
+body.tv-mode .reader-head h2 { font-size: clamp(32px, 2.4vw, 48px); }
+body.tv-mode .reader-meta { font-size: clamp(20px, 1.4vw, 28px); }
+body.tv-mode .reader-actions { gap: 14px; }
+body.tv-mode .reader-text {
+  padding: clamp(18px, 2.2vh, 34px) clamp(22px, 2.2vw, 44px);
+  border-radius: clamp(18px, 1.4vw, 28px);
+}
+body.tv-mode .reader-para {
+  font-size: clamp(30px, 2.45vw, 52px);
+  line-height: 1.9;
+  margin-bottom: clamp(10px, 1.3vh, 20px);
+}
+body.tv-mode .quiz-source { font-size: clamp(22px, 1.55vw, 32px); }
+body.tv-mode .char-card { padding: clamp(14px, 1.8vh, 26px) 18px; margin-bottom: clamp(14px, 1.8vh, 24px); }
+body.tv-mode .char-display { font-size: clamp(116px, 10vw, 206px); }
+body.tv-mode .speak-char { width: clamp(52px, 4.2vh, 72px); height: clamp(52px, 4.2vh, 72px); font-size: clamp(24px, 1.9vh, 34px); }
+body.tv-mode .options-grid { gap: clamp(14px, 1.5vw, 24px); }
+body.tv-mode .opt-btn {
+  font-size: clamp(28px, 2.25vw, 46px);
+  min-height: clamp(76px, 10vh, 130px);
+  padding: clamp(12px, 1.4vh, 22px) 16px;
+  border-radius: clamp(16px, 1.3vw, 26px);
+}
+body.tv-mode .feedback { font-size: clamp(25px, 1.8vw, 36px); min-height: 32px; margin-top: 10px; }
+body.tv-mode .summary-card h2 { font-size: clamp(32px, 2.5vw, 50px); }
+body.tv-mode .summary-text { font-size: clamp(21px, 1.55vw, 32px); }
+
+/* 数学 / 常识 */
+body.tv-mode .math-head { gap: 14px; align-items: center; }
+body.tv-mode .math-toolbar { gap: 14px; margin-bottom: clamp(12px, 1.6vh, 22px); }
+body.tv-mode .math-topics { grid-template-columns: 1fr 1fr; gap: clamp(14px, 1.5vw, 24px); }
+body.tv-mode .topic-card {
+  padding: clamp(14px, 1.6vh, 22px) clamp(16px, 1.4vw, 24px);
+  gap: clamp(12px, 1.1vw, 20px);
+  border-radius: clamp(16px, 1.3vw, 24px);
+}
+body.tv-mode .topic-card .tc-icon {
+  width: clamp(46px, 3.7vw, 68px);
+  height: clamp(46px, 3.7vw, 68px);
+  font-size: clamp(26px, 2vw, 38px);
+  border-radius: 14px;
+}
+body.tv-mode .tc-body b { font-size: clamp(26px, 1.95vw, 38px); line-height: 1.25; }
+body.tv-mode .tc-body small { font-size: clamp(18px, 1.25vw, 25px); line-height: 1.35; }
+body.tv-mode .tc-meta { font-size: clamp(15px, 1.05vw, 20px); gap: 8px; }
+body.tv-mode .tc-arrow { font-size: clamp(28px, 2vw, 38px); }
+body.tv-mode .grade-tabs { margin-bottom: clamp(12px, 1.5vh, 20px); gap: 8px; }
+body.tv-mode .grade-tabs .term-btn { font-size: clamp(21px, 1.45vw, 28px); padding: 9px 4px; }
+body.tv-mode .math-list { grid-template-columns: 1fr 1fr; gap: clamp(12px, 1.3vw, 20px); }
+body.tv-mode .math-card { padding: clamp(12px, 1.5vh, 18px); gap: 12px; border-radius: 16px; }
+body.tv-mode .mc-num { width: clamp(32px, 2.5vw, 44px); height: clamp(32px, 2.5vw, 44px); font-size: clamp(17px, 1.2vw, 23px); }
+body.tv-mode .mc-text { font-size: clamp(20px, 1.45vw, 28px); line-height: 1.4; -webkit-line-clamp: 2; }
+body.tv-mode .math-quiz-tools .small-btn,
+body.tv-mode .math-quiz-tools .math-type-label { font-size: clamp(19px, 1.3vw, 26px); }
+body.tv-mode .math-stem-card { padding: clamp(16px, 1.8vh, 26px); border-radius: clamp(16px, 1.3vw, 24px); }
+body.tv-mode .math-stem { font-size: clamp(32px, 2.55vw, 52px); line-height: 1.65; }
+body.tv-mode .math-answer-area { gap: clamp(14px, 1.5vw, 24px); margin-top: clamp(12px, 1.6vh, 20px); }
+body.tv-mode .math-opt {
+  font-size: clamp(30px, 2.25vw, 46px);
+  padding: clamp(12px, 1.5vh, 20px) clamp(16px, 1.4vw, 24px);
+  min-height: clamp(68px, 8.8vh, 112px);
+  border-radius: clamp(14px, 1.2vw, 22px);
+}
+body.tv-mode .math-feedback { font-size: clamp(28px, 2vw, 40px); min-height: 30px; margin-top: 10px; }
+body.tv-mode .math-explain { font-size: clamp(27px, 1.9vw, 38px); padding: clamp(14px, 1.6vh, 22px); margin-top: 10px; line-height: 1.65; }
+body.tv-mode .math-round-result h2 { font-size: clamp(30px, 2.2vw, 46px); }
+
+/* 英语 */
+body.tv-mode .english-list { gap: clamp(14px, 1.5vw, 24px); }
+body.tv-mode .en-grade-badge { font-size: clamp(16px, 1.1vw, 22px); padding: 4px 10px; }
+body.tv-mode .en-preview { font-size: clamp(18px, 1.3vw, 26px); }
+body.tv-mode .en-learned { font-size: clamp(16px, 1.1vw, 22px); }
+body.tv-mode .en-mode-tabs .term-btn { font-size: clamp(21px, 1.45vw, 30px); padding: 10px 8px; }
+body.tv-mode .en-letter-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(12px, 1.2vw, 18px); }
+body.tv-mode .en-letter-card { min-height: clamp(94px, 12vh, 142px); padding: clamp(8px, 1vh, 14px) 4px; border-radius: 18px; }
+body.tv-mode .en-letter-big { font-size: clamp(34px, 2.6vw, 50px); }
+body.tv-mode .en-letter-icon { font-size: clamp(26px, 2vw, 40px); }
+body.tv-mode .en-letter-count { font-size: clamp(15px, 1vw, 20px); }
+body.tv-mode .en-word-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 1.3vw, 20px); }
+body.tv-mode .en-vocab-card { padding: clamp(12px, 1.5vh, 18px) 8px; border-radius: 18px; }
+body.tv-mode .en-vocab-pic { font-size: clamp(58px, 4.4vw, 86px); }
+body.tv-mode .en-vocab-word { font-size: clamp(28px, 2vw, 40px); }
+body.tv-mode .en-vocab-ipa { font-size: clamp(17px, 1.2vw, 24px); min-height: 22px; }
+body.tv-mode .en-vocab-zh { font-size: clamp(21px, 1.5vw, 30px); }
+body.tv-mode .en-vocab-mark { font-size: clamp(15px, 1.05vw, 20px); }
+body.tv-mode .en-line { padding: clamp(14px, 1.7vh, 20px) clamp(16px, 1.4vw, 24px); border-radius: 18px; }
+body.tv-mode .en-sentence { font-size: clamp(28px, 2.05vw, 42px); line-height: 1.55; }
+body.tv-mode .en-line-speak { width: clamp(42px, 3.4vw, 60px); height: clamp(42px, 3.4vw, 60px); font-size: clamp(20px, 1.5vw, 30px); }
+body.tv-mode .en-zh { font-size: clamp(21px, 1.5vw, 30px); margin-top: 6px; }
+body.tv-mode .en-word-big { font-size: clamp(58px, 4.5vw, 96px); }
+body.tv-mode .en-ipa { font-size: clamp(24px, 1.8vw, 36px); }
+body.tv-mode .en-zh-badge { font-size: clamp(26px, 2vw, 40px); }
+body.tv-mode #englishTip,
+body.tv-mode #englishLetterTip { font-size: clamp(18px, 1.25vw, 26px); }
+
+/* 常识 */
+body.tv-mode .gen-facts { max-height: clamp(130px, 22vh, 240px); padding: 12px; gap: 8px; }
+body.tv-mode .gen-fact { font-size: clamp(19px, 1.35vw, 28px); padding: 9px 14px; }
+body.tv-mode .gen-facts-title { font-size: clamp(21px, 1.45vw, 30px); }
+body.tv-mode .gen-answer-area { grid-template-columns: 1fr; }
+
+/* 设置弹窗：电视端只保留主题、家长控制与保存/取消，避免输入框与大段说明 */
+body.tv-mode #videoSettingsBox,
+body.tv-mode #kidAudioBox { display: none !important; }
+body.tv-mode .modal-card { max-width: min(58vw, 900px); padding: clamp(16px, 1.8vh, 26px) clamp(24px, 2.2vw, 40px); }
+body.tv-mode .modal-card h3 { font-size: clamp(28px, 2vw, 40px); margin-bottom: 8px; }
+body.tv-mode .field-label { font-size: clamp(21px, 1.4vw, 28px); margin-bottom: 4px; }
+body.tv-mode .theme-switch { gap: 12px; margin: 4px 0 12px; }
+body.tv-mode .theme-btn { font-size: clamp(21px, 1.4vw, 28px); padding: 10px 6px; border-radius: 14px; }
+body.tv-mode .parent-box { padding: clamp(13px, 1.7vh, 20px) clamp(16px, 1.6vw, 24px); margin-bottom: 10px; border-radius: 18px; }
+body.tv-mode .parent-box-title { font-size: clamp(22px, 1.45vw, 30px); margin-bottom: 7px; }
+body.tv-mode .parent-check { font-size: clamp(21px, 1.4vw, 28px); margin-bottom: 6px; gap: 10px; }
+body.tv-mode .parent-check input { width: clamp(23px, 1.6vw, 30px); height: clamp(23px, 1.6vw, 30px); }
+body.tv-mode .parent-row { font-size: clamp(21px, 1.4vw, 28px); margin: 7px 0; }
+body.tv-mode .parent-row input { width: clamp(82px, 6vw, 110px); font-size: clamp(21px, 1.4vw, 28px); padding: 8px 10px; }
+body.tv-mode .parent-usage { font-size: clamp(17px, 1.15vw, 24px); margin: 7px 0; }
+body.tv-mode .parent-box .field-tip { font-size: clamp(17px, 1.12vw, 23px); line-height: 1.45; margin: 6px 0; }
+body.tv-mode .field-tip { font-size: clamp(17px, 1.15vw, 24px); line-height: 1.55; margin: 7px 0; }
+body.tv-mode .modal-actions { gap: 16px; margin-top: 10px; }
+body.tv-mode .modal-actions .ghost-btn,
+body.tv-mode .modal-actions .big-btn.small { font-size: clamp(21px, 1.4vw, 28px); min-height: clamp(46px, 5.8vh, 66px); }
+body.tv-mode .tv-step-btn { min-width: 50px; min-height: 50px; font-size: 30px; }
+body.tv-mode .tv-step-val { min-width: 62px; font-size: 23px; }
+
+/* 四六级独立成人界面：同样放大正文与操作按钮，减少小字说明 */
+body.tv-mode .cet-foot-note,
+body.tv-mode .cet-reader-tip { display: none !important; }
+body.tv-mode .cet-brand b { font-size: clamp(28px, 1.95vw, 38px); }
+body.tv-mode .cet-back-btn { font-size: clamp(20px, 1.4vw, 28px); padding: clamp(8px, 1vh, 14px) clamp(14px, 1.2vw, 22px); }
+body.tv-mode .cet-level-btn { font-size: clamp(21px, 1.45vw, 30px); padding: 10px 20px; }
+body.tv-mode .cet-header-stat { font-size: clamp(17px, 1.15vw, 24px); }
+body.tv-mode .cet-nav-btn span { font-size: clamp(24px, 1.8vw, 34px); }
+body.tv-mode .cet-nav-btn small { font-size: clamp(19px, 1.35vw, 28px); }
+body.tv-mode .cet-dash-item b { font-size: clamp(28px, 2.1vw, 42px); }
+body.tv-mode .cet-dash-item span { font-size: clamp(17px, 1.15vw, 24px); }
+body.tv-mode .cet-section-head h3 { font-size: clamp(26px, 1.85vw, 36px); }
+body.tv-mode .cet-section-head p { font-size: clamp(17px, 1.2vw, 24px); }
+body.tv-mode .cet-card { padding: clamp(18px, 2vh, 26px); border-radius: 22px; }
+body.tv-mode .cet-label, body.tv-mode .cet-muted { font-size: clamp(18px, 1.25vw, 26px); line-height: 1.65; }
+body.tv-mode .cet-btn-primary { font-size: clamp(23px, 1.65vw, 34px); padding: clamp(14px, 1.8vh, 22px) 18px; border-radius: 16px; }
+body.tv-mode .cet-btn-ghost, body.tv-mode .cet-btn-danger { font-size: clamp(21px, 1.45vw, 30px); padding: clamp(12px, 1.5vh, 18px); }
+body.tv-mode .cet-article-list { gap: clamp(14px, 1.5vw, 22px); }
+body.tv-mode .cet-article-card { padding: clamp(16px, 1.8vh, 24px) 18px; gap: 14px; border-radius: 20px; }
+body.tv-mode .cet-art-icon { width: clamp(48px, 3.5vw, 64px); height: clamp(48px, 3.5vw, 64px); font-size: clamp(26px, 1.9vw, 36px); }
+body.tv-mode .cet-art-title { font-size: clamp(26px, 1.85vw, 38px); }
+body.tv-mode .cet-art-zh { font-size: clamp(20px, 1.35vw, 28px); }
+body.tv-mode .cet-art-desc { font-size: clamp(16px, 1.1vw, 22px); }
+body.tv-mode .cet-reader-pos { font-size: clamp(17px, 1.15vw, 24px); }
+body.tv-mode .cet-hero-text h2 { font-size: clamp(28px, 2vw, 40px); }
+body.tv-mode .cet-hero-text p { font-size: clamp(18px, 1.25vw, 26px); }
+body.tv-mode .cet-tool-btn { font-size: clamp(19px, 1.3vw, 28px); padding: clamp(11px, 1.4vh, 16px); }
+body.tv-mode .cet-sentence { font-size: clamp(27px, 2vw, 40px); line-height: 1.8; }
+body.tv-mode .cet-sent-zh { font-size: clamp(21px, 1.5vw, 30px); line-height: 1.65; }
+body.tv-mode .cet-word-main { font-size: clamp(54px, 4vw, 84px); }
+body.tv-mode .cet-word-phon { font-size: clamp(23px, 1.65vw, 34px); }
+body.tv-mode .cet-new-opt { font-size: clamp(23px, 1.65vw, 34px); padding: clamp(14px, 1.8vh, 22px) 18px; border-radius: 16px; }
+body.tv-mode .cet-new-options { gap: 12px; }
+body.tv-mode .cet-rate-btn b { font-size: clamp(22px, 1.55vw, 32px); }
+body.tv-mode .cet-rate-btn small { font-size: clamp(16px, 1.1vw, 22px); }
+body.tv-mode .cet-qopt { font-size: clamp(23px, 1.65vw, 34px); padding: clamp(14px, 1.8vh, 22px) 16px; }
+body.tv-mode .cet-quiz-word { font-size: clamp(56px, 4.2vw, 88px); }
+body.tv-mode .cet-profile-cell b { font-size: clamp(26px, 1.9vw, 38px); }
+body.tv-mode .cet-profile-cell span { font-size: clamp(16px, 1.1vw, 22px); }
+body.tv-mode .cet-daily-btn, body.tv-mode .cet-level-opt { font-size: clamp(20px, 1.4vw, 28px); padding: 12px 8px; }
+
+/* TV 设置弹窗：隐藏数字原生框，只保留遥控器 −/+ 步进器；隐藏备份提示 */
+body.tv-mode .tv-number-input { display: none !important; }
+body.tv-mode .backup-row + .field-tip { display: none !important; }
+
+
+/* v2.24：TV 章节列表独立视图（隐藏外层标题/年级栏/说明，避免旧版 WebView 下拥挤重叠） */
+body.tv-mode #math-screen.tv-chapter-open .math-head,
+body.tv-mode #math-screen.tv-chapter-open #mathGradeTabs,
+body.tv-mode #math-screen.tv-chapter-open #mathProgress,
+body.tv-mode #general-screen.tv-chapter-open .math-head,
+body.tv-mode #general-screen.tv-chapter-open #generalProgress,
+body.tv-mode #general-screen.tv-chapter-open > #generalListScreen > .math-toolbar,
+body.tv-mode #general-screen.tv-chapter-open > #generalListScreen > .review-explain {
+  display: none !important;
+}
+body.tv-mode #math-screen.tv-chapter-open #mathChapterView,
+body.tv-mode #general-screen.tv-chapter-open #generalChapterView {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+body.tv-mode #math-screen.tv-chapter-open #mathChapterTitle,
+body.tv-mode #general-screen.tv-chapter-open #generalChapterTitle {
+  font-size: clamp(26px, 1.95vw, 38px);
+  line-height: 1.25;
 }
