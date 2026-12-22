@@ -63,7 +63,7 @@
   };
 
   var $ = function (id) { return document.getElementById(id); };
-  var SCREENS = ["home", "list", "reader", "quiz", "summary", "review", "reward", "math", "english", "general", "wrongBook", "mixed", "mixed-result"];
+  var SCREENS = ["home", "list", "reader", "quiz", "summary", "review", "reward", "math", "english", "general", "cet46", "wrongBook", "mixed", "mixed-result"];
   var NAV_MAP = { home: "navHome", list: "navList", reader: "navList", quiz: "navList", summary: "navList", review: "navHome", math: "navMath", english: "navEnglish", general: "navGeneral" };
   var quizAdvanceTimer = null, quizWrongTimer = null;
   function clearQuizTimers() {
@@ -82,6 +82,8 @@
     if (name !== "math" && window.MathApp && window.MathApp.leave) window.MathApp.leave();
     if (name !== "english" && window.EnglishApp && window.EnglishApp.leave) window.EnglishApp.leave();
     if (name !== "general" && window.GeneralApp && window.GeneralApp.leave) window.GeneralApp.leave();
+    if (name !== "cet46" && window.Cet46App && window.Cet46App.leave) window.Cet46App.leave();
+    document.body.classList.toggle("cet46-mode", name === "cet46");
     SCREENS.forEach(function (s) {
       var el = $(s + "-screen");
       if (el) el.classList.toggle("active", s === name);
@@ -863,7 +865,6 @@
 
   // 点字弹窗：显示拼音 + 组词短语，先读字再读“组词的X”
   function showCharPopup(ch, py) {
-    if (window.CharPopQuiz && window.CharPopQuiz.track) window.CharPopQuiz.track(ch, py);
     if (readingLesson) stopReading();
     $("popupChar").textContent = ch;
     $("popupPinyin").textContent = py || "";
@@ -1605,6 +1606,10 @@
       if (state.screen === "list" || state.screen === "review") {
         renderHome(); showScreen("home"); return true;
       }
+      if (state.screen === "cet46") {
+        if (window.Cet46App && window.Cet46App.handleBack) return window.Cet46App.handleBack();
+        return true;
+      }
       if (state.screen === "math") {
         if (window.MathApp && window.MathApp.handleBack && window.MathApp.handleBack()) return true;
         renderHome(); showScreen("home"); return true;
@@ -1712,7 +1717,6 @@
     function speakQuizChar() {
       var item = state.quizWords[state.quizIdx];
       if (!item) return;
-      if (window.CharPopQuiz && window.CharPopQuiz.track) window.CharPopQuiz.track(item.ch, item.py);
       speak(item.ch);
     }
     $("quizSpeakBtn").addEventListener("click", speakQuizChar);
@@ -1809,7 +1813,6 @@
         if (window.MathApp && window.MathApp.reset) window.MathApp.reset();
         if (window.EnglishApp && window.EnglishApp.reset) window.EnglishApp.reset();
         if (window.GeneralApp && window.GeneralApp.reset) window.GeneralApp.reset();
-        if (window.CharPopQuiz && window.CharPopQuiz.reset) window.CharPopQuiz.reset();
         renderHome();
       }
     });

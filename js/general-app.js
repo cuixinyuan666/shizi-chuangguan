@@ -6,9 +6,6 @@
   "use strict";
 
   var $ = function (id) { return document.getElementById(id); };
-  function charQuizOpen() {
-    return !!(window.CharPopQuiz && window.CharPopQuiz.isOpen && window.CharPopQuiz.isOpen());
-  }
   var ANSWER_KEY = "shizi_general_answered_v1";
   var AUTO_NEXT_SEC = { right: 2, wrong: 4 };
   var ROUND_SIZE = 12;
@@ -132,7 +129,6 @@
     }
   }
   function showCharInfo(ch, py) {
-    if (window.CharPopQuiz && window.CharPopQuiz.track) window.CharPopQuiz.track(ch, py);
     $("generalChar").textContent = ch;
     $("generalPinyin").textContent = py || "";
     var phrase = window.charWordPhrase ? window.charWordPhrase(ch)
@@ -147,7 +143,6 @@
       span.addEventListener("click", function () {
         $("generalChar").textContent = c;
         $("generalPinyin").textContent = charPinyin(c) || "";
-        if (window.CharPopQuiz && window.CharPopQuiz.track) window.CharPopQuiz.track(c, charPinyin(c));
         speakGeneralChar(c);
         if (window.Progress) window.Progress.recordClick(c);
       });
@@ -415,7 +410,6 @@
     autoTimer = setInterval(function () {
       var modal = $("generalCharModal");
       if (modal && !modal.classList.contains("hidden")) return; // 点字查看时暂停自动跳题
-      if (charQuizOpen()) return; // 发音小测验期间暂停自动跳题
       if (!$("general-screen").classList.contains("active")) { clearAutoNext(); return; }
       remain--;
       if (remain <= 0) { clearAutoNext(); nextQuestion(); }
@@ -587,7 +581,6 @@
       if (!$("general-screen").classList.contains("active")) return;
       if (!$("generalQuizScreen") || $("generalQuizScreen").classList.contains("hidden")) return;
       if (!$("generalCharModal").classList.contains("hidden")) return;
-      if (charQuizOpen()) return;
       if (e.touches.length !== 1) return;
       sy = e.touches[0].clientY; sx = e.touches[0].clientX; gdy = 0; gdrag = true;
       gSlide.classList.remove("snap-back", "slide-in-from-below", "slide-in-from-above");
@@ -595,12 +588,6 @@
     }, { passive: true });
     sw.addEventListener("touchmove", function (e) {
       if (!gdrag || sy === null) return;
-      if (charQuizOpen()) {
-        gdrag = false; sy = null; gdy = 0;
-        gSlide.classList.remove("dragging");
-        gSlide.style.transform = ""; gSlide.style.opacity = "";
-        return;
-      }
       gdy = e.touches[0].clientY - sy;
       var dx = e.touches[0].clientX - sx;
       if (Math.abs(dx) > Math.abs(gdy)) return;
@@ -610,11 +597,6 @@
     sw.addEventListener("touchend", function (e) {
       if (!gdrag || sy === null) return;
       gdrag = false; gSlide.classList.remove("dragging"); sx = sy = null;
-      if (charQuizOpen()) {
-        gdy = 0;
-        gSlide.style.transform = ""; gSlide.style.opacity = "";
-        return;
-      }
       var dir = gdy < -70 ? "up" : (gdy > 70 ? "down" : null);
       if (!dir) {
         gSlide.classList.add("snap-back");
@@ -625,11 +607,6 @@
       gSlide.style.transform = ""; gSlide.style.opacity = "";
       setTimeout(function () {
         var el0 = $("generalSlideInner");
-        if (charQuizOpen()) {
-          el0.classList.remove("slide-out-up", "slide-out-down");
-          el0.style.transform = ""; el0.style.opacity = "";
-          return;
-        }
         if (dir === "up") nextQuestion(); else prevQuestion();
         var el = $("generalSlideInner");
         el.classList.remove("slide-out-up", "slide-out-down");

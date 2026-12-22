@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <!-- 必须：去掉 Referer，否则百度 TTS 反盗链返回空内容，备用发音源全部失效 -->
   <meta name="referrer" content="no-referrer" />
-  <meta name="description" content="小学识字、1~6 年级英语、数学专项与常识练习：点字发音、点词翻译、课文朗读、专项闯关与智能复习。" />
+  <meta name="description" content="小学识字、1~6 年级英语、数学专项与常识练习，以及独立的四六级成人学习模块：点字发音、点词翻译、双语精读、艾宾浩斯背词与智能复习。" />
   <title>识字闯关 · 学习乐园</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="assets/icon-192.png" />
@@ -45,7 +45,7 @@
         <button id="debugVideoBtn" class="debug-btn">🎬 直接看视频</button>
         <button id="debugGameBtn" class="debug-btn">🎮 直接玩游戏</button>
       </div>
-      <p class="version-tag">v2.19.0 · 点字发音小测验 + 四科统一 + 英语测试 + 错题本 + 综合测验 + 三主题</p>
+      <p class="version-tag">v2.20.0 · 四六级成人独立模块 + 双语精读 + 艾宾浩斯背词</p>
     </div>
     <div class="review-card">
       <h3 id="reviewTitle">📌 复习建议</h3>
@@ -64,6 +64,11 @@
         <span class="tc-arrow">›</span>
       </button>
     </div>
+    <button id="homeGoCet46" class="cet-entry-card" aria-label="进入四六级成人学习">
+      <span class="cet-entry-icon">🎓</span>
+      <span class="cet-entry-text"><b>四六级 · 成人学习</b><small>独立词库 · 双语精读 · 艾宾浩斯背词</small></span>
+      <span class="cet-entry-arrow">›</span>
+    </button>
   </section>
 
   <!-- 课文列表 -->
@@ -382,6 +387,31 @@
     </div>
   </section>
 
+  <!-- 四六级 · 成人独立学习界面（与儿童模块不共用导航/进度/弹窗） -->
+  <section id="cet46-screen" class="screen cet46-screen" aria-label="四六级成人学习">
+    <div class="cet-shell">
+      <header class="cet-header">
+        <button id="cetBackChild" class="cet-back-btn" type="button">‹ 儿童模式</button>
+        <div class="cet-brand"><span class="cet-brand-badge">CET</span><b>四六级 · 成人学习</b></div>
+        <button id="cetSoundBtn" class="cet-icon-btn" type="button" aria-label="声音开关">🔊</button>
+      </header>
+      <div class="cet-level-row">
+        <div class="cet-level-switch" role="tablist" aria-label="四六级级别">
+          <button id="cetLevel4" class="cet-level-btn active" type="button" data-level="cet4">CET-4 四级</button>
+          <button id="cetLevel6" class="cet-level-btn" type="button" data-level="cet6">CET-6 六级</button>
+        </div>
+        <span id="cetHeaderStat" class="cet-header-stat">今日 0/20 · 复习 0</span>
+      </div>
+      <main id="cetBody" class="cet-body"></main>
+      <nav class="cet-nav" aria-label="四六级导航">
+        <button class="cet-nav-btn active" type="button" data-cet-tab="articles"><span>📖</span><small>文章</small></button>
+        <button class="cet-nav-btn" type="button" data-cet-tab="words"><span>🧠</span><small>背单词</small></button>
+        <button class="cet-nav-btn" type="button" data-cet-tab="review"><span>🔁</span><small>复习</small></button>
+        <button class="cet-nav-btn" type="button" data-cet-tab="profile"><span>🎓</span><small>我的</small></button>
+      </nav>
+    </div>
+  </section>
+
   <!-- 奖励层 -->
   <section id="reward-screen" class="screen reward">
     <div class="reward-inner">
@@ -502,16 +532,45 @@
   </div>
 </div>
 
-<!-- 全局点字发音小测验：学习界面点字发音后约每分钟弹出，答对才能继续 -->
-<div id="charPopQuizModal" class="modal char-quiz-modal hidden" role="dialog" aria-modal="true" aria-label="汉字发音小测验">
-  <div class="modal-card char-quiz-card">
-    <div class="cq-badge">⏰ 发音小测验</div>
-    <div class="cq-question">这个字读什么？</div>
-    <div id="charQuizChar" class="cq-char">字</div>
-    <div id="charQuizTip" class="cq-tip">选一选正确的拼音</div>
-    <div id="charQuizOptions" class="cq-options"></div>
-    <div id="charQuizAnswer" class="cq-answer hidden"></div>
-    <button id="charQuizContinueBtn" class="big-btn hidden" type="button" disabled>继续之前的答题</button>
+<!-- 四六级：点词释义弹窗 -->
+<div id="cetWordModal" class="cet-modal hidden" role="dialog" aria-modal="true" aria-label="单词释义">
+  <div class="cet-modal-card cet-word-card">
+    <button id="cetWordClose" class="cet-modal-x" type="button" aria-label="关闭">✕</button>
+    <div class="cet-word-label">单词释义</div>
+    <div id="cetWordText" class="cet-word-big"></div>
+    <div id="cetWordPhon" class="cet-modal-phon"></div>
+    <div id="cetWordZh" class="cet-word-zh"></div>
+    <div id="cetWordCtx" class="cet-word-ctx"></div>
+    <div class="cet-modal-actions">
+      <button id="cetWordSpeak" class="cet-btn-primary" type="button">🔊 听发音</button>
+      <button id="cetWordClose2" class="cet-btn-ghost" type="button">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 四六级：全文翻译弹窗 -->
+<div id="cetTransModal" class="cet-modal hidden" role="dialog" aria-modal="true" aria-label="全文翻译">
+  <div class="cet-modal-card cet-trans-card">
+    <button id="cetTransClose" class="cet-modal-x" type="button" aria-label="关闭">✕</button>
+    <div class="cet-word-label">全文翻译</div>
+    <h3 id="cetTransTitle" class="cet-trans-title"></h3>
+    <div id="cetTransBody" class="cet-trans-body"></div>
+    <div class="cet-modal-actions">
+      <button id="cetTransClose2" class="cet-btn-ghost" type="button">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 四六级专用：点词后约 60 秒单词小测（答对才可点“继续学习”关闭） -->
+<div id="cetQuizModal" class="cet-modal cet-quiz-modal hidden" role="dialog" aria-modal="true" aria-label="四六级单词小测">
+  <div class="cet-modal-card cet-quiz-card">
+    <div class="cet-quiz-badge">⏰ 四六级 · 单词小测</div>
+    <div class="cet-quiz-question">这个单词是什么意思？</div>
+    <div id="cetQuizWord" class="cet-quiz-word"></div>
+    <div id="cetQuizTip" class="cet-quiz-tip">选一选正确的中文释义</div>
+    <div id="cetQuizOptions" class="cet-quiz-options"></div>
+    <div id="cetQuizAnswer" class="cet-quiz-answer hidden"></div>
+    <button id="cetQuizContinueBtn" class="cet-btn-primary cet-quiz-continue hidden" type="button" disabled>继续学习</button>
   </div>
 </div>
 
@@ -563,7 +622,6 @@
 <script src="js/lessons.js"></script>
 <script src="js/progress.js"></script>
 <script src="js/app.js"></script>
-<script src="js/char-quiz.js"></script>
 <script src="js/math.js"></script>
 <script src="js/words.js"></script>
 <script src="js/math-app.js"></script>
@@ -574,5 +632,7 @@
 <script src="js/general.js"></script>
 <script src="js/general-app.js"></script>
 <script src="js/mixed-app.js"></script>
+<script src="js/cet46-app.js"></script>
+<script src="js/cet46-quiz.js"></script>
 </body>
 </html>
