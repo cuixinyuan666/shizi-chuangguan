@@ -3,7 +3,7 @@ function getStorage(key) {
   let result = localStorage.getItem(key)
   try {
     return JSON.parse(result)
-  } catch {
+  } catch (e) {
     return result
   }
 }

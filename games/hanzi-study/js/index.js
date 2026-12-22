@@ -123,7 +123,7 @@ Vue.createApp({
         let temp = this.list
           .filter((x, i) => i >= ind - (TEST_INTERVAL) && i < ind)
           .sort(() => Math.random() - 0.5) // .slice(0, 3)
-        this.randomList = temp.map(item => ({ ...item }));
+        this.randomList = temp.map(function (item) { return Object.assign({}, item); });
         this.currItem = temp[Math.floor(Math.random() * temp.length)]
         this.gameStep = [1];
         this.hanziShow = false;
@@ -137,7 +137,7 @@ Vue.createApp({
           .sort(() => Math.random() - 0.5).slice(0, 3)
         // temp随机一个位置插入currItem
         temp.splice(Math.floor(Math.random() * temp.length), 0, item)
-        this.randomList = temp.map(item => ({ ...item }));
+        this.randomList = temp.map(function (item) { return Object.assign({}, item); });
         this.gameStep = [];
         this.hanziShow = false;
         this.cardShow = true;

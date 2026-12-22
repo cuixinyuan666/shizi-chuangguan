@@ -20,6 +20,74 @@
     "popupCharScreen", "mathCharModal", "englishWordModal", "generalCharModal"
   ];
 
+  // 老款 Android 6 电视系统字体缺少的新版 Emoji 兼容映射（避免显示方框）
+  var EMOJI_FALLBACK = {
+    "\uD83D\uDD90": "\u270B", "\uD83E\uDDF8": "\uD83D\uDC3B", "\uD83E\uDD81": "\uD83D\uDC2F",
+    "\uD83D\uDDD3": "\uD83D\uDCC5", "\uD83D\uDECF": "\uD83D\uDCA4", "\uD83C\uDFD9": "\uD83C\uDFE2",
+    "\uD83E\uDD1D": "\uD83D\uDC6B", "\uD83E\uDD57": "\uD83C\uDF4E", "\uD83C\uDF26": "\uD83C\uDF08",
+    "\uD83C\uDFDB": "\uD83C\uDFEB", "\uD83E\uDDF1": "\uD83C\uDFF0", "\uD83E\uDD86": "\uD83D\uDC24",
+    "\uD83E\uDD95": "\uD83D\uDC0A", "\uD83E\uDD5A": "\uD83C\uDF73", "\uD83D\uDC41": "\uD83D\uDC40",
+    "\uD83E\uDD85": "\uD83D\uDC26", "\uD83E\uDD92": "\uD83D\uDC2A", "\uD83C\uDFDD": "\uD83C\uDF34",
+    "\uD83E\uDDCA": "\u2744\uFE0F", "\uD83E\uDDC3": "\uD83C\uDF79", "\uD83E\uDDE5": "\uD83D\uDC55",
+    "\uD83E\uDEBC": "\uD83D\uDC19", "\uD83E\uDE81": "\uD83C\uDF88", "\uD83E\uDD98": "\uD83D\uDC07",
+    "\uD83E\uDD5B": "\uD83C\uDF7C", "\uD83E\uDEBA": "\uD83D\uDC23", "\uD83E\uDD89": "\uD83D\uDC26",
+    "\uD83E\uDDC5": "\uD83C\uDF30", "\uD83E\uDD2B": "\uD83D\uDE36", "\uD83C\uDF27": "\u2614",
+    "\uD83E\uDD16": "\uD83D\uDC7E", "\uD83E\uDD84": "\uD83D\uDC34", "\uD83E\uDD66": "\uD83C\uDF3F",
+    "\uD83E\uDDBA": "\uD83D\uDC77", "\uD83E\uDE9F": "\uD83C\uDFE0", "\uD83E\uDD8A": "\uD83D\uDC3A",
+    "\uD83E\uDE93": "\uD83D\uDD28", "\uD83E\uDE80": "\u26BD", "\uD83E\uDD63": "\uD83C\uDF72",
+    "\uD83E\uDDF6": "\uD83D\uDC11", "\uD83E\uDD93": "\uD83D\uDC34", "\uD83E\uDD52": "\uD83C\uDF48",
+    "\uD83E\uDDEE": "\u2795", "\uD83E\uDDE9": "\uD83C\uDFB2", "\uD83E\uDDE0": "\uD83D\uDCA1",
+    "\uD83D\uDFE6": "\uD83D\uDD37", "\uD83E\uDDED": "\uD83D\uDCCD", "\uD83D\uDEE1": "\uD83D\uDEA6",
+    "\uD83E\uDDEC": "\uD83D\uDD2C", "\uD83E\uDD6C": "\uD83C\uDF3F"
+  };
+
+  // 首页左右两栏卡片的遥控器方向映射（纯几何算法会漏掉右侧工具卡）
+  var HOME_NAV = {
+    startReadBtn: { right: "homeReviewBtn", down: "startQuizHomeBtn", left: null, up: "settingsBtn" },
+    startQuizHomeBtn: { right: "homeWrongBookBtn", left: null, up: "startReadBtn", down: "homeGoEnglish" },
+    homeGoEnglish: { right: "homeGoGeneral", left: null, up: "startQuizHomeBtn", down: "homeGoCet46" },
+    homeGoGeneral: { right: "homeMixedBtn", left: "homeGoEnglish", up: "startQuizHomeBtn", down: "homeGoCet46" },
+    homeReviewBtn: { left: "startReadBtn", right: "homeMixedBtn", down: "homeWrongBookBtn", up: "settingsBtn" },
+    homeWrongBookBtn: { left: "startQuizHomeBtn", right: "homeMixedBtn", up: "homeReviewBtn", down: "homeGoCet46" },
+    homeMixedBtn: { left: "homeWrongBookBtn", right: null, up: "homeReviewBtn", down: "homeGoCet46" },
+    homeGoCet46: { up: "homeWrongBookBtn", left: null, right: null }
+  };
+
+  function compatEmojiTree(root) {
+    if (!root || !doc.createTreeWalker) return;
+    var walker = doc.createTreeWalker(root, 4, null, false); // SHOW_TEXT
+    var node;
+    while ((node = walker.nextNode())) {
+      var v = node.nodeValue;
+      if (!v || !/[\uD800-\uDFFF]/.test(v)) continue;
+      if (node.__tvEmojiSrc === v) continue;
+      var p = node.parentNode;
+      var tag = p && p.tagName ? p.tagName : "";
+      if (tag === "SCRIPT" || tag === "STYLE" || tag === "TEXTAREA") continue;
+      var out = "", i = 0, changed = false;
+      while (i < v.length) {
+        var code = v.charCodeAt(i);
+        if (code >= 0xD800 && code <= 0xDBFF && i + 1 < v.length) {
+          var next = i + 2;
+          while (next < v.length) {
+            var c2 = v.charCodeAt(next);
+            if (c2 === 0xFE0F || c2 === 0x20E3) next++; else break;
+          }
+          var base = v.substr(i, 2);
+          var tok = v.slice(i, next);
+          if (EMOJI_FALLBACK[base]) { out += EMOJI_FALLBACK[base]; changed = true; }
+          else out += tok;
+          i = next;
+        } else {
+          out += v.charAt(i);
+          i++;
+        }
+      }
+      if (changed) node.nodeValue = out;
+      node.__tvEmojiSrc = node.nodeValue;
+    }
+  }
+
   var currentScreenKey = "";
   var screenFocusMemory = {};
   var lastOverlayId = "";
@@ -114,6 +182,8 @@
     for (var i = 0; i < all.length; i++) {
       var el = all[i];
       if (!visible(el) || disabled(el)) continue;
+      if (el.id === "videoUrlInput") continue; // 电视端跳过软键盘网址输入框，避免焦点陷阱
+      if (el.tagName === "INPUT" && (el.type || "").toLowerCase() === "number") continue; // 数字输入框改用遥控器 +/- 步进按钮
       // 跳过嵌套在另一个可聚焦元素内的元素
       var p = el.parentElement;
       var nested = false;
@@ -311,6 +381,60 @@
     }
   }
 
+  /* ---------- 设置弹窗遥控器专项导航：让家长控制步进按钮可达 ---------- */
+  function firstStepBtn(boxId) {
+    var box = $(boxId);
+    if (!box) return null;
+    var btns = box.querySelectorAll(".tv-step-btn");
+    for (var i = 0; i < btns.length; i++) if (!btns[i].disabled) return btns[i];
+    return null;
+  }
+  function lastStepBtn(boxId) {
+    var box = $(boxId);
+    if (!box) return null;
+    var btns = box.querySelectorAll(".tv-step-btn");
+    for (var i = btns.length - 1; i >= 0; i--) if (!btns[i].disabled) return btns[i];
+    return null;
+  }
+  function siblingStepBtn(active, delta) {
+    var box = active.parentNode;
+    if (!box) return null;
+    var btns = box.querySelectorAll(".tv-step-btn");
+    var idx = Array.prototype.indexOf.call(btns, active);
+    for (var i = idx + delta; i >= 0 && i < btns.length; i += delta) {
+      if (!btns[i].disabled) return btns[i];
+    }
+    return null;
+  }
+  function tvSettingsNav(active, direction) {
+    if (!active) return null;
+    if (active.id === "settingsCancel" && direction === "right") return $("settingsSave");
+    if (active.id === "settingsSave" && direction === "left") return $("settingsCancel");
+    if (active.id === "parentLimitEnabled") {
+      if (direction === "down" || direction === "right") return firstStepBtn("parentVideoMinStepper");
+      if (direction === "up") return $("resetWatchedBtn");
+      return null;
+    }
+    if (active.id === "parentResetUsageBtn") {
+      if (direction === "up") return lastStepBtn("parentGameMinStepper") || firstStepBtn("parentVideoMinStepper") || $("parentLimitEnabled");
+      return null;
+    }
+    if (active.classList && active.classList.contains("tv-step-btn")) {
+      var box = active.parentNode;
+      if (!box) return null;
+      if (direction === "left") return siblingStepBtn(active, -1) || $("parentLimitEnabled");
+      if (direction === "right") return siblingStepBtn(active, 1);
+      if (box.id === "parentVideoMinStepper") {
+        if (direction === "up") return $("parentLimitEnabled");
+        if (direction === "down") return firstStepBtn("parentGameMinStepper") || $("parentResetUsageBtn");
+      } else if (box.id === "parentGameMinStepper") {
+        if (direction === "up") return lastStepBtn("parentVideoMinStepper") || $("parentLimitEnabled");
+        if (direction === "down") return $("parentResetUsageBtn");
+      }
+    }
+    return null;
+  }
+
   /* ---------- 方向键空间导航 ---------- */
   var TOKEN_SELECTOR = ".en-word, .cet-token, .hz, .m-hz, .mw-char";
   function isReadingToken(el) {
@@ -340,6 +464,19 @@
       ensureFocus(true);
       active = doc.activeElement;
       if (!active || cands.indexOf(active) < 0) return;
+    }
+    if (overlay && overlay.el.id === "settingsModal") {
+      var st = tvSettingsNav(active, direction);
+      if (st && cands.indexOf(st) >= 0 && visible(st) && !disabled(st)) { focusEl(st); return; }
+    }
+    if (!overlay && getScreenKey() === "home-screen" && active.id && HOME_NAV[active.id]) {
+      var homeMap = HOME_NAV[active.id];
+      if (Object.prototype.hasOwnProperty.call(homeMap, direction)) {
+        var targetId = homeMap[direction];
+        if (!targetId) return;
+        var targetEl = $(targetId);
+        if (targetEl && cands.indexOf(targetEl) >= 0 && visible(targetEl) && !disabled(targetEl)) { focusEl(targetEl); return; }
+      }
     }
     if (direction === "left" || direction === "right") {
       var tokenScope = overlay ? overlay.el : (getActiveScreen() || doc);
@@ -767,11 +904,68 @@
     try { win.focus(); } catch (e3) {}
   }
 
+  /* ---------- 设置弹窗：给家长控制的数字输入框提供电视遥控器 +/- 步进按钮 ---------- */
+  function enhanceParentSteppers() {
+    ["parentVideoMin", "parentGameMin"].forEach(function (id) {
+      var inp = $(id);
+      if (!inp || !inp.parentNode) return;
+      inp.classList.add("tv-number-input");
+      var box = $(id + "Stepper");
+      if (!box) {
+        box = doc.createElement("span");
+        box.id = id + "Stepper";
+        box.className = "tv-stepper";
+        box.innerHTML = '<button type="button" class="tv-step-btn" data-step="-5" aria-label="减少">−</button><span class="tv-step-val"></span><button type="button" class="tv-step-btn" data-step="5" aria-label="增加">+</button>';
+        box.__input = inp;
+        inp.parentNode.insertBefore(box, inp);
+      }
+      box.__input = inp;
+    });
+    syncParentSteppers();
+  }
+  function syncParentSteppers() {
+    ["parentVideoMin", "parentGameMin"].forEach(function (id) {
+      var inp = $(id), box = $(id + "Stepper");
+      if (!inp || !box) return;
+      var val = box.querySelector(".tv-step-val");
+      if (val) val.textContent = (inp.value === "" ? "0" : inp.value) + " 分钟";
+      var btns = box.querySelectorAll(".tv-step-btn");
+      var num = parseInt(inp.value, 10);
+      if (isNaN(num)) num = 0;
+      var min = parseInt(inp.min || "0", 10), max = parseInt(inp.max || "180", 10);
+      for (var i = 0; i < btns.length; i++) {
+        var st = parseInt(btns[i].getAttribute("data-step"), 10) || 0;
+        btns[i].disabled = (st < 0 ? num <= min : num >= max);
+      }
+    });
+  }
+  doc.addEventListener("click", function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest(".tv-step-btn") : null;
+    if (!btn) return;
+    var box = btn.parentNode;
+    var inp = box && box.__input;
+    if (!inp) return;
+    var step = parseInt(btn.getAttribute("data-step"), 10) || 0;
+    var min = parseInt(inp.min || "0", 10), max = parseInt(inp.max || "180", 10);
+    var cur = parseInt(inp.value, 10);
+    if (isNaN(cur)) cur = 0;
+    var next = Math.max(min, Math.min(max, cur + step));
+    inp.value = next;
+    try {
+      inp.dispatchEvent(new Event("input", { bubbles: true }));
+      inp.dispatchEvent(new Event("change", { bubbles: true }));
+    } catch (err) {}
+    syncParentSteppers();
+    setTimeout(function () { scheduleRefresh(30); }, 30);
+  });
+
   /* ---------- 事件绑定 ---------- */
   function scheduleRefresh(delay) {
     clearTimeout(refreshTimer);
     refreshTimer = setTimeout(function () {
       decorate(doc);
+      compatEmojiTree(doc.body);
+      enhanceParentSteppers();
       ensureFocus(false);
       syncVideoBackground();
       if (isGameActive()) prepareGameIframe();
@@ -849,8 +1043,10 @@
         var step = parseInt(ae2.step || "1", 10) || 1;
         var min = ae2.min !== "" ? parseInt(ae2.min, 10) : -1e9;
         var max = ae2.max !== "" ? parseInt(ae2.max, 10) : 1e9;
-        if (dir === "up" || dir === "right") { ae2.value = Math.min(max, (parseInt(ae2.value, 10) || 0) + step); ae2.dispatchEvent(new Event("input", { bubbles: true })); }
-        else if (dir === "down" || dir === "left") { ae2.value = Math.max(min, (parseInt(ae2.value, 10) || 0) - step); ae2.dispatchEvent(new Event("input", { bubbles: true })); }
+        if (dir === "right") { ae2.value = Math.min(max, (parseInt(ae2.value, 10) || 0) + step); ae2.dispatchEvent(new Event("input", { bubbles: true })); return; }
+        if (dir === "left") { ae2.value = Math.max(min, (parseInt(ae2.value, 10) || 0) - step); ae2.dispatchEvent(new Event("input", { bubbles: true })); return; }
+        // 上下键移出数字输入框，避免焦点被困在设置弹窗里
+        moveFocus(dir);
         return;
       }
       moveFocus(dir);
@@ -922,6 +1118,7 @@
   setInterval(function () {
     if (isVideoActive()) syncVideoBackground();
     if (isGameActive()) prepareGameIframe();
+    if ($("settingsModal") && !$("settingsModal").classList.contains("hidden")) syncParentSteppers();
   }, 350);
 
   doc.addEventListener("DOMContentLoaded", function () {
@@ -938,7 +1135,9 @@
         '<p><b>返回</b><span>按遥控器返回键逐级退回上一页</span></p>' +
         '<p><b>点词</b><span>语文汉字、英语单词和四六级文章选中后按 OK 听发音</span></p>' +
         '<p><b>家长</b><span>右上角 ⚙️ 设置可控制视频与游戏每日时长</span></p>';
-      home.appendChild(tips);
+      var cetBtn = $("homeGoCet46");
+      if (cetBtn && cetBtn.parentNode === home) home.insertBefore(tips, cetBtn);
+      else home.appendChild(tips);
     }
     var v = $("rewardVideo");
     if (v) v.setAttribute("tabindex", "0");

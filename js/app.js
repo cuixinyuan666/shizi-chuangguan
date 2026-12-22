@@ -13,6 +13,17 @@
     { name: "小狗巡逻队·出发啦（竖屏 20秒）", url: "videos/reward_puppy.mp4" }
   ];
   var DEFAULT_REWARD_VIDEO = REWARD_VIDEOS[0].url;
+  // 安卓旧版 WebView（Android 6 及以下）无法让原生播放器直接播放 Capacitor 的 https://localhost 虚拟地址，
+  // 主 Activity 会启动仅监听 127.0.0.1 的本地媒体服务，这里把内置 videos/ 地址映射到该回环地址。
+  function resolveRewardVideoUrl(url) {
+    try {
+      if (window.ShiziMedia && typeof window.ShiziMedia.videoBaseUrl === "function" && /^videos\//.test(url)) {
+        var base = window.ShiziMedia.videoBaseUrl();
+        if (base) return base + url;
+      }
+    } catch (e) {}
+    return url;
+  }
   var REWARD_TIMEOUT = 12000;
   var QUIZ_COUNT = 10;
 
@@ -1323,7 +1334,7 @@
       video.onloadedmetadata = onMeta;
       video.ontimeupdate = onTime;
       video.onplaying = onPlaying; video.onended = onEnded; video.onerror = onError;
-      video.src = item.url;
+      video.src = resolveRewardVideoUrl(item.url);
       video.load();
       startUsageTicker("video");
       var p = video.play();
