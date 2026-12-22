@@ -863,6 +863,7 @@
 
   // 点字弹窗：显示拼音 + 组词短语，先读字再读“组词的X”
   function showCharPopup(ch, py) {
+    if (window.CharPopQuiz && window.CharPopQuiz.track) window.CharPopQuiz.track(ch, py);
     if (readingLesson) stopReading();
     $("popupChar").textContent = ch;
     $("popupPinyin").textContent = py || "";
@@ -1708,10 +1709,14 @@
       else if (state.currentLesson) { openLesson(state.currentLesson); }
       else showScreen("home");
     });
-    $("quizSpeakBtn").addEventListener("click", function () {
+    function speakQuizChar() {
       var item = state.quizWords[state.quizIdx];
-      if (item) speak(item.ch);
-    });
+      if (!item) return;
+      if (window.CharPopQuiz && window.CharPopQuiz.track) window.CharPopQuiz.track(item.ch, item.py);
+      speak(item.ch);
+    }
+    $("quizSpeakBtn").addEventListener("click", speakQuizChar);
+    $("quizChar").addEventListener("click", speakQuizChar);
 
     $("summaryNextBtn").addEventListener("click", function () {
       if (state.quizIsReview) startQuiz(null, true);
@@ -1804,6 +1809,7 @@
         if (window.MathApp && window.MathApp.reset) window.MathApp.reset();
         if (window.EnglishApp && window.EnglishApp.reset) window.EnglishApp.reset();
         if (window.GeneralApp && window.GeneralApp.reset) window.GeneralApp.reset();
+        if (window.CharPopQuiz && window.CharPopQuiz.reset) window.CharPopQuiz.reset();
         renderHome();
       }
     });
@@ -1869,6 +1875,7 @@
   window.isSoundOn = function () { return state.soundOn; };
   window.speakSequence = speakSequence;
   window.stopSpeaking = stopSpeaking;
+  window.stopReadingIfAny = function () { if (readingLesson) stopReading(); };
   window.charWordPhrase = charWordPhrase;
   window.speakCharWithGroup = speakCharWithGroup;
   window.beep = beep;

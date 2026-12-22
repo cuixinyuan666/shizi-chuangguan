@@ -175,7 +175,10 @@
       if (py && interactive) {
         var span = document.createElement("span");
         span.className = "m-hz"; span.textContent = ch;
-        span.addEventListener("click", function () { if (window.speak) window.speak(ch); });
+        span.addEventListener("click", function () {
+          if (window.CharPopQuiz && window.CharPopQuiz.track) window.CharPopQuiz.track(ch, py);
+          if (window.speak) window.speak(ch);
+        });
         container.appendChild(span);
       } else container.appendChild(document.createTextNode(ch));
     });

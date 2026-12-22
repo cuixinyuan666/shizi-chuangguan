@@ -61,14 +61,16 @@
     var d = get(ch); d.clicks++; d.last = Date.now(); d.review = 1; // 点击过的字标记为常复习（答对且及格后清除）
     save();
   }
-  function recordRight(ch) {
+  function recordRight(ch, opts) {
     var d = get(ch); d.right++; d.last = Date.now();
     // 答对且掌握度达到及格线后，清除“常复习”标记，复习池才能收敛
     if (d.review && mastery(ch) >= REVIEW_THRESHOLD) delete d.review;
     save();
-    // 累计答对计数（用于满20奖励）
-    reward.totalRight++;
-    saveReward();
+    // 累计答对计数（用于满20奖励）；发音小测验可传 noReward 跳过奖励计数
+    if (!(opts && opts.noReward)) {
+      reward.totalRight++;
+      saveReward();
+    }
   }
   function recordWrong(ch) { var d = get(ch); d.wrong++; d.last = Date.now(); d.review = 1; save(); } // 答错必进复习池，答对且达到及格线后才清除
 

@@ -45,7 +45,7 @@
         <button id="debugVideoBtn" class="debug-btn">🎬 直接看视频</button>
         <button id="debugGameBtn" class="debug-btn">🎮 直接玩游戏</button>
       </div>
-      <p class="version-tag">v2.18.0 · 四科统一 + 英语测试 + 错题本 + 综合测验 + 三主题</p>
+      <p class="version-tag">v2.19.0 · 点字发音小测验 + 四科统一 + 英语测试 + 错题本 + 综合测验 + 三主题</p>
     </div>
     <div class="review-card">
       <h3 id="reviewTitle">📌 复习建议</h3>
@@ -502,6 +502,19 @@
   </div>
 </div>
 
+<!-- 全局点字发音小测验：学习界面点字发音后约每分钟弹出，答对才能继续 -->
+<div id="charPopQuizModal" class="modal char-quiz-modal hidden" role="dialog" aria-modal="true" aria-label="汉字发音小测验">
+  <div class="modal-card char-quiz-card">
+    <div class="cq-badge">⏰ 发音小测验</div>
+    <div class="cq-question">这个字读什么？</div>
+    <div id="charQuizChar" class="cq-char">字</div>
+    <div id="charQuizTip" class="cq-tip">选一选正确的拼音</div>
+    <div id="charQuizOptions" class="cq-options"></div>
+    <div id="charQuizAnswer" class="cq-answer hidden"></div>
+    <button id="charQuizContinueBtn" class="big-btn hidden" type="button" disabled>继续之前的答题</button>
+  </div>
+</div>
+
 <!-- 设置弹窗 -->
 <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="设置">
   <div class="modal-card">
@@ -550,6 +563,7 @@
 <script src="js/lessons.js"></script>
 <script src="js/progress.js"></script>
 <script src="js/app.js"></script>
+<script src="js/char-quiz.js"></script>
 <script src="js/math.js"></script>
 <script src="js/words.js"></script>
 <script src="js/math-app.js"></script>

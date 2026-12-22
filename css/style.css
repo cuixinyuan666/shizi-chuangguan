@@ -674,3 +674,26 @@ html, body {
   .en-vocab-pic { font-size: 56px; }
   .en-vocab-word { font-size: 18px; }
 }
+
+/* ============ 全局点字发音小测验 ============ */
+.char-quiz-modal { z-index: 80; background: rgba(18, 12, 8, .62); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); overscroll-behavior: contain; }
+.char-quiz-card { position: relative; max-width: 420px; text-align: center; padding: 22px 18px 20px; border: 3px solid var(--opt-border); border-radius: 24px; overscroll-behavior: contain; }
+.cq-badge { display: inline-block; background: var(--chip-bg); color: var(--primary-d); font-size: 14px; font-weight: 800; border-radius: 999px; padding: 5px 14px; margin-bottom: 8px; }
+.cq-question { font-size: 16px; font-weight: 700; color: var(--muted); margin-bottom: 2px; }
+.cq-char { font-size: 104px; line-height: 1.12; font-weight: 800; color: var(--ink); margin: 0 0 2px; }
+.cq-tip { font-size: 15px; font-weight: 700; color: var(--muted); min-height: 24px; margin-bottom: 12px; }
+.cq-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.cq-opt { border: 3px solid var(--opt-border); background: var(--card); color: var(--ink); border-radius: 16px; padding: 14px 8px; min-height: 58px; font-size: 23px; font-weight: 800; line-height: 1.2; cursor: pointer; touch-action: manipulation; transition: transform .08s ease, border-color .15s ease, background .15s ease; }
+.cq-opt:active { transform: scale(.97); }
+.cq-opt.locked { pointer-events: none; }
+.cq-opt.wrong { border-color: var(--bad); background: rgba(255, 93, 108, .15); color: var(--bad-d); text-decoration: line-through; }
+.cq-opt.correct { border-color: var(--good); background: rgba(62, 196, 109, .18); color: var(--good-d); box-shadow: 0 0 0 3px rgba(62, 196, 109, .16); }
+.cq-answer { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: var(--chip-bg); color: var(--good-d); font-size: 16px; font-weight: 800; line-height: 1.5; overflow-wrap: anywhere; }
+.cq-answer.hidden { display: none; }
+.char-quiz-card .big-btn { display: block; width: 100%; margin: 12px 0 0; }
+@media (max-height: 660px), (max-width: 340px) {
+  .char-quiz-card { padding: 16px 14px 14px; }
+  .cq-char { font-size: 78px; }
+  .cq-options { gap: 8px; }
+  .cq-opt { font-size: 20px; min-height: 50px; padding: 10px 6px; }
+}

@@ -6,6 +6,9 @@
   "use strict";
 
   var $ = function (id) { return document.getElementById(id); };
+  function charQuizOpen() {
+    return !!(window.CharPopQuiz && window.CharPopQuiz.isOpen && window.CharPopQuiz.isOpen());
+  }
   var ANSWER_KEY = "shizi_math_answered_v1";
   var GRADE_KEY = "shizi_math_grade_v1";
   var AUTO_NEXT_SEC = { right: 2, wrong: 4 }; // 答对 2 秒、答错 4 秒（留时间看正确答案与解析）
@@ -110,6 +113,7 @@
 
   // ---------- 点字弹窗：拼音 + 组词 + 发音 ----------
   function showCharInfo(ch, py) {
+    if (window.CharPopQuiz && window.CharPopQuiz.track) window.CharPopQuiz.track(ch, py);
     $("mathChar").textContent = ch;
     $("mathPinyin").textContent = py || "";
     var phrase = window.charWordPhrase ? window.charWordPhrase(ch)
@@ -125,6 +129,7 @@
       span.addEventListener("click", function () {
         $("mathChar").textContent = c;              // 顶部大字切换为所点字
         $("mathPinyin").textContent = charPinyin(c) || "";
+        if (window.CharPopQuiz && window.CharPopQuiz.track) window.CharPopQuiz.track(c, charPinyin(c));
         if (window.speakCharWithGroup) window.speakCharWithGroup(c);
         else speak(c);
         if (window.Progress) window.Progress.recordClick(c); // 加入常复习字
@@ -493,6 +498,7 @@
     autoTimer = setInterval(function () {
       var modal = $("mathCharModal");
       if (modal && !modal.classList.contains("hidden")) return; // 正在点字查看，暂停计时
+      if (window.CharPopQuiz && window.CharPopQuiz.isOpen && window.CharPopQuiz.isOpen()) return; // 发音小测验期间暂停
       if (!$("math-screen").classList.contains("active")) { clearAutoNext(); return; }
       remain--;
       if (remain <= 0) { clearAutoNext(); nextQuestion(); }
@@ -684,6 +690,7 @@
       if (!$("math-screen").classList.contains("active")) return;
       if (!$("mathQuizScreen") || $("mathQuizScreen").classList.contains("hidden")) return;
       if (!$("mathCharModal").classList.contains("hidden")) return;
+      if (charQuizOpen()) return;
       if (e.touches.length !== 1) return;
       sy = e.touches[0].clientY; sx = e.touches[0].clientX; curDy = 0; dragging = true;
       slideEl.classList.remove("snap-back", "slide-in-from-below", "slide-in-from-above");
@@ -691,6 +698,12 @@
     }, { passive: true });
     swipeArea.addEventListener("touchmove", function (e) {
       if (!dragging || sy === null) return;
+      if (charQuizOpen()) {
+        dragging = false; sy = null; curDy = 0;
+        slideEl.classList.remove("dragging");
+        slideEl.style.transform = ""; slideEl.style.opacity = "";
+        return;
+      }
       curDy = e.touches[0].clientY - sy;
       var dx = e.touches[0].clientX - sx;
       if (Math.abs(dx) > Math.abs(curDy)) return; // 横向滑动不处理
@@ -704,6 +717,11 @@
       dragging = false;
       slideEl.classList.remove("dragging");
       sx = sy = null;
+      if (charQuizOpen()) {
+        curDy = 0;
+        slideEl.style.transform = ""; slideEl.style.opacity = "";
+        return;
+      }
       var THRESH = 70;
       var dir = curDy < -THRESH ? "up" : (curDy > THRESH ? "down" : null);
       if (!dir) {
@@ -718,6 +736,12 @@
       slideEl.style.transform = "";
       slideEl.style.opacity = "";
       setTimeout(function () {
+        var el0 = $("mathSlideInner");
+        if (charQuizOpen()) {
+          el0.classList.remove("slide-out-up", "slide-out-down");
+          el0.style.transform = ""; el0.style.opacity = "";
+          return;
+        }
         if (dir === "up") nextQuestion(); else prevQuestion();
         // 新题从反方向滑入
         var el = $("mathSlideInner");
