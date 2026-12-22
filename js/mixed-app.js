@@ -247,6 +247,9 @@
     if (idx + 1 < pool.length) { idx++; renderQuestion(); }
     else finish();
   }
+  function prev() {
+    if (idx > 0) { idx--; renderQuestion(); }
+  }
   function finish() {
     var right = 0;
     Object.keys(answered).forEach(function (k) { if (answered[k]) right++; });
@@ -285,5 +288,5 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 
-  window.MixedApp = { startMixed: startMixed, renderWrongBook: renderWrongBook };
+  window.MixedApp = { startMixed: startMixed, renderWrongBook: renderWrongBook, next: next, prev: prev };
 })();

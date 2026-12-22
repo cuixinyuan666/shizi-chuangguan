@@ -22,7 +22,7 @@
 
   <!-- 顶部栏 -->
   <header class="topbar">
-    <div class="brand">🌟 恩维安安快乐学习</div>
+    <div class="brand"><img class="brand-logo" src="assets/icon-192.png" alt="" />恩维安安快乐学习</div>
     <div class="topbar-actions">
       <button id="soundBtn" class="icon-btn" title="声音开关" aria-label="声音开关">🔊</button>
       <button id="settingsBtn" class="icon-btn" title="设置" aria-label="设置">⚙️</button>
@@ -47,7 +47,7 @@
         <button id="debugVideoBtn" class="debug-btn">🎬 直接看视频</button>
         <button id="debugGameBtn" class="debug-btn">🎮 直接玩游戏</button>
       </div>
-      <p class="version-tag">v2.24.0 · 手机版 + Android TV 遥控器横屏版（兼容 Android 6+ 老电视）</p>
+      <p class="version-tag">v2.25.0 · 手机版 + Android TV 遥控器横屏版（兼容 Android 6+ 老电视）</p>
     </div>
     <div class="review-card">
       <h3 id="reviewTitle">📌 复习建议</h3>
@@ -425,7 +425,7 @@
         <p id="rewardReason" class="reward-reason">你真棒！</p>
         <button id="rewardVideoBtn" class="reward-option">
           <span class="ro-icon">🎬</span>
-          <span class="ro-text"><b>看奖励视频</b><small id="rewardVideoSub">看热门儿童竖屏短视频（含离线备用）</small></span>
+          <span class="ro-text"><b>看奖励视频</b><small id="rewardVideoSub">联网儿童视频优先 · 离线只做兜底</small></span>
           <span class="ro-arrow">›</span>
         </button>
         <button id="rewardGameBtn" class="reward-option">
@@ -441,10 +441,10 @@
       <div id="rewardVideoWrap" class="reward-media hidden">
         <button id="rewardVideoBackBtn" class="ghost-btn video-back-btn">‹ 返回选择</button>
         <div class="video-stage">
-          <div id="rewardLoading" class="reward-loading">🌐 正在准备竖屏小视频…</div>
+          <div id="rewardLoading" class="reward-loading">🌐 正在准备儿童小视频…</div>
           <video id="rewardVideo" class="reward-video" playsinline webkit-playsinline controls></video>
         </div>
-        <p class="video-tip">🎬 竖屏儿童短视频 · 看完自动结束奖励</p>
+        <p class="video-tip">🎬 联网视频优先 · 断网自动切换离线备用</p>
       </div>
 
       <!-- 游戏中心列表 -->
@@ -587,20 +587,17 @@
       <button class="theme-btn" data-theme="night">🌙 夜晚</button>
     </div>
     <div id="videoSettingsBox">
-      <label class="field-label">奖励小视频地址（可选，推荐竖屏 9:16 的 mp4 网址）</label>
-      <input id="videoUrlInput" class="text-input" type="text" placeholder="留空 = 默认轮换热门竖屏儿童短视频 + 离线短片" />
-      <p class="field-tip">默认内置 6 支抖音高赞儿童竖屏短视频（奶龙、小猪佩奇、汪汪队、宝宝巴士儿歌等，联网播放）和 3 支离线原创短片保底；断网或加载失败会自动切下一支。想固定只看某一支，点下面快速选择；也可以粘贴自己的公开竖屏 mp4 网址。</p>
+      <label class="field-label">奖励小视频地址（可选，联网 mp4 网址）</label>
+      <input id="videoUrlInput" class="text-input" type="text" placeholder="留空 = 联网视频优先轮换，离线短片仅断网兜底" />
+      <p class="field-tip">默认联网优先：手机内置 6 支抖音高赞儿童短视频，电视内置 9 支高清儿歌动画；3 支离线原创短片只在断网或联网视频连续失败时兜底。想固定只看某一支联网视频，点下面快速选择或粘贴公开 mp4 网址（离线短片不能固定播放）。</p>
       <div class="preset-row">
-        <span>快速选择：</span>
-        <button class="preset-btn" data-url="videos/reward_dragon.mp4">🐉 小黄龙泡泡乐园</button>
-        <button class="preset-btn" data-url="videos/reward_pig.mp4">🐷 粉粉猪彩虹雨</button>
-        <button class="preset-btn" data-url="videos/reward_puppy.mp4">🐶 小狗巡逻队</button>
+        <span>固定联网视频：</span>
         <button class="preset-btn" data-url="https://aweme.snssdk.com/aweme/v1/play/?video_id=v0200fg10000cuvb5p7og65pfj05m640&amp;ratio=720p&amp;line=0">🐉 奶龙搞笑小剧场</button>
         <button class="preset-btn" data-url="https://aweme.snssdk.com/aweme/v1/play/?video_id=v1e00fgi0000d9h9s5nog65smt72cgmg&amp;ratio=720p&amp;line=0">🐷 小猪佩奇水滑梯</button>
         <button class="preset-btn" data-url="https://aweme.snssdk.com/aweme/v1/play/?video_id=v1e00fgi0000d5a7oivog65mb6a3skf0&amp;ratio=720p&amp;line=0">🐶 汪汪队救援小故事</button>
         <button class="preset-btn" data-url="https://aweme.snssdk.com/aweme/v1/play/?video_id=v2800fgi0000dch3f1nog65tkvd01n10&amp;ratio=720p&amp;line=0">🚌 宝宝巴士早教儿歌</button>
       </div>
-      <p class="field-tip">💡 留空 = 每轮随机轮换默认短片（联网失败自动换离线短片）；填了网址或固定选一支后，只播放这一支。全部加载失败会显示庆祝动画。</p>
+      <p class="field-tip">💡 留空 = 每轮联网视频优先轮换，看过的会优先换新，全部看过后自动开启新一轮；断网自动切离线备用。填网址或点选联网预设后固定播放该视频，加载失败仍会回退离线备用。</p>
       <button id="resetWatchedBtn" class="small-btn" style="margin: 0 0 14px">↺ 重置已看过的奖励视频</button>
     </div>
     <div class="parent-box">

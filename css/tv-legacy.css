@@ -21,9 +21,20 @@ body.tv-mode .topbar {
   padding: 14px 18px 8px;
 }
 body.tv-mode .brand {
+  display: flex;
+  align-items: center;
   font-size: 20px;
   font-weight: 800;
   color: var(--primary-d);
+}
+body.tv-mode .brand-logo {
+  width: 34px;
+  height: 34px;
+  margin-right: 8px;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  object-fit: cover;
+  box-shadow: 0 2px 7px rgba(255, 116, 56, .26);
 }
 body.tv-mode .topbar-actions > * + * { margin-left: 8px; }
 body.tv-mode .topbar-actions {
@@ -5649,6 +5660,21 @@ body.tv-mode .reward-video {
   box-shadow: 0 24px 70px rgba(0,0,0,.65), 0 0 0 2.56px rgba(255,255,255,.16);
   background: #000;
 }
+body.tv-mode #rewardVideoWrap.landscape-video .video-stage {
+  padding: 64px 0 30px;
+  box-sizing: border-box;
+}
+body.tv-mode #rewardVideoWrap.landscape-video .reward-video {
+  height: 561.6px;
+  max-height: calc(100vh - 115.2px);
+  width: auto;
+  max-width: 88vw;
+  border-radius: 15.36px;
+}
+body.tv-mode #rewardVideoWrap.landscape-video .tv-video-side {
+  opacity: 0;
+  visibility: hidden;
+}
 body.tv-mode #rewardVideo:focus {
   box-shadow: 0 0 0 4px #fff, 0 0 0 8px #ff9d2e, 0 24px 70px rgba(0,0,0,.65) !important;
 }
@@ -5777,10 +5803,19 @@ body.tv-mode .topbar {
   border-bottom: 2px solid #ffe2c8;
 }
 body.tv-mode .brand {
+  display: flex;
+  align-items: center;
   font-size: 30.08px;
   font-weight: 900;
   letter-spacing: .5px;
   white-space: nowrap;
+}
+body.tv-mode .brand-logo {
+  width: 40.96px;
+  height: 40.96px;
+  margin-right: 10.24px;
+  border-radius: 10.88px;
+  box-shadow: 0 4px 14px rgba(255, 116, 56, .30);
 }
 body.tv-mode .icon-btn {
   width: 50px;
@@ -6688,6 +6723,18 @@ body.tv-mode .reward-video {
   max-height: calc(100vh - 72px);
   max-width: 42vw;
 }
+/* 电视版 16:9 横屏联网视频（兔小贝等）：旧 WebView 无 aspect-ratio/min()，直接按 16:9 给固定宽 */
+body.tv-mode #rewardVideoWrap.landscape-video .video-stage {
+  padding: 52px 0 30px;
+  box-sizing: border-box;
+}
+body.tv-mode #rewardVideoWrap.landscape-video .reward-video {
+  height: 78vh;
+  width: 138.67vh;
+  max-height: calc(100vh - 100px);
+  max-width: 88vw;
+}
+body.tv-mode #rewardVideoWrap.landscape-video .tv-video-side { opacity: 0; visibility: hidden; }
 
 /* 常识章节：先记一记完整显示，不被固定高度的章节页压缩裁切 */
 body.tv-mode .gen-facts {

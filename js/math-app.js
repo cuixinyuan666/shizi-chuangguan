@@ -753,6 +753,8 @@
     leave: leaveMath,
     reset: resetMath,
     backToTopics: backToTopics,
-    handleBack: handleBack
+    handleBack: handleBack,
+    next: nextQuestion,
+    prev: prevQuestion
   };
 })();

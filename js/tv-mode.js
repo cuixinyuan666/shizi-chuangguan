@@ -543,6 +543,63 @@
     return false;
   }
 
+  // ---------- 作答页方向键边界切题（仿手机上下滑动切题） ----------
+  // 焦点已经在当前题选项/题干的最下面再按 ↓ → 下一题；在最上面再按 ↑ → 上一题。
+  function getQuizBoundaryContext(active) {
+    if (!active || !active.matches) return null;
+    var screen = getActiveScreen();
+    if (!screen) return null;
+    var scope = null, selector = "", api = null;
+    if (screen.id === "quiz-screen") {
+      scope = $("quizSlideInner");
+      if (!scope || !visible(scope) || !scope.contains(active) || !active.matches(".opt-btn")) return null;
+      selector = ".opt-btn"; api = window.ChineseQuiz;
+    } else if (screen.id === "math-screen") {
+      scope = $("mathSlideInner");
+      if (!scope || !visible(scope) || !scope.contains(active) || !visible($("mathQuizScreen"))) return null;
+      if (!active.matches(".math-opt, #mathNextBtn, .m-hz")) return null;
+      selector = ".math-opt, #mathNextBtn, .m-hz"; api = window.MathApp;
+    } else if (screen.id === "general-screen") {
+      scope = $("generalSlideInner");
+      if (!scope || !visible(scope) || !scope.contains(active) || !visible($("generalQuizScreen"))) return null;
+      if (!active.matches(".math-opt, #generalNextBtn, .m-hz")) return null;
+      selector = ".math-opt, #generalNextBtn, .m-hz"; api = window.GeneralApp;
+    } else if (screen.id === "english-screen") {
+      scope = $("enQuizArea");
+      if (!scope || !visible(scope) || !scope.contains(active)) return null;
+      if (!active.matches(".math-opt, #enQuizNextBtn")) return null;
+      selector = ".math-opt, #enQuizNextBtn"; api = window.EnglishQuiz;
+    } else if (screen.id === "mixed-screen") {
+      scope = $("mixed-screen");
+      if (!scope || !visible(scope) || !scope.contains(active)) return null;
+      if (!active.matches(".math-opt, #mixedNextBtn, #mixedStem .m-hz, #mixedExplainText .m-hz")) return null;
+      selector = ".math-opt, #mixedNextBtn, #mixedStem .m-hz, #mixedExplainText .m-hz"; api = window.MixedApp;
+    } else return null;
+    if (!api) return null;
+    return { scope: scope, selector: selector, api: api };
+  }
+  function maybeSwitchQuizByBoundary(active, direction) {
+    if (direction !== "up" && direction !== "down") return false;
+    var info = getQuizBoundaryContext(active);
+    if (!info) return false;
+    var fn = direction === "down" ? info.api.next : info.api.prev;
+    if (typeof fn !== "function") return false;
+    var all = collectCandidates(info.scope);
+    var cur = rectOf(active);
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el === active) continue;
+      if (!el.matches || !el.matches(info.selector)) continue;
+      var r = rectOf(el);
+      // 当前方向还有可聚焦的选项/题干字 → 先正常移动；没有到边界才切题
+      if (direction === "down" && r.cy > cur.cy + 8) return false;
+      if (direction === "up" && r.cy < cur.cy - 8) return false;
+    }
+    try { if (window.stopSpeaking) window.stopSpeaking(); } catch (e) {}
+    fn();
+    return true;
+  }
+
   function moveFocus(direction) {
     var overlay = getActiveOverlay();
     var scope = overlay ? overlay.el : doc;
@@ -576,6 +633,13 @@
       }
     }
     if (!overlay && (direction === "up" || direction === "down")) {
+      try {
+        if (maybeSwitchQuizByBoundary(active, direction)) {
+          scheduleRefresh(40);
+          setTimeout(function () { scheduleRefresh(40); }, 190);
+          return;
+        }
+      } catch (e) {}
       try {
         if (focusStemCharFromOption(active, direction, cands)) return;
       } catch (e) {}
@@ -678,7 +742,7 @@
       var right = doc.createElement("div");
       right.id = "tvVideoSideRight";
       right.className = "tv-video-side right";
-      right.innerHTML = '<div class="tv-video-tip-title">遥控器操作</div><p>← / → 快退 / 快进 10 秒</p><p>OK 键 播放 / 暂停</p><p>↑ 返回按钮 · 返回键退出</p><p class="tv-video-note">热门儿童竖屏短视频 · 断网自动切离线</p>';
+      right.innerHTML = '<div class="tv-video-tip-title">遥控器操作</div><p>← / → 快退 / 快进 10 秒</p><p>OK 键 播放 / 暂停</p><p>↑ 返回按钮 · 返回键退出</p><p class="tv-video-note">联网儿歌动画优先 · 断网自动切离线备用</p>';
       stage.appendChild(right);
     }
     var reason = $("rewardReason") ? $("rewardReason").textContent : "";

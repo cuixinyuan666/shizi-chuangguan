@@ -632,6 +632,8 @@
     leave: leave,
     reset: reset,
     handleBack: handleBack,
-    backToTopics: backToTopics
+    backToTopics: backToTopics,
+    next: nextQuestion,
+    prev: prevQuestion
   };
 })();

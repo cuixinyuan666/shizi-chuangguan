@@ -658,6 +658,20 @@ body.tv-mode .reward-video {
   box-shadow: 0 24px 70px rgba(0,0,0,.65), 0 0 0 clamp(2px, .2vw, 4px) rgba(255,255,255,.16);
   background: #000;
 }
+/* 电视版联网视频多为 16:9 横屏（兔小贝 1280x720）：横屏时切大舞台，不再套竖屏 9:16 框 */
+body.tv-mode #rewardVideoWrap.landscape-video .video-stage {
+  padding: clamp(48px, 5vw, 84px) 0 30px;
+  box-sizing: border-box;
+}
+body.tv-mode #rewardVideoWrap.landscape-video .reward-video {
+  height: min(78vh, 78dvh);
+  max-height: calc(100dvh - clamp(88px, 9vw, 130px));
+  width: auto;
+  max-width: 88vw;
+  aspect-ratio: 16 / 9;
+  border-radius: clamp(12px, 1.2vw, 22px);
+}
+body.tv-mode #rewardVideoWrap.landscape-video .tv-video-side { opacity: 0; visibility: hidden; }
 body.tv-mode #rewardVideo:focus {
   box-shadow: 0 0 0 4px #fff, 0 0 0 8px #ff9d2e, 0 24px 70px rgba(0,0,0,.65) !important;
 }
@@ -727,10 +741,18 @@ body.tv-mode .topbar {
   border-bottom: 2px solid #ffe2c8;
 }
 body.tv-mode .brand {
+  display: flex; align-items: center;
   font-size: clamp(28px, 2.35vw, 46px);
   font-weight: 900;
   letter-spacing: .5px;
   white-space: nowrap;
+}
+body.tv-mode .brand-logo {
+  width: clamp(38px, 3.2vw, 62px);
+  height: clamp(38px, 3.2vw, 62px);
+  margin-right: clamp(8px, .8vw, 16px);
+  border-radius: clamp(10px, .85vw, 17px);
+  box-shadow: 0 4px 14px rgba(255, 116, 56, .30);
 }
 body.tv-mode .icon-btn {
   width: clamp(50px, 4.1vh, 70px);

@@ -20,6 +20,26 @@
     { name: "奶龙与小七·搞笑合集（抖音 1.8万赞 · 竖屏）", url: "https://aweme.snssdk.com/aweme/v1/play/?video_id=v0200fg10000cb8aiijc77udvagq86dg&ratio=720p&line=0", online: true, likes: 18154 }
   ];
   var DEFAULT_REWARD_VIDEO = REWARD_VIDEOS[0].url;
+  var BUILTIN_OFFLINE_URLS = REWARD_VIDEOS.filter(function (v) { return v.offline; }).map(function (v) { return v.url; });
+  // 电视版专用联网视频池：兔小贝儿歌/故事（国内 CDN 直链 mp4，1280x720 横屏）。
+  // 乐视 X4-65T 等老电视的 OMX.MS.AVC.Decoder 硬解上限为 1920x1080（高度不能超过 1080），
+  // 抖音 720x1280 竖屏视频在电视上只能出声音、画面黑屏；这里统一使用高度 720 的联网资源。
+  var TV_REWARD_VIDEOS = [
+    { name: "儿歌·采蘑菇的小姑娘（兔小贝 · 联网）", url: "https://resource-cdn.tuxiaobei.com/video/fa/a0/faa0590e6b3a066a085f8e593b5314b0.mp4", online: true },
+    { name: "儿歌·虫儿飞（兔小贝 · 联网）", url: "https://resource-cdn.tuxiaobei.com/video/d3/38/d338ff66f203edc8aae959717ff54a64.mp4", online: true },
+    { name: "儿歌·捉泥鳅（兔小贝 · 联网）", url: "https://resource-cdn.tuxiaobei.com/video/79/cd/79cd35195baba2ab1ed67f34978c1f08.mp4", online: true },
+    { name: "儿歌·乖乖吃饭歌（兔小贝 · 联网）", url: "https://resource-cdn.tuxiaobei.com/video/6d/c1/6dc1c72f19baf008c9ef56ece9ed31e4.mp4", online: true },
+    { name: "动画·三只小猪（兔小贝 · 联网）", url: "https://resource-cdn.tuxiaobei.com/video/lpo7QQa2sjia2eHIA25lsinm4b96.mp4", online: true },
+    { name: "儿歌·两只小鹦鹉（兔小贝 · 联网）", url: "https://resource-cdn.tuxiaobei.com/video/90/17/9017a1457fea7a3d086e72b0b4645e7e.mp4", online: true },
+    { name: "儿歌·保护眼睛手册（兔小贝 · 联网）", url: "https://resource-cdn.tuxiaobei.com/video/85/a9/85a9f3f163750579af61dd34a7e91dc8.mp4", online: true },
+    { name: "儿歌·刷牙呀（兔小贝 · 联网）", url: "https://resource-cdn.tuxiaobei.com/video/lpqyex8P7cpayZVDoeUewVPT91Av.mp4", online: true },
+    { name: "动画·认识时钟（兔小贝 · 联网）", url: "https://resource-cdn.tuxiaobei.com/video/ljDJUmCRpjZ7j4wGaQQMoV1Goruc.mp4", online: true }
+  ];
+  function isTvEdition() {
+    try { return !!(window.__TV_EDITION__ || (document.body && document.body.classList.contains("tv-mode"))); } catch (e) { return false; }
+  }
+  function isBuiltinOfflineVideo(url) { return !!url && BUILTIN_OFFLINE_URLS.indexOf(url) >= 0; }
+  function isCustomRewardUrl(url) { return !!url && url !== DEFAULT_REWARD_VIDEO && !isBuiltinOfflineVideo(url); }
   // 安卓旧版 WebView（Android 6 及以下）无法让原生播放器直接播放 Capacitor 的 https://localhost 虚拟地址，
   // 主 Activity 会启动仅监听 127.0.0.1 的本地媒体服务，这里把内置 videos/ 地址映射到该回环地址。
   function resolveRewardVideoUrl(url) {
@@ -1657,10 +1677,14 @@
     // 视频续播提示
     var lastVid = lastVideoUrl();
     var vp = lastVid ? window.Progress.getVideoProgress(lastVid) : null;
-    var fixedVideo = state.rewardSrc && state.rewardSrc !== DEFAULT_REWARD_VIDEO;
+    var fixedVideo = !isTvEdition() && isCustomRewardUrl(state.rewardSrc);
+    var defaultSub = isTvEdition()
+      ? "联网儿歌动画优先 · 断网自动切离线备用"
+      : "联网儿童短视频优先 · 离线只做兜底";
     $("rewardVideoSub").dataset.base = (vp && vp.time > 0)
       ? "上次看到 " + fmtTime(vp.time) + "，可接着看"
-      : (fixedVideo ? "播放你选定的竖屏小短片" : "看热门儿童竖屏短视频（含离线备用）");
+      : (fixedVideo ? "播放你选定的联网小视频" : defaultSub);
+    $("rewardVideoWrap").classList.remove("landscape-video");
     // 游戏进度提示
     var gp = window.Progress.getGameProgress("hanzi-slider");
     $("rewardGameSub").dataset.base = gp ? "上次玩过，接着玩" : "全屏小游戏：贪吃蛇、俄罗斯方块等";
@@ -1697,48 +1721,78 @@
     loading.classList.remove("hidden"); fallback.classList.add("hidden"); nextBtn.classList.add("hidden");
     video.classList.remove("hidden"); videoStarted = false;
 
-    // 非默认地址（家长自定义网址，或在设置里固定选了某一支内置短片）就只播放这一支
-    var isCustom = state.rewardSrc && state.rewardSrc !== DEFAULT_REWARD_VIDEO;
-    var queue;
-    if (isCustom) {
-      var fixedName = (REWARD_VIDEOS.filter(function (v) { return v.url === state.rewardSrc; })[0] || {}).name || "自定义视频";
-      queue = [{ name: fixedName, url: state.rewardSrc }];
+    var tv = isTvEdition();
+    var offlinePool = REWARD_VIDEOS.filter(function (v) { return v.offline; });
+    var onlinePool = tv ? TV_REWARD_VIDEOS.slice() : REWARD_VIDEOS.filter(function (v) { return v.online && !v.offline; });
+    // 离线内置短片只做兜底：即使旧版本 localStorage 里存过离线预设，也按默认联网优先队列处理
+    var custom = !tv && isCustomRewardUrl(state.rewardSrc);
+    var queue = [];
+    if (custom) {
+      var fixedName = (REWARD_VIDEOS.filter(function (v) { return v.url === state.rewardSrc; })[0] || {}).name || "家长自定义的联网小视频";
+      queue.push({ name: fixedName, url: state.rewardSrc, online: /^https?:/i.test(state.rewardSrc), offline: !/^https?:/i.test(state.rewardSrc), custom: true });
+      var freshOffline0 = offlinePool.filter(function (v) { return !window.Progress.isWatched(v.url); });
+      if (!freshOffline0.length) freshOffline0 = offlinePool.slice();
+      queue = queue.concat(shuffle(freshOffline0).map(function (v) { return { name: v.name, url: v.url, online: false, offline: true }; }));
     } else {
-      // 只看没看过的视频（已看完的不再重复播放）
-      var fresh = REWARD_VIDEOS.filter(function (v) { return !window.Progress.isWatched(v.url); });
-      if (fresh.length) {
-        queue = shuffle(fresh);
-      } else {
-        // 全部看过了：显示提示，不重复播放
-        $("rewardVideoWrap").classList.add("hidden");
-        $("rewardChoice").classList.add("hidden");
-        $("rewardFallback").classList.remove("hidden");
-        $("rewardNextBtn").classList.remove("hidden");
-        $("rewardFallback").querySelector("h2").textContent = "视频都看完啦！";
-        $("rewardFallback").querySelector("p").textContent = "所有奖励视频都看过了，去玩游戏吧～";
-        launchConfetti();
+      // 联网视频优先：只取未看过的；全部看过则自动开启新一轮，避免“全部看完”卡死
+      var freshOnline = onlinePool.filter(function (v) { return !window.Progress.isWatched(v.url); });
+      if (!freshOnline.length) freshOnline = onlinePool.slice();
+      var freshOffline = offlinePool.filter(function (v) { return !window.Progress.isWatched(v.url); });
+      if (!freshOffline.length) freshOffline = offlinePool.slice();
+      var onQ = shuffle(freshOnline).map(function (v) { return { name: v.name, url: v.url, online: true, offline: false }; });
+      var offQ = shuffle(freshOffline).map(function (v) { return { name: v.name, url: v.url, online: false, offline: true }; });
+      var onlineNow = true;
+      try { onlineNow = navigator.onLine !== false; } catch (e) {}
+      // 有网时全部联网视频排在前面；离线时直接先播离线备用，联网视频留在后面
+      queue = onlineNow ? onQ.concat(offQ) : offQ.concat(onQ);
+      if (!queue.length) {
+        showFallback();
         return;
       }
     }
     var qIdx = 0;
+    var onlineFails = 0;
+    var MAX_ONLINE_FAILS = 2;
+    var debug = {
+      tv: tv,
+      queue: queue.map(function (x) { return { name: x.name, url: x.url, online: !!x.online, offline: !!x.offline }; }),
+      qIdx: 0, onlineFails: 0
+    };
+    window.__rewardDebug = function () { return debug; };
+
+    function syncVideoLayout() {
+      var wrap = $("rewardVideoWrap");
+      if (!wrap) return;
+      // 老电视 WebView 在 loadedmetadata/playing 早期 videoWidth 可能仍为 0，
+      // 等尺寸就绪后再切换横屏/竖屏舞台；在 timeupdate 和延时回调里持续校正。
+      if (!video.videoWidth || !video.videoHeight) return;
+      if (video.videoWidth > video.videoHeight) wrap.classList.add("landscape-video");
+      else wrap.classList.remove("landscape-video");
+    }
 
     function playCurrent() {
       videoStarted = false;
       rewardSaveLast = 0; rewardSaveAt = Date.now(); rewardEnded = false;
+      debug.qIdx = qIdx; debug.onlineFails = onlineFails;
       var item = queue[qIdx];
       currentVideoUrl = item.url;
       loading.textContent = item.online
-        ? "🌐 正在连接热门竖屏小视频（" + (qIdx + 1) + "/" + queue.length + "）…"
-        : "🌐 正在准备离线竖屏小视频（" + (qIdx + 1) + "/" + queue.length + "）…";
+        ? "🌐 正在联网加载儿童视频（" + (qIdx + 1) + "/" + queue.length + "）…"
+        : "📦 联网视频暂不可用，正在播放离线备用视频（" + (qIdx + 1) + "/" + queue.length + "）…";
+      $("rewardVideoWrap").classList.remove("landscape-video");
       clearRewardTimer();
 
       var saved = window.Progress.getVideoProgress(item.url);
       function onMeta() {
+        syncVideoLayout();
+        // 老电视硬解上限 1920x1080：遇到 720x1280 竖屏会“有声音没画面”，提前跳过并换下一支
+        if (tv && video.videoHeight > 1080) { nextVideo(); return; }
         if (saved && saved.time > 1 && saved.time < (video.duration || 0) - 2) {
           try { video.currentTime = saved.time; loading.textContent = "▶️ 从 " + fmtTime(saved.time) + " 接着看…"; } catch (e) {}
         }
       }
       function onTime() {
+        syncVideoLayout();
         if (video.currentTime > 0) {
           var now = Date.now();
           // 节流：每前进 5 秒或每 5 秒才写一次 localStorage，避免每帧读写卡顿
@@ -1749,8 +1803,15 @@
         }
       }
       function onPlaying() {
-        videoStarted = true; loading.classList.add("hidden");
+        syncVideoLayout();
+        if (tv && video.videoHeight > 1080) { nextVideo(); return; }
+        videoStarted = true;
+        loading.classList.add("hidden");
+        if (item.online) onlineFails = 0;
         clearRewardTimer();
+        // 老电视尺寸就绪较晚，起播后再延时校正两次舞台比例
+        setTimeout(syncVideoLayout, 250);
+        setTimeout(syncVideoLayout, 900);
       }
       function onEnded() {
         rewardEnded = true;
@@ -1758,8 +1819,10 @@
         window.Progress.markWatched(item.url); // 标记已看完，以后不再播放
         cleanup(); afterReward();
       }
-      function onError() { nextVideo(); }
+      function onError() { syncVideoLayout(); nextVideo(); }
       video.onloadedmetadata = onMeta;
+      video.onloadeddata = syncVideoLayout;
+      video.onresize = syncVideoLayout;
       video.ontimeupdate = onTime;
       video.onplaying = onPlaying; video.onended = onEnded; video.onerror = onError;
       video.src = resolveRewardVideoUrl(item.url);
@@ -1775,7 +1838,7 @@
           if (playAttempts < 3) {
             playAttempts += 1;
             clearRewardTimer();
-            loading.textContent = "🌐 视频加载中…";
+            loading.textContent = item.online ? "🌐 联网视频加载中…" : "📦 正在准备离线视频…";
             setTimeout(function () {
               if (!rewardEnded && currentVideoUrl === item.url) tryPlayReward();
             }, 450);
@@ -1787,20 +1850,31 @@
         });
       }
       tryPlayReward();
-      rewardTimer = setTimeout(function () { if (!videoStarted) nextVideo(); }, item.online ? 9000 : REWARD_TIMEOUT);
+      rewardTimer = setTimeout(function () { if (!videoStarted) nextVideo(); }, item.online ? 7000 : REWARD_TIMEOUT);
     }
 
     function nextVideo() {
       clearRewardTimer();
       var failed = queue[qIdx];
+      if (failed && failed.online) {
+        onlineFails += 1;
+        debug.onlineFails = onlineFails;
+      }
       qIdx++;
       if (qIdx < queue.length) {
-        // 联网视频失败时，优先把后面的离线短片排到前面，避免断网时连续等待多个网络超时
-        if (failed && failed.online) {
-          var rest = queue.slice(qIdx);
-          rest.sort(function (a, b) { return (a.online ? 1 : 0) - (b.online ? 1 : 0); });
-          queue = queue.slice(0, qIdx).concat(rest);
+        var offlineNow = false;
+        try { offlineNow = navigator.onLine === false; } catch (e) {}
+        // 只有断网、或连续 2 次联网视频失败时才启用离线备用；只要网络正常就不提前切离线
+        if (failed && failed.online && (offlineNow || onlineFails >= MAX_ONLINE_FAILS)) {
+          for (var j = qIdx; j < queue.length; j++) {
+            if (queue[j].offline) {
+              var pick = queue.splice(j, 1)[0];
+              queue.splice(qIdx, 0, pick);
+              break;
+            }
+          }
         }
+        debug.qIdx = qIdx;
         playCurrent();
       } else {
         showFallback(); // 全部失败才回退庆祝动画
@@ -1817,7 +1891,7 @@
         // 中途退出时补存一次进度（与节流逻辑互补）
         window.Progress.saveVideoProgress(currentVideoUrl, video.currentTime, video.duration);
       }
-      video.onloadedmetadata = video.ontimeupdate = video.onplaying = video.onended = video.onerror = null;
+      video.onloadedmetadata = video.onloadeddata = video.onresize = video.ontimeupdate = video.onplaying = video.onended = video.onerror = null;
     }
     window.__rewardCleanup = cleanup;
     playCurrent();
@@ -1979,7 +2053,7 @@
   function openSettings() {
     if (window.KidReward && window.KidReward.openSettingsUI) { try { window.KidReward.openSettingsUI(); } catch (e) {} }
     // 默认池留空；固定选了某一支或自定义地址时显示出来，方便家长修改
-    $("videoUrlInput").value = (state.rewardSrc && state.rewardSrc !== DEFAULT_REWARD_VIDEO) ? state.rewardSrc : "";
+    $("videoUrlInput").value = (!isTvEdition() && isCustomRewardUrl(state.rewardSrc)) ? state.rewardSrc : "";
     var rwBtn = $("resetWatchedBtn");
     if (rwBtn) rwBtn.textContent = "↺ 重置已看过的奖励视频";
     // 回填家长控制
@@ -2001,6 +2075,8 @@
   function saveSettings() {
     if (window.KidReward && window.KidReward.saveSettingsUI) { try { window.KidReward.saveSettingsUI(); } catch (e) {} }
     var v = $("videoUrlInput").value.trim();
+    // 内置离线短片只做断网兜底，不能设为固定视频；电视版统一使用电视专用联网池
+    if (isTvEdition() || isBuiltinOfflineVideo(v)) v = "";
     state.rewardSrc = v || DEFAULT_REWARD_VIDEO; // 清空即恢复默认
     try {
       if (state.rewardSrc === DEFAULT_REWARD_VIDEO) localStorage.removeItem("rewardVideoUrl");
@@ -2326,7 +2402,11 @@
   function init() {
     loadKidCustom();
     restoreKidAudioFromDb();
-    try { var saved = localStorage.getItem("rewardVideoUrl"); if (saved) state.rewardSrc = saved; } catch (e) {}
+    try {
+      var saved = localStorage.getItem("rewardVideoUrl");
+      if (saved && !isBuiltinOfflineVideo(saved) && !isTvEdition()) state.rewardSrc = saved;
+      else if (saved && (isBuiltinOfflineVideo(saved) || isTvEdition())) localStorage.removeItem("rewardVideoUrl");
+    } catch (e) {}
     try {
       if (localStorage.getItem("shizi_sound_on") === "0") {
         state.soundOn = false;
@@ -2366,4 +2446,6 @@
   window.showGeneralScreen = function () { showScreen("general"); };
   window.showScreen = showScreen;
   window.__appTapSfx = tapSfx;
+  // 暴露给 TV 遥控器边界切题
+  window.ChineseQuiz = { next: advanceQuiz, prev: prevQuiz };
 })();

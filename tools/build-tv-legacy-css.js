@@ -488,6 +488,18 @@ body.tv-mode .reward-video {
   max-height: calc(100vh - 72px);
   max-width: 42vw;
 }
+/* 电视版 16:9 横屏联网视频（兔小贝等）：旧 WebView 无 aspect-ratio/min()，直接按 16:9 给固定宽 */
+body.tv-mode #rewardVideoWrap.landscape-video .video-stage {
+  padding: 52px 0 30px;
+  box-sizing: border-box;
+}
+body.tv-mode #rewardVideoWrap.landscape-video .reward-video {
+  height: 78vh;
+  width: 138.67vh;
+  max-height: calc(100vh - 100px);
+  max-width: 88vw;
+}
+body.tv-mode #rewardVideoWrap.landscape-video .tv-video-side { opacity: 0; visibility: hidden; }
 
 /* 常识章节：先记一记完整显示，不被固定高度的章节页压缩裁切 */
 body.tv-mode .gen-facts {

@@ -99,6 +99,9 @@
       alert("英语测试完成！");
     }
   }
+  function prev() {
+    if (idx > 0) { idx--; render(); }
+  }
 
   function bind() {
     $("enQuizStartBtn").addEventListener("click", start);
@@ -106,4 +109,6 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bind);
   else bind();
+  // 暴露给 TV 遥控器边界切题
+  window.EnglishQuiz = { next: next, prev: prev };
 })();
