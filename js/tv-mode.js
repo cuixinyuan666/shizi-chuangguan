@@ -1,0 +1,951 @@
+/* =========================================================
+   Android TV 横屏 / 遥控器焦点导航层
+   - 仅在 window.__TV_EDITION__ 为 true 时启用
+   - 手机版与浏览器普通模式完全不进入本逻辑
+   ========================================================= */
+(function () {
+  "use strict";
+  if (!window.__TV_EDITION__) return;
+  window.__TV_MODE__ = true;
+
+  var doc = document;
+  var FOCUS_SELECTOR = [
+    "button", "a[href]", "input:not([type=hidden])", "select", "textarea",
+    "[role=button]", "[onclick]", ".hz", ".m-hz", ".mw-char", ".en-word",
+    ".cet-token", ".review-chip", ".rr-ch", "video[controls]"
+  ].join(",");
+  var EXTRA_SELECTOR = ".hz, .m-hz, .mw-char, .en-word, .cet-token, .review-chip, .rr-ch";
+  var OVERLAY_IDS = [
+    "cetQuizModal", "settingsModal", "cetWordModal", "cetTransModal",
+    "popupCharScreen", "mathCharModal", "englishWordModal", "generalCharModal"
+  ];
+
+  var currentScreenKey = "";
+  var screenFocusMemory = {};
+  var lastOverlayId = "";
+  var overlayReturnFocus = null;
+  var refreshTimer = null;
+  var navLockAt = 0;
+  var pendingContentUntil = 0;
+  var lastVideoSyncAt = 0;
+  var iframePreparedDocs = typeof WeakSet === "function" ? new WeakSet() : null;
+
+  function $(id) { return doc.getElementById(id); }
+  function isTV() { return true; }
+  function visible(el) {
+    if (!el) return false;
+    if (el.closest && el.closest(".hidden")) return false;
+    var cs;
+    try { cs = window.getComputedStyle(el); } catch (e) { return false; }
+    if (!cs || cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) return false;
+    var r = el.getBoundingClientRect();
+    return r.width > 1 && r.height > 1;
+  }
+  function disabled(el) {
+    if (!el) return true;
+    if (el.disabled) return true;
+    if (el.getAttribute && el.getAttribute("aria-disabled") === "true") return true;
+    if (el.classList && (el.classList.contains("locked") || el.classList.contains("disabled") || el.classList.contains("limit-off"))) return true;
+    if (el.closest && el.closest(".locked, .disabled, [aria-disabled=true]")) return true;
+    return false;
+  }
+  function overlayVisible(el) {
+    if (!el) return false;
+    if (el.classList && el.classList.contains("hidden")) return false;
+    var cs;
+    try { cs = window.getComputedStyle(el); } catch (e) { return false; }
+    return !!(cs && cs.display !== "none" && cs.visibility !== "hidden");
+  }
+  function getActiveOverlay() {
+    var best = null, bestZ = -1;
+    OVERLAY_IDS.forEach(function (id) {
+      var el = $(id);
+      if (overlayVisible(el)) {
+        var z = parseInt(window.getComputedStyle(el).zIndex, 10) || 50;
+        if (z >= bestZ) { bestZ = z; best = el; }
+      }
+    });
+    if (best) return { el: best, key: "overlay:" + best.id };
+    var any = doc.querySelectorAll(".modal, .cet-modal");
+    for (var i = 0; i < any.length; i++) {
+      if (overlayVisible(any[i])) {
+        var z2 = parseInt(window.getComputedStyle(any[i]).zIndex, 10) || 50;
+        if (z2 >= bestZ) { bestZ = z2; best = any[i]; }
+      }
+    }
+    return best ? { el: best, key: "overlay:" + best.id } : null;
+  }
+  function getActiveScreen() {
+    return doc.querySelector(".screen.active");
+  }
+  function getScreenKey() {
+    var s = getActiveScreen();
+    return s ? s.id : "none";
+  }
+  function getGameFrame() { return $("gameFrame"); }
+  function isGameActive() {
+    var wrap = $("rewardGameWrap"), frame = getGameFrame();
+    return !!(wrap && !wrap.classList.contains("hidden") && frame && frame.getAttribute("src") && frame.getAttribute("src") !== "about:blank");
+  }
+  function isVideoActive() {
+    var wrap = $("rewardVideoWrap");
+    return !!(wrap && !wrap.classList.contains("hidden"));
+  }
+
+  window.__tvRefreshSoon = function (delay) { scheduleRefresh(delay == null ? 80 : delay); };
+
+  /* ---------- 让可点击的文字/卡片可通过遥控器聚焦 ---------- */
+  function decorate(root) {
+    var nodes = (root || doc).querySelectorAll(EXTRA_SELECTOR);
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.getAttribute("tabindex") === null) el.setAttribute("tabindex", "0");
+      if (!el.getAttribute("role")) el.setAttribute("role", "button");
+    }
+    var v = $("rewardVideo");
+    if (v && v.getAttribute("tabindex") === null) v.setAttribute("tabindex", "0");
+  }
+
+  function collectCandidates(scopeEl) {
+    var scope = scopeEl || doc;
+    decorate(scope);
+    var all = scope.querySelectorAll(FOCUS_SELECTOR);
+    var out = [];
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (!visible(el) || disabled(el)) continue;
+      // 跳过嵌套在另一个可聚焦元素内的元素
+      var p = el.parentElement;
+      var nested = false;
+      while (p && p !== scope && p !== doc.body) {
+        if (p.matches && p.matches(FOCUS_SELECTOR)) { nested = true; break; }
+        p = p.parentElement;
+      }
+      if (nested) continue;
+      out.push(el);
+    }
+    return out;
+  }
+  function rectOf(el) {
+    var r = el.getBoundingClientRect();
+    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2, w: r.width, h: r.height };
+  }
+  function focusEl(el) {
+    if (!el) return false;
+    try {
+      el.focus({ preventScroll: true });
+    } catch (e) {
+      try { el.focus(); } catch (e2) { return false; }
+    }
+    var r = el.getBoundingClientRect();
+    if (r.top < 78 || r.bottom > window.innerHeight - 96 || r.left < 8 || r.right > window.innerWidth - 8) {
+      try { el.scrollIntoView({ block: "center", inline: "nearest", behavior: "auto" }); } catch (e3) {}
+    }
+    return true;
+  }
+
+  /* ---------- 初始焦点选择 ---------- */
+  function firstMatching(list, selector) {
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].matches && list[i].matches(selector)) return list[i];
+    }
+    return null;
+  }
+  function pickInitialInModal(overlayEl, cands) {
+    var id = overlayEl.id;
+    var el = null;
+    if (id === "cetQuizModal") el = firstMatching(cands, ".cet-qopt");
+    else if (id === "cetWordModal") el = $("cetWordSpeak") || $("cetWordClose2");
+    else if (id === "cetTransModal") el = $("cetTransClose2") || $("cetTransClose");
+    else if (id === "popupCharScreen") el = $("popupSpeak") || $("closePopup");
+    else if (id === "englishWordModal") el = $("englishReplayBtn") || $("englishCloseModal");
+    else if (id === "mathCharModal" || id === "generalCharModal") el = overlayEl.querySelector(".popup-close") || null;
+    else if (id === "settingsModal") el = overlayEl.querySelector(".theme-btn") || overlayEl.querySelector("button, input");
+    if (el && cands.indexOf(el) >= 0) return el;
+    return cands[0] || null;
+  }
+  function pickInitialInScreen(screenEl, cands) {
+    if (!screenEl) return cands[0] || null;
+    var id = screenEl.id;
+    var el = null;
+    if (id === "home-screen") el = $("startReadBtn");
+    else if (id === "list-screen") el = firstMatching(cands, ".lesson-card") || $("termShang");
+    else if (id === "reader-screen") el = firstMatching(cands, ".hz") || $("readBtn");
+    else if (id === "quiz-screen") el = firstMatching(cands, ".opt-btn:not([disabled])") || $("quizSpeakBtn");
+    else if (id === "summary-screen") el = $("summaryNextBtn");
+    else if (id === "review-screen") el = firstMatching(cands, ".review-chip") || $("reviewStartBtn");
+    else if (id === "wrongBook-screen") el = $("wrongBookMixedBtn") || firstMatching(cands, ".wr-del");
+    else if (id === "mixed-screen") {
+      if (visible($("mixedNextBtn"))) el = $("mixedNextBtn");
+      else el = firstMatching(cands, ".math-opt:not(.disabled)") || $("mixedBack");
+    }
+    else if (id === "mixed-result-screen") el = $("mixedResultBack");
+    else if (id === "math-screen") {
+      var quiz = $("mathQuizScreen");
+      if (quiz && !quiz.classList.contains("hidden")) {
+        if (visible($("mathNextBtn"))) el = $("mathNextBtn");
+        else el = firstMatching(cands, ".math-opt:not(.disabled)") || $("mathBackBtn");
+      } else if (visible($("mathRoundResult"))) {
+        if (visible($("mathRewardBtn"))) el = $("mathRewardBtn");
+        else el = firstMatching(cands, ".math-round-result button") || $("mathRoundBack");
+      } else if (visible($("mathChapterView"))) {
+        el = $("mathChapterStart") || firstMatching(cands, ".math-card");
+      } else {
+        el = firstMatching(cands, ".topic-card") || $("mathRandomBtn");
+      }
+    }
+    else if (id === "english-screen") {
+      if (visible($("enQuizArea"))) {
+        if (visible($("enQuizNextBtn"))) el = $("enQuizNextBtn");
+        else el = firstMatching(cands, ".math-opt:not(.disabled)") || $("enQuizStartBtn");
+      } else if (visible($("englishLetterView"))) el = firstMatching(cands, ".en-vocab-card") || firstMatching(cands, ".en-letter-card");
+      else if (visible($("englishReaderView"))) el = firstMatching(cands, ".en-word") || $("englishReadAllBtn");
+      else if (visible($("englishWordsPane"))) el = firstMatching(cands, ".en-letter-card");
+      else if (visible($("englishQuizPane"))) el = $("enQuizStartBtn");
+      else el = firstMatching(cands, ".en-lesson-card, .topic-card") || firstMatching(cands, "#englishLessonList button");
+    }
+    else if (id === "general-screen") {
+      var gq = $("generalQuizScreen");
+      if (gq && !gq.classList.contains("hidden")) {
+        if (visible($("generalNextBtn"))) el = $("generalNextBtn");
+        else el = firstMatching(cands, ".math-opt:not(.disabled)") || $("generalBackBtn");
+      } else if (visible($("generalRoundResult"))) {
+        if (visible($("generalRewardBtn"))) el = $("generalRewardBtn");
+        else el = firstMatching(cands, ".math-round-result button") || $("generalRoundBack");
+      } else if (visible($("generalChapterView"))) {
+        el = $("generalChapterStart") || firstMatching(cands, ".gen-question-card, .math-card");
+      } else {
+        el = firstMatching(cands, ".topic-card") || $("generalRandomBtn");
+      }
+    }
+    else if (id === "cet46-screen") {
+      if (firstMatching(cands, ".cet-token")) el = firstMatching(cands, ".cet-token");
+      else if (firstMatching(cands, ".cet-article-card")) el = firstMatching(cands, ".cet-article-card");
+      else if (firstMatching(cands, ".cet-new-opt:not([disabled])")) el = firstMatching(cands, ".cet-new-opt:not([disabled])");
+      else if (firstMatching(cands, ".cet-rate-btn")) el = firstMatching(cands, ".cet-rate-btn");
+      else if (firstMatching(cands, ".cet-next-btn")) el = firstMatching(cands, ".cet-next-btn");
+      else if (firstMatching(cands, '#cetBody [data-action="end-review"]')) el = firstMatching(cands, '#cetBody [data-action="end-review"]');
+      else if (firstMatching(cands, '#cetBody [data-action="start-new"]:not([disabled])')) el = firstMatching(cands, '#cetBody [data-action="start-new"]:not([disabled])');
+      else if (firstMatching(cands, '#cetBody [data-action="start-review"]:not([disabled])')) el = firstMatching(cands, '#cetBody [data-action="start-review"]:not([disabled])');
+      else if (firstMatching(cands, '#cetBody [data-action="set-daily"]')) el = firstMatching(cands, '#cetBody [data-action="set-daily"]');
+      else el = firstMatching(cands, "#cetBody button, #cetBody .cet-token, #cetBody [data-action]") || firstMatching(cands, "#cetLevel4") || cands[0];
+    }
+    else if (id === "reward-screen") {
+      if (isGameActive()) return null;
+      if (isVideoActive()) el = firstMatching(cands, "video[controls]") || $("rewardVideoBackBtn");
+      else if (visible($("gameCenterWrap"))) el = firstMatching(cands, ".game-card") || $("gameCenterBackBtn");
+      else if (visible($("rewardChoice"))) {
+        el = ($("rewardVideoBtn") && !$("rewardVideoBtn").disabled) ? $("rewardVideoBtn") : ($("rewardGameBtn") && !$("rewardGameBtn").disabled ? $("rewardGameBtn") : $("rewardHomeBtn"));
+      } else if (visible($("rewardFallback"))) el = $("rewardNextBtn") || $("rewardHomeBtn");
+      else el = $("rewardHomeBtn");
+    }
+    if (el && cands.indexOf(el) >= 0 && !disabled(el)) return el;
+    return firstMatching(cands, "button:not([disabled]), [role=button]") || cands[0] || null;
+  }
+
+  function isTopbarChrome(el) {
+    return !!(el && el.matches && el.matches("#soundBtn, #settingsBtn, .bottom-nav .nav-btn, .cet-nav-btn, .theme-btn"));
+  }
+
+  function ensureFocus(force) {
+    if (isGameActive()) return;
+    var overlay = getActiveOverlay();
+    var scope = overlay ? overlay.el : doc;
+    var cands = collectCandidates(scope);
+    if (!cands.length) return;
+    var active = doc.activeElement;
+    var activeValid = active && active !== doc.body && cands.indexOf(active) >= 0 && !disabled(active);
+    // 刚刚确认了一个内容按钮，但异步渲染时焦点先落到了顶栏/底部导航：把焦点送回新内容
+    if (!overlay && pendingContentUntil && Date.now() < pendingContentUntil && activeValid && isTopbarChrome(active)) {
+      var prefMain = pickInitialInScreen(getActiveScreen(), cands);
+      if (prefMain && prefMain !== active && !disabled(prefMain)) {
+        pendingContentUntil = 0;
+        focusEl(prefMain);
+        return;
+      }
+    }
+    if (overlay) {
+      if (lastOverlayId !== overlay.key) {
+        if (!lastOverlayId) overlayReturnFocus = activeValid ? active : null;
+        lastOverlayId = overlay.key;
+        var first = pickInitialInModal(overlay.el, cands);
+        if (first) focusEl(first);
+        return;
+      }
+      if (!activeValid) {
+        // 四六级小测答对后：优先聚焦“继续学习”；答错后聚焦下一个可选答案
+        var pref = firstMatching(cands, "#cetQuizContinueBtn") ||
+          (overlay.el.id === "cetQuizModal" ? firstMatching(cands, ".cet-qopt:not([disabled])") : null) ||
+          pickInitialInModal(overlay.el, cands);
+        if (pref) focusEl(pref);
+      }
+      return;
+    }
+    if (lastOverlayId) {
+      lastOverlayId = "";
+      if (overlayReturnFocus && visible(overlayReturnFocus) && !disabled(overlayReturnFocus)) {
+        focusEl(overlayReturnFocus);
+        return;
+      }
+      force = true;
+    }
+    var key = getScreenKey();
+    if (currentScreenKey !== key || force) {
+      var prevKey = currentScreenKey;
+      currentScreenKey = key;
+      // 只有焦点本来就在该屏幕内容内时，才记住为这个屏幕的返回焦点；不要把底部导航按钮记成新屏幕焦点
+      if (activeValid && key && !force && active.closest && active.closest(".screen.active") && !isTopbarChrome(active)) {
+        screenFocusMemory[key] = active;
+      }
+      var remembered = screenFocusMemory[key];
+      var activeInsideScreen = activeValid && active.closest && active.closest(".screen.active") && active.closest(".screen.active").id === key;
+      if (!force && remembered && cands.indexOf(remembered) >= 0 && !disabled(remembered)) {
+        focusEl(remembered);
+      } else if (!activeInsideScreen || force) {
+        var start = pickInitialInScreen(getActiveScreen(), cands);
+        if (start) focusEl(start);
+      }
+    } else if (!activeValid) {
+      var start2 = pickInitialInScreen(getActiveScreen(), cands);
+      if (start2) focusEl(start2);
+    }
+  }
+
+  /* ---------- 方向键空间导航 ---------- */
+  var TOKEN_SELECTOR = ".en-word, .cet-token, .hz, .m-hz, .mw-char";
+  function isReadingToken(el) {
+    return !!(el && el.matches && el.matches(TOKEN_SELECTOR));
+  }
+
+  // 阅读类文字（英语单词、四六级文章词、语文汉字、数学题干汉字）：左右键严格按行文顺序移动
+  function moveReadingToken(active, direction, scope) {
+    if (!isReadingToken(active)) return false;
+    var tokens = Array.prototype.slice.call(scope.querySelectorAll(TOKEN_SELECTOR)).filter(function (t) {
+      return t === active || (t.offsetWidth > 0 && t.offsetHeight > 0 && getComputedStyle(t).visibility !== "hidden");
+    });
+    var idx = tokens.indexOf(active);
+    if (idx < 0) return false;
+    var next = tokens[idx + (direction === "right" ? 1 : -1)];
+    if (next) focusEl(next);
+    return true; // 到头后停住，不跳到顶部按钮
+  }
+
+  function moveFocus(direction) {
+    var overlay = getActiveOverlay();
+    var scope = overlay ? overlay.el : doc;
+    var cands = collectCandidates(scope);
+    if (!cands.length) return;
+    var active = doc.activeElement;
+    if (!active || active === doc.body || cands.indexOf(active) < 0) {
+      ensureFocus(true);
+      active = doc.activeElement;
+      if (!active || cands.indexOf(active) < 0) return;
+    }
+    if (direction === "left" || direction === "right") {
+      var tokenScope = overlay ? overlay.el : (getActiveScreen() || doc);
+      if (moveReadingToken(active, direction, tokenScope)) return;
+    }
+    var cur = rectOf(active);
+    var curW = Math.max(1, cur.right - cur.left), curH = Math.max(1, cur.bottom - cur.top);
+    var best = null, bestScore = Infinity;
+    var activeIsToken = isReadingToken(active);
+    for (var i = 0; i < cands.length; i++) {
+      var el = cands[i];
+      if (el === active) continue;
+      var r = rectOf(el);
+      var dx = r.cx - cur.cx, dy = r.cy - cur.cy;
+      var primary = 0, secondary = 0, overlap = 0, sameBand = false;
+      var rW = Math.max(1, r.right - r.left), rH = Math.max(1, r.bottom - r.top);
+      if (direction === "left") {
+        if (dx > -6) continue;
+        primary = -dx; secondary = Math.abs(dy);
+        overlap = Math.min(cur.bottom, r.bottom) - Math.max(cur.top, r.top);
+        sameBand = (overlap >= Math.min(curH, rH) * 0.45) || Math.abs(dy) <= 22;
+      } else if (direction === "right") {
+        if (dx < 6) continue;
+        primary = dx; secondary = Math.abs(dy);
+        overlap = Math.min(cur.bottom, r.bottom) - Math.max(cur.top, r.top);
+        sameBand = (overlap >= Math.min(curH, rH) * 0.45) || Math.abs(dy) <= 22;
+      } else if (direction === "up") {
+        if (dy > -6) continue;
+        primary = -dy; secondary = Math.abs(dx);
+        overlap = Math.min(cur.right, r.right) - Math.max(cur.left, r.left);
+        sameBand = (overlap >= Math.min(curW, rW) * 0.45) || Math.abs(dx) <= 22;
+      } else {
+        if (dy < 6) continue;
+        primary = dy; secondary = Math.abs(dx);
+        overlap = Math.min(cur.right, r.right) - Math.max(cur.left, r.left);
+        sameBand = (overlap >= Math.min(curW, rW) * 0.45) || Math.abs(dx) <= 22;
+      }
+      // 优先同一行/同一列：先按主方向距离排序，避免斜上方的小字抢走方向键
+      var score;
+      if (sameBand) {
+        score = primary + secondary * 0.08 - 100000;
+      } else {
+        score = primary + secondary * (overlap > 0 ? 0.85 : 2.3);
+        if (overlap > 0) score -= Math.min(overlap, 80) * 0.35;
+      }
+      // 普通按钮/选项移动时，不让题干中的可点小字抢焦点
+      if (!activeIsToken && isReadingToken(el)) score += 160;
+      if (score < bestScore) { bestScore = score; best = el; }
+    }
+    if (best) focusEl(best);
+  }
+
+  function activate(el) {
+    if (!el || disabled(el)) return;
+    var chrome = isTopbarChrome(el) || (el.closest && (el.closest(".topbar") || el.closest(".bottom-nav") || el.closest(".cet46-nav"))) ||
+      (el.matches && el.matches(".term-btn, .theme-btn, .cet-level-btn, #settingsCancel, #settingsSave"));
+    pendingContentUntil = chrome ? 0 : Date.now() + 1100;
+    var tag = el.tagName;
+    var type = (el.getAttribute("type") || "").toLowerCase();
+    if (tag === "INPUT") {
+      if (type === "checkbox" || type === "radio") { el.click(); return; }
+      if (type === "number") {
+        el.focus();
+        return;
+      }
+      el.focus();
+      return;
+    }
+    if (tag === "TEXTAREA" || tag === "SELECT") { el.focus(); return; }
+    try { el.click(); } catch (e) {}
+  }
+
+  /* ---------- 视频增强：模糊背景 + 两侧标题 / 提示 ---------- */
+  function ensureVideoEnhance() {
+    if (!isVideoActive()) return;
+    var video = $("rewardVideo");
+    if (!video) return;
+    var stage = video.parentElement;
+    if (!stage) return;
+    if (!$("tvVideoBg")) {
+      var bg = doc.createElement("video");
+      bg.id = "tvVideoBg";
+      bg.className = "tv-video-bg";
+      bg.muted = true;
+      bg.playsInline = true;
+      bg.setAttribute("muted", "");
+      bg.setAttribute("playsinline", "");
+      bg.setAttribute("aria-hidden", "true");
+      stage.insertBefore(bg, stage.firstChild);
+    }
+    if (!$("tvVideoSideLeft")) {
+      var left = doc.createElement("div");
+      left.id = "tvVideoSideLeft";
+      left.className = "tv-video-side left";
+      left.innerHTML = '<div class="tv-video-badge">🎬 奖励时间</div><h2 id="tvVideoTitle">奖励小视频</h2><p id="tvVideoReason">你真棒！</p>';
+      stage.appendChild(left);
+      var right = doc.createElement("div");
+      right.id = "tvVideoSideRight";
+      right.className = "tv-video-side right";
+      right.innerHTML = '<div class="tv-video-tip-title">遥控器操作</div><p>← / → 快退 / 快进 10 秒</p><p>OK 键 播放 / 暂停</p><p>↑ 返回按钮 · 返回键退出</p><p class="tv-video-note">内置儿童卡通短片 · 离线可看</p>';
+      stage.appendChild(right);
+    }
+    var reason = $("rewardReason") ? $("rewardReason").textContent : "";
+    if ($("tvVideoReason")) $("tvVideoReason").textContent = reason || "你真棒！";
+    if ($("tvVideoTitle")) $("tvVideoTitle").textContent = "奖励小视频";
+    if (!$("rewardVideoBackBtn").classList.contains("tv-ready-btn")) {
+      // 视觉上留在左上角，仍可聚焦
+      $("rewardVideoBackBtn").classList.add("tv-ready-btn");
+    }
+  }
+  function syncVideoBackground() {
+    if (!isVideoActive()) return;
+    var now = Date.now();
+    if (now - lastVideoSyncAt < 180) return;
+    lastVideoSyncAt = now;
+    ensureVideoEnhance();
+    var video = $("rewardVideo"), bg = $("tvVideoBg");
+    if (!video || !bg) return;
+    try {
+      var src = video.currentSrc || video.src || "";
+      if (src && bg.getAttribute("data-src") !== src) {
+        bg.setAttribute("data-src", src);
+        bg.src = src;
+        bg.load();
+        if (!video.paused) { var p = bg.play(); if (p && p.catch) p.catch(function () {}); }
+      }
+      if (video.readyState >= 1 && bg.readyState >= 1) {
+        if (Math.abs((bg.currentTime || 0) - (video.currentTime || 0)) > 0.75) {
+          try { bg.currentTime = video.currentTime; } catch (e) {}
+        }
+      }
+      if (video.paused && !bg.paused) bg.pause();
+      if (!video.paused && bg.paused) { var p2 = bg.play(); if (p2 && p2.catch) p2.catch(function () {}); }
+    } catch (e) {}
+  }
+
+  /* ---------- iframe 游戏遥控适配 ---------- */
+  function normalizeKey(e) {
+    var k = e.key || "";
+    if (k && k !== "Unidentified" && k !== "Unidentified") return k;
+    var kc = e.keyCode || e.which || 0;
+    if (kc === 19) return "ArrowUp";
+    if (kc === 20) return "ArrowDown";
+    if (kc === 21) return "ArrowLeft";
+    if (kc === 22) return "ArrowRight";
+    if (kc === 23 || kc === 66 || kc === 160) return "Enter";
+    if (kc === 4 || kc === 27) return "Escape";
+    if (kc === 85) return "MediaPlayPause";
+    if (kc === 37) return "ArrowLeft";
+    if (kc === 38) return "ArrowUp";
+    if (kc === 39) return "ArrowRight";
+    if (kc === 40) return "ArrowDown";
+    if (kc === 13) return "Enter";
+    return k;
+  }
+  function isBackKey(k) {
+    return k === "Escape" || k === "BrowserBack" || k === "GoBack" || k === "XF86Back";
+  }
+  function forwardKeyToGame(e, type) {
+    var frame = getGameFrame();
+    if (!frame) return false;
+    try {
+      var win = frame.contentWindow, cdoc = frame.contentDocument;
+      if (!win || !cdoc) return false;
+      var key = normalizeKey(e);
+      var code = e.code || key;
+      var kc = e.keyCode || e.which || 0;
+      var ev;
+      try {
+        ev = new win.KeyboardEvent(type, { key: key, code: code, bubbles: true, cancelable: true, repeat: !!e.repeat });
+      } catch (err) {
+        ev = cdoc.createEvent("Event");
+        ev.initEvent(type, true, true);
+        ev.key = key;
+      }
+      try { Object.defineProperty(ev, "keyCode", { get: function () { return kc; } }); } catch (e1) {}
+      try { Object.defineProperty(ev, "which", { get: function () { return kc; } }); } catch (e2) {}
+      var target = cdoc.activeElement || cdoc.body || cdoc;
+      target.dispatchEvent(ev);
+      return true;
+    } catch (err2) { return false; }
+  }
+
+  function injectIframeStyle(cdoc) {
+    if (cdoc.getElementById("tvGameStyle")) return;
+    var st = cdoc.createElement("style");
+    st.id = "tvGameStyle";
+    st.textContent = [
+      "html.tv-game, html.tv-game body { cursor: default; }",
+      ".tv-game [data-tv-focus], .tv-game .tv-focus, .tv-game :focus { outline: none !important; }",
+      ".tv-game .tv-focus, .tv-game [data-tv-focus='1'], .tv-game button:focus, .tv-game .card:focus, .tv-game .gbtn:focus, .tv-game .opt:focus, .tv-game .hanzi-item:focus, .tv-game .btn:focus, .tv-game select:focus, .tv-game input:focus {",
+      "  box-shadow: 0 0 0 4px #fff, 0 0 0 8px #ff9d2e, 0 0 26px rgba(255,157,46,.65) !important;",
+      "  border-radius: 14px; position: relative; z-index: 5;",
+      "}",
+      ".tv-game .hole.tv-cursor { box-shadow: inset 0 0 0 5px #fff, inset 0 0 0 10px #ff9d2e !important; }",
+      ".tv-game .tv-game-tip { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 99999; background: rgba(10,14,34,.86); color: #ffe2b0; border: 1px solid rgba(255,209,102,.42); border-radius: 999px; padding: 8px 18px; font-size: 15px; font-weight: 700; white-space: nowrap; pointer-events: none; }",
+      ".tv-game .tv-back-btn { position: fixed; left: 16px; top: 12px; z-index: 99999; border: 0; border-radius: 12px; padding: 9px 16px; font-size: 15px; font-weight: 800; color: #fff; background: rgba(10,14,34,.78); cursor: pointer; }",
+      ".tv-game .board-wrap { width: min(92vw, 74vh, 700px) !important; }",
+      ".tv-game .board-wrap .face { font-size: clamp(30px, 11vh, 72px) !important; }"
+    ].join("\n");
+    (cdoc.head || cdoc.documentElement).appendChild(st);
+  }
+  function installIframeBackHandler(win, cdoc) {
+    if (cdoc.__tvBackBound) return;
+    cdoc.__tvBackBound = true;
+    cdoc.addEventListener("keydown", function (e) {
+      var k = normalizeKey(e);
+      if (isBackKey(k)) {
+        e.preventDefault();
+        e.stopPropagation();
+        try {
+          if (window.__appBack) window.__appBack();
+          if (window.__tvRefreshSoon) window.__tvRefreshSoon(80);
+        } catch (err) {}
+      }
+    }, true);
+  }
+  function installGenericIframeNav(win, cdoc) {
+    if (cdoc.__tvGenericNav) return;
+    cdoc.__tvGenericNav = true;
+    var SELECTOR = "button, select, input, [onclick], [role=button], .gbtn, .opt, .hanzi-item, .card, .play-button, .game-button, .action-button, .btn, .back, .nav-btn, .btn-top, .go-top, .instructions, .big-char, .pinyin";
+    var activeFocus = null;
+    var timer = null;
+    var pendingMainUntil = 0;
+    var MAIN_SEL = ".board-wrap .card, .option-button, .hanzi-item:not(.locked), .opt, .gbtn, .play-button, .game-button, .action-button";
+    function isChrome(el) {
+      return !!(el && el.matches && el.matches(".btn-top, .go-top, .audio-img, .icon-btn, #restartBtn, #pauseBtn, .back"));
+    }
+    function vis(el) {
+      if (!el) return false;
+      if (el.closest && el.closest(".hidden")) return false;
+      var cs = win.getComputedStyle(el);
+      if (!cs || cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) return false;
+      var r = el.getBoundingClientRect();
+      return r.width > 1 && r.height > 1;
+    }
+    function disabledEl(el) {
+      return !!(el.disabled || el.getAttribute("aria-disabled") === "true" || el.classList.contains("disabled") || el.classList.contains("matched") || el.classList.contains("locked"));
+    }
+    function candidates() {
+      var ov = cdoc.querySelector(".overlay:not(.hidden), .modal:not(.hidden), .dialog:not(.hidden), .popup:not(.hidden)");
+      var scope = ov || cdoc;
+      var all = scope.querySelectorAll(SELECTOR);
+      var out = [];
+      for (var i = 0; i < all.length; i++) {
+        var el = all[i];
+        if (!vis(el) || disabledEl(el)) continue;
+        var p = el.parentElement, nested = false;
+        while (p && p !== scope && p !== cdoc.body) {
+          if (p.matches && p.matches(SELECTOR)) { nested = true; break; }
+          p = p.parentElement;
+        }
+        if (!nested) out.push(el);
+      }
+      return out;
+    }
+    function rect(el) {
+      var r = el.getBoundingClientRect();
+      return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2 };
+    }
+    function setFocus(el) {
+      if (!el) return;
+      var prev = cdoc.querySelectorAll(".tv-focus");
+      for (var i = 0; i < prev.length; i++) prev[i].classList.remove("tv-focus");
+      el.classList.add("tv-focus");
+      activeFocus = el;
+      if (el.matches && el.matches(MAIN_SEL)) pendingMainUntil = 0;
+      try { el.focus({ preventScroll: true }); } catch (e) {}
+      try { el.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (e2) {}
+    }
+    function ensure() {
+      var list = candidates();
+      if (!list.length) return;
+      // 只用当前可见候选中的首个主内容，避免隐藏菜单里的旧按钮抢占
+      var main = null;
+      for (var mi = 0; mi < list.length; mi++) {
+        if (list[mi].matches && list[mi].matches(MAIN_SEL)) { main = list[mi]; break; }
+      }
+      if (activeFocus && list.indexOf(activeFocus) >= 0) {
+        // 刚点击后异步渲染出主内容，但焦点先落到了顶部工具/返回按钮：交回主内容
+        if (main && main !== activeFocus && (isChrome(activeFocus) || (activeFocus.classList && activeFocus.classList.contains("back")))) {
+          if (Date.now() < pendingMainUntil || (activeFocus.classList && activeFocus.classList.contains("back"))) {
+            setFocus(main);
+          }
+        }
+        return;
+      }
+      var primary = cdoc.querySelector(".overlay:not(.hidden) .btn, .overlay:not(.hidden) button, .modal:not(.hidden) button");
+      if (primary && list.indexOf(primary) >= 0) { setFocus(primary); return; }
+      // 游戏主内容优先于顶部 HUD 的暂停/重开按钮
+      if (main) { setFocus(main); return; }
+      setFocus(list[0]);
+    }
+    function schedule() {
+      clearTimeout(timer);
+      timer = setTimeout(ensure, 60);
+    }
+    cdoc.addEventListener("keydown", function (e) {
+      var k = normalizeKey(e);
+      if (!(k === "ArrowUp" || k === "ArrowDown" || k === "ArrowLeft" || k === "ArrowRight" || k === "Enter" || k === " ")) return;
+      // 输入框内保留原生输入
+      var ae = cdoc.activeElement;
+      if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA")) return;
+      if (k === "Enter" || k === " ") {
+        var list0 = candidates();
+        if (activeFocus && list0.indexOf(activeFocus) >= 0) {
+          e.preventDefault();
+          pendingMainUntil = Date.now() + 700;
+          activeFocus.click();
+          schedule();
+          setTimeout(ensure, 220);
+        }
+        return;
+      }
+      var list = candidates();
+      if (!list.length) return;
+      if (!activeFocus || list.indexOf(activeFocus) < 0) { ensure(); activeFocus = null; list = candidates(); if (!list.length) return; if (!activeFocus) activeFocus = list[0]; }
+      e.preventDefault();
+      var cur = rect(activeFocus);
+      var dir = k === "ArrowLeft" ? "left" : k === "ArrowRight" ? "right" : k === "ArrowUp" ? "up" : "down";
+      var best = null, bestScore = Infinity;
+      for (var i = 0; i < list.length; i++) {
+        var el = list[i]; if (el === activeFocus) continue;
+        var r = rect(el); var dx = r.cx - cur.cx, dy = r.cy - cur.cy;
+        var primary, secondary, overlap;
+        if (dir === "left") { if (dx > -6) continue; primary = -dx; secondary = Math.abs(dy); overlap = Math.min(cur.bottom, r.bottom) - Math.max(cur.top, r.top); }
+        else if (dir === "right") { if (dx < 6) continue; primary = dx; secondary = Math.abs(dy); overlap = Math.min(cur.bottom, r.bottom) - Math.max(cur.top, r.top); }
+        else if (dir === "up") { if (dy > -6) continue; primary = -dy; secondary = Math.abs(dx); overlap = Math.min(cur.right, r.right) - Math.max(cur.left, r.left); }
+        else { if (dy < 6) continue; primary = dy; secondary = Math.abs(dx); overlap = Math.min(cur.right, r.right) - Math.max(cur.left, r.left); }
+        var score = primary + secondary * (overlap > 0 ? 0.85 : 2.3);
+        if (overlap > 0) score -= Math.min(overlap, 80) * 0.35;
+        if (score < bestScore) { bestScore = score; best = el; }
+      }
+      if (best) setFocus(best);
+    });
+    try {
+      var mo = new win.MutationObserver(schedule);
+      mo.observe(cdoc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "disabled"] });
+    } catch (e) {}
+    schedule();
+  }
+  function installSliderNav(win, cdoc) {
+    if (cdoc.__tvSliderNav) return;
+    cdoc.__tvSliderNav = true;
+    var tip = cdoc.createElement("div");
+    tip.className = "tv-game-tip";
+    tip.textContent = "← → / ↑ ↓ 切换部件 · OK 随机换一题 · 返回键退出";
+    cdoc.body.appendChild(tip);
+    cdoc.addEventListener("keydown", function (e) {
+      var k = normalizeKey(e);
+      if (k === "ArrowRight" || k === "ArrowDown" || k === "ArrowLeft" || k === "ArrowUp") {
+        e.preventDefault();
+        var btns = cdoc.querySelectorAll("#random-btn");
+        // 直接模拟拖动按钮? 使用结构按钮或指针事件太复杂，改为触发自带随机/切换
+        var sel = cdoc.querySelector(".char-unit.tv-selected") || cdoc.querySelector(".char-unit");
+        var units = cdoc.querySelectorAll(".char-unit");
+        if (!units.length) return;
+        var cur = cdoc.querySelector(".char-unit.tv-selected");
+        var idx = cur ? Array.prototype.indexOf.call(units, cur) : 0;
+        var next = idx + ((k === "ArrowRight" || k === "ArrowDown") ? 1 : -1);
+        if (next < 0) next = 0;
+        if (next >= units.length) next = units.length - 1;
+        if (cur) cur.classList.remove("tv-selected");
+        units[next].classList.add("tv-selected");
+        units[next].style.outline = "4px solid #ffb020";
+        units[next].style.outlineOffset = "4px";
+        units[next].scrollIntoView({ block: "center" });
+        // 调用游戏内置的指示更新：通过点击/触摸事件链不可靠，手工点击对应选项? 直接派发自定义事件到视口
+        try {
+          var ev = new win.CustomEvent("tv-select", { detail: { index: next } });
+          cdoc.dispatchEvent(ev);
+        } catch (err) {}
+      } else if (k === "Enter") {
+        e.preventDefault();
+        var rb = cdoc.getElementById("random-btn");
+        if (rb) rb.click();
+        setTimeout(function () {
+          var units2 = cdoc.querySelectorAll(".char-unit");
+          if (units2.length) {
+            units2.forEach(function (u) { u.classList.remove("tv-selected"); u.style.outline = ""; });
+            units2[0].classList.add("tv-selected");
+            units2[0].style.outline = "4px solid #ffb020";
+            units2[0].style.outlineOffset = "4px";
+          }
+        }, 120);
+      }
+    });
+    // 自动开始一题
+    setTimeout(function () {
+      var rb = cdoc.getElementById("random-btn");
+      if (rb) rb.click();
+      setTimeout(function () {
+        var units = cdoc.querySelectorAll(".char-unit");
+        if (units.length) {
+          units[0].classList.add("tv-selected");
+          units[0].style.outline = "4px solid #ffb020";
+          units[0].style.outlineOffset = "4px";
+        }
+      }, 150);
+    }, 80);
+  }
+  function prepareGameIframe() {
+    if (!isGameActive()) return;
+    var frame = getGameFrame();
+    if (!frame) return;
+    var cdoc, win;
+    try { win = frame.contentWindow; cdoc = frame.contentDocument; } catch (e) { return; }
+    if (!cdoc || !cdoc.documentElement || !cdoc.body) return;
+    if (iframePreparedDocs && iframePreparedDocs.has(cdoc)) return;
+    if (iframePreparedDocs) iframePreparedDocs.add(cdoc);
+    try {
+      cdoc.documentElement.classList.add("tv-game");
+      win.__TV_MODE__ = true;
+      win.dispatchEvent(new win.Event("resize"));
+    } catch (e) {}
+    injectIframeStyle(cdoc);
+    installIframeBackHandler(win, cdoc);
+    var path = "";
+    try { path = String(win.location.pathname || frame.getAttribute("src") || ""); } catch (e2) { path = frame.getAttribute("src") || ""; }
+    if (path.indexOf("hanzi-slider") >= 0) {
+      installSliderNav(win, cdoc);
+    } else if (path.indexOf("hanzi-study") >= 0 || path.indexOf("math-games") >= 0 || path.indexOf("memory") >= 0) {
+      installGenericIframeNav(win, cdoc);
+    }
+    try { win.focus(); } catch (e3) {}
+  }
+
+  /* ---------- 事件绑定 ---------- */
+  function scheduleRefresh(delay) {
+    clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(function () {
+      decorate(doc);
+      ensureFocus(false);
+      syncVideoBackground();
+      if (isGameActive()) prepareGameIframe();
+    }, delay == null ? 70 : delay);
+  }
+
+  doc.addEventListener("keydown", function (e) {
+    if (!isTV()) return;
+    var rawKey = normalizeKey(e);
+    var key = rawKey;
+    if (e.key === " " || e.key === "Spacebar") key = "Space";
+    if (key === "DPAD_CENTER" || key === "Select") key = "Enter";
+    if (key === "MediaPlayPause" || key === "MediaPlay" || key === "MediaPause") key = "MediaPlayPause";
+
+    if (isBackKey(key) || (key === "Backspace" && !/^(INPUT|TEXTAREA|SELECT)$/.test((doc.activeElement || {}).tagName || ""))) {
+      e.preventDefault();
+      e.stopPropagation();
+      try { if (window.__appBack) window.__appBack(); } catch (err) {}
+      scheduleRefresh(60);
+      return;
+    }
+    if (isGameActive()) {
+      if (key === "ArrowUp" || key === "ArrowDown" || key === "ArrowLeft" || key === "ArrowRight" || key === "Enter" || key === "Space") {
+        e.preventDefault();
+        forwardKeyToGame(e, "keydown");
+        return;
+      }
+    }
+    if (isVideoActive()) {
+      var video = $("rewardVideo");
+      var ae = doc.activeElement;
+      var isBtn = ae && (ae.tagName === "BUTTON" || ae.tagName === "A");
+      if (video && !isBtn) {
+        if (key === "ArrowLeft") {
+          e.preventDefault();
+          try { video.currentTime = Math.max(0, (video.currentTime || 0) - 10); } catch (err) {}
+          return;
+        }
+        if (key === "ArrowRight") {
+          e.preventDefault();
+          try { video.currentTime = Math.min(video.duration || 1e9, (video.currentTime || 0) + 10); } catch (err) {}
+          return;
+        }
+        if (key === "Enter" || key === "Space" || key === "MediaPlayPause") {
+          e.preventDefault();
+          try { if (video.paused) { var p = video.play(); if (p && p.catch) p.catch(function(){}); } else { video.pause(); } } catch (err) {}
+          return;
+        }
+        if (key === "ArrowUp" || key === "ArrowDown") {
+          e.preventDefault();
+          var backBtn = $("rewardVideoBackBtn");
+          if (backBtn && visible(backBtn)) focusEl(backBtn);
+          return;
+        }
+      }
+      if (key === "ArrowUp" && isBtn) {
+        // 返回按钮按上/下回到视频
+        var vid = $("rewardVideo");
+        if (vid) { e.preventDefault(); focusEl(vid); return; }
+      }
+    }
+    var dir = null;
+    if (key === "ArrowLeft") dir = "left";
+    else if (key === "ArrowRight") dir = "right";
+    else if (key === "ArrowUp") dir = "up";
+    else if (key === "ArrowDown") dir = "down";
+    if (dir) {
+      e.preventDefault();
+      var now = Date.now();
+      if (now - navLockAt < 35) return;
+      navLockAt = now;
+      // 数字输入框：左右键不拦截（默认调整）；上下键调整数值
+      var ae2 = doc.activeElement;
+      if (ae2 && ae2.tagName === "INPUT" && ae2.type === "number") {
+        var step = parseInt(ae2.step || "1", 10) || 1;
+        var min = ae2.min !== "" ? parseInt(ae2.min, 10) : -1e9;
+        var max = ae2.max !== "" ? parseInt(ae2.max, 10) : 1e9;
+        if (dir === "up" || dir === "right") { ae2.value = Math.min(max, (parseInt(ae2.value, 10) || 0) + step); ae2.dispatchEvent(new Event("input", { bubbles: true })); }
+        else if (dir === "down" || dir === "left") { ae2.value = Math.max(min, (parseInt(ae2.value, 10) || 0) - step); ae2.dispatchEvent(new Event("input", { bubbles: true })); }
+        return;
+      }
+      moveFocus(dir);
+      return;
+    }
+    if (key === "Enter" || key === "Space") {
+      var ae3 = doc.activeElement;
+      if (!ae3 || ae3 === doc.body) { ensureFocus(true); ae3 = doc.activeElement; }
+      if (!ae3) return;
+      if (ae3.tagName === "VIDEO") {
+        e.preventDefault();
+        try { if (ae3.paused) ae3.play(); else ae3.pause(); } catch (err) {}
+        return;
+      }
+      if (ae3.tagName === "INPUT") {
+        var t = (ae3.getAttribute("type") || "").toLowerCase();
+        if (t === "checkbox" || t === "radio") { e.preventDefault(); ae3.click(); }
+        // 其他输入框交给系统软键盘
+        return;
+      }
+      if (ae3.tagName === "SELECT" || ae3.tagName === "TEXTAREA") return;
+      e.preventDefault();
+      activate(ae3);
+      scheduleRefresh(50);
+      setTimeout(function () { scheduleRefresh(30); }, 280);
+    }
+  }, true);
+
+  doc.addEventListener("keyup", function (e) {
+    if (isGameActive()) {
+      var k = normalizeKey(e);
+      if (k === "ArrowUp" || k === "ArrowDown" || k === "ArrowLeft" || k === "ArrowRight" || k === "Enter" || k === "Space") {
+        forwardKeyToGame(e, "keyup");
+      }
+    }
+  }, true);
+
+  doc.addEventListener("focusin", function (e) {
+    if (lastOverlayId) return;
+    var key = getScreenKey();
+    if (key && key !== "none" && key !== "none" && e.target && e.target !== doc.body && !isTopbarChrome(e.target)) screenFocusMemory[key] = e.target;
+  });
+
+  // 四六级底部标签切换后，把焦点送进新页面主操作区（而不是停在底部标签上）
+  doc.addEventListener("click", function (e) {
+    var navBtn = e.target && e.target.closest ? e.target.closest(".cet-nav-btn") : null;
+    if (!navBtn) return;
+    setTimeout(function () { ensureFocus(true); }, 90);
+  });
+
+  var gameFrame = getGameFrame();
+  if (gameFrame) {
+    gameFrame.addEventListener("load", function () {
+      scheduleRefresh(40);
+      setTimeout(prepareGameIframe, 120);
+    });
+  }
+  var rewardVideo = $("rewardVideo");
+  if (rewardVideo) {
+    ["play", "pause", "loadedmetadata", "seeking", "seeked", "loadstart"].forEach(function (evt) {
+      rewardVideo.addEventListener(evt, function () { setTimeout(syncVideoBackground, 0); });
+    });
+  }
+
+  // 首次进入 + DOM 变化时保持焦点
+  var rootObserver = new MutationObserver(function () { scheduleRefresh(70); });
+  rootObserver.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "hidden", "disabled"] });
+
+  setInterval(function () {
+    if (isVideoActive()) syncVideoBackground();
+    if (isGameActive()) prepareGameIframe();
+  }, 350);
+
+  doc.addEventListener("DOMContentLoaded", function () {
+    doc.body.classList.add("tv-mode");
+    var label = doc.querySelector(".debug-label");
+    if (label) label.textContent = "🎬 奖励天地（直接体验）";
+    var home = $("home-screen");
+    if (home && !$("tvHomeTips")) {
+      var tips = doc.createElement("div");
+      tips.id = "tvHomeTips";
+      tips.innerHTML = '<h4>🎮 电视遥控器操作</h4>' +
+        '<p><b>移动</b><span>方向键 ← ↑ ↓ → 移动焦点，选中框会高亮放大</span></p>' +
+        '<p><b>确认</b><span>按 <span class="tv-key">OK</span> 键进入 / 朗读 / 选择答案</span></p>' +
+        '<p><b>返回</b><span>按遥控器返回键逐级退回上一页</span></p>' +
+        '<p><b>点词</b><span>语文汉字、英语单词和四六级文章选中后按 OK 听发音</span></p>' +
+        '<p><b>家长</b><span>右上角 ⚙️ 设置可控制视频与游戏每日时长</span></p>';
+      home.appendChild(tips);
+    }
+    var v = $("rewardVideo");
+    if (v) v.setAttribute("tabindex", "0");
+    scheduleRefresh(80);
+  });
+  if (doc.readyState !== "loading") {
+    doc.body.classList.add("tv-mode");
+    scheduleRefresh(80);
+  }
+})();

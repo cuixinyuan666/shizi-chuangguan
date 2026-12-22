@@ -307,3 +307,17 @@ function updateResult(index) {
         </div>
     `;
 }
+
+
+// TV 遥控器：接收父级电视导航层派发的部件切换事件
+document.addEventListener('tv-select', function (e) {
+    if (!currentSet || !sliderEl) return;
+    var idx = e && e.detail && typeof e.detail.index === 'number' ? e.detail.index : 0;
+    idx = Math.max(0, Math.min(currentSet.items.length - 1, idx));
+    currentIndex = idx;
+    currentTranslate = (1 - currentIndex) * itemSize;
+    prevTranslate = currentTranslate;
+    sliderEl.style.transition = 'transform 0.22s ease-out';
+    setSliderPosition();
+    updateResult(currentIndex);
+});

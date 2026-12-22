@@ -1,0 +1,689 @@
+/* =========================================================
+   Android TV 专用横屏 / 遥控器焦点样式
+   仅在 body.tv-mode 下生效，手机版样式完全不受影响
+   ========================================================= */
+body.tv-mode {
+  --tv-pad: clamp(18px, 2.4vw, 48px);
+  --tv-gap: clamp(10px, 1.25vw, 26px);
+  background: linear-gradient(160deg, #fff7ec 0%, #ffe9d6 100%);
+}
+body.tv-mode #app {
+  max-width: none;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+body.tv-mode .topbar {
+  height: clamp(56px, 5.6vw, 108px);
+  padding: 0 var(--tv-pad);
+  flex: 0 0 auto;
+}
+body.tv-mode .brand { font-size: clamp(21px, 2vw, 38px); }
+body.tv-mode .topbar-actions { gap: clamp(8px, .8vw, 16px); }
+body.tv-mode .icon-btn {
+  width: clamp(42px, 3.4vw, 66px);
+  height: clamp(42px, 3.4vw, 66px);
+  border-radius: clamp(12px, 1vw, 20px);
+  font-size: clamp(20px, 1.7vw, 32px);
+}
+body.tv-mode .screen {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--tv-gap) var(--tv-pad);
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: var(--tv-gap);
+  animation: none !important;
+  scrollbar-width: none;
+}
+body.tv-mode .screen::-webkit-scrollbar { width: 0; height: 0; }
+body.tv-mode .bottom-nav {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  transform: none;
+  width: 100%;
+  max-width: none;
+  flex: 0 0 auto;
+  padding: 0 var(--tv-pad);
+  border-top: 2px solid #ffe2c8;
+  box-shadow: 0 -4px 18px rgba(140, 82, 30, .08);
+}
+body.tv-mode .nav-btn {
+  flex-direction: row;
+  gap: clamp(4px, .6vw, 12px);
+  font-size: clamp(14px, 1.25vw, 24px);
+  padding: clamp(10px, 1.05vw, 20px) 0;
+  border-radius: 14px;
+}
+body.tv-mode .nav-ico { font-size: clamp(18px, 1.7vw, 32px); }
+body.tv-mode .nav-btn.active { background: var(--chip-bg); }
+
+/* ---------- 通用字号 / 按钮 ---------- */
+body.tv-mode .big-btn {
+  font-size: clamp(17px, 1.5vw, 28px);
+  min-height: clamp(46px, 4.4vw, 82px);
+  padding: clamp(10px, 1.05vw, 20px) clamp(16px, 1.8vw, 34px);
+  border-radius: clamp(14px, 1.2vw, 24px);
+}
+body.tv-mode .big-btn.small { font-size: clamp(15px, 1.25vw, 23px); min-height: clamp(42px, 3.8vw, 70px); }
+body.tv-mode .back-btn,
+body.tv-mode .small-btn,
+body.tv-mode .ghost-btn {
+  font-size: clamp(14px, 1.2vw, 23px);
+  min-height: clamp(40px, 3.6vw, 66px);
+  padding: clamp(7px, .75vw, 14px) clamp(12px, 1.25vw, 24px);
+  border-radius: clamp(10px, .9vw, 18px);
+}
+body.tv-mode .ghost-btn { min-height: clamp(42px, 3.8vw, 70px); }
+body.tv-mode .list-head { margin: 2px 0 var(--tv-gap); gap: var(--tv-gap); }
+body.tv-mode .list-title { font-size: clamp(20px, 1.9vw, 36px); }
+body.tv-mode .list-title-inline { font-size: clamp(18px, 1.65vw, 30px); }
+body.tv-mode .subject-pill { font-size: clamp(12px, 1vw, 18px); padding: 5px 12px; }
+body.tv-mode .term-switch { border-radius: clamp(10px, .9vw, 18px); padding: 4px; }
+body.tv-mode .term-btn { font-size: clamp(14px, 1.15vw, 22px); padding: clamp(7px, .7vw, 13px) clamp(13px, 1.4vw, 26px); border-radius: 10px; }
+body.tv-mode .term-btn.sel { background: #fff; }
+
+/* ---------- 遥控器焦点高亮 ---------- */
+body.tv-mode button,
+body.tv-mode .hz,
+body.tv-mode .m-hz,
+body.tv-mode .mw-char,
+body.tv-mode .en-word,
+body.tv-mode .cet-token,
+body.tv-mode .review-chip,
+body.tv-mode .rr-ch,
+body.tv-mode .file-btn { outline: none !important; }
+body.tv-mode button:focus,
+body.tv-mode .lesson-card:focus,
+body.tv-mode .topic-card:focus,
+body.tv-mode .game-card:focus,
+body.tv-mode input:focus,
+body.tv-mode select:focus,
+body.tv-mode .rv-focus:focus {
+  box-shadow: 0 0 0 clamp(2px, .22vw, 4px) #fff, 0 0 0 clamp(4px, .46vw, 8px) #ff9d2e, 0 0 1.4vw rgba(255, 157, 46, .6) !important;
+  position: relative;
+  z-index: 4;
+  transform: scale(1.025);
+}
+body.tv-mode .opt-btn:focus,
+body.tv-mode .math-opt:focus {
+  border-color: #ff9d2e !important;
+  background: #fff7ec !important;
+  transform: scale(1.025);
+}
+body.tv-mode .opt-btn.correct:focus { background: #e3fbe9 !important; border-color: var(--good) !important; }
+body.tv-mode .opt-btn.wrong:focus { background: #ffe6e8 !important; border-color: var(--bad) !important; }
+body.tv-mode .hz:focus,
+body.tv-mode .m-hz:focus,
+body.tv-mode .mw-char:focus,
+body.tv-mode .en-word:focus,
+body.tv-mode .review-chip:focus,
+body.tv-mode .rr-ch:focus {
+  background: #ffd894 !important;
+  color: #4b2200 !important;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 5px #ff8a3d, 0 0 1.1vw rgba(255, 138, 61, .45) !important;
+  transform: none;
+}
+body.tv-mode .cet46-screen button:focus,
+body.tv-mode .cet-modal button:focus {
+  box-shadow: 0 0 0 clamp(2px, .22vw, 4px) #fff, 0 0 0 clamp(4px, .46vw, 8px) #f6c76a, 0 0 1.5vw rgba(246, 199, 106, .55) !important;
+}
+body.tv-mode .cet-token:focus {
+  background: rgba(90, 167, 255, .34) !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 5px #f6c76a, 0 0 1.2vw rgba(246, 199, 106, .45) !important;
+}
+body.tv-mode button:disabled:focus,
+body.tv-mode .limit-off:focus { box-shadow: none !important; transform: none; }
+
+/* ---------- 首页双栏 ---------- */
+body.tv-mode #home-screen.active {
+  display: grid;
+  grid-template-columns: 1.06fr .94fr;
+  grid-template-rows: auto auto 1fr auto;
+  gap: var(--tv-gap);
+  align-content: start;
+}
+body.tv-mode .home-card {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  margin: 0;
+  padding: clamp(18px, 1.8vw, 34px) clamp(18px, 2vw, 38px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-radius: clamp(18px, 1.5vw, 28px);
+}
+body.tv-mode .home-card .start-emoji { font-size: clamp(38px, 3.4vw, 66px); }
+body.tv-mode .home-card h1 { font-size: clamp(27px, 2.35vw, 46px); margin: 4px 0 2px; }
+body.tv-mode .home-card .lead { font-size: clamp(13px, 1.05vw, 20px); margin: 2px 0 clamp(8px, .8vw, 16px); line-height: 1.5; }
+body.tv-mode .stats-row { gap: clamp(6px, .6vw, 12px); margin: clamp(6px, .6vw, 12px) 0; }
+body.tv-mode .stat { padding: clamp(6px, .65vw, 12px) 4px; border-radius: 12px; }
+body.tv-mode .stat b { font-size: clamp(18px, 1.6vw, 30px); }
+body.tv-mode .stat span { font-size: clamp(11px, .9vw, 17px); }
+body.tv-mode .home-card .big-btn { min-height: clamp(44px, 4.1vw, 76px); font-size: clamp(17px, 1.45vw, 27px); }
+body.tv-mode .home-card .big-margin { margin-top: clamp(6px, .65vw, 13px); }
+body.tv-mode .home-subjects { grid-template-columns: 1fr 1fr; gap: clamp(7px, .75vw, 14px); margin: clamp(7px, .75vw, 14px) 0 4px; }
+body.tv-mode .subject-entry {
+  flex-direction: row;
+  justify-content: flex-start;
+  text-align: left;
+  gap: clamp(6px, .7vw, 12px);
+  padding: clamp(8px, .8vw, 15px) clamp(9px, .9vw, 16px);
+  border-radius: 14px;
+}
+body.tv-mode .subject-entry .se-icon { font-size: clamp(20px, 1.75vw, 32px); }
+body.tv-mode .subject-entry b { font-size: clamp(13px, 1.05vw, 20px); }
+body.tv-mode .subject-entry small { font-size: clamp(10px, .82vw, 15px); }
+body.tv-mode .debug-entry {
+  margin-top: clamp(7px, .75vw, 14px);
+  padding: clamp(7px, .7vw, 13px);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: clamp(6px, .6vw, 10px);
+}
+body.tv-mode .debug-label { flex: 1 0 100%; margin: 0; font-size: clamp(11px, .95vw, 18px); }
+body.tv-mode .debug-btn {
+  flex: 1;
+  font-size: clamp(12px, 1vw, 18px);
+  padding: clamp(7px, .65vw, 12px) clamp(8px, .8vw, 15px);
+  border-radius: 11px;
+  margin: 0;
+}
+body.tv-mode .version-tag { display: none; }
+body.tv-mode .review-card {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  padding: clamp(14px, 1.35vw, 25px);
+  border-radius: clamp(16px, 1.3vw, 24px);
+}
+body.tv-mode .review-card h3 { font-size: clamp(16px, 1.35vw, 26px); margin-bottom: clamp(6px, .65vw, 12px); }
+body.tv-mode .review-card .chips { margin-bottom: clamp(6px, .65vw, 12px); gap: 7px; min-height: 0; }
+body.tv-mode .review-chip { font-size: clamp(20px, 1.65vw, 32px); padding: 4px 10px; }
+body.tv-mode .review-chip small { font-size: clamp(10px, .8vw, 15px); }
+body.tv-mode .review-card .big-btn.small { width: 100%; }
+body.tv-mode .review-card .empty-tip { font-size: clamp(13px, 1.05vw, 20px); }
+body.tv-mode .home-tools {
+  grid-column: 2;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(7px, .75vw, 14px);
+  margin: 0;
+  align-content: start;
+}
+body.tv-mode .tool-card { padding: clamp(10px, .95vw, 18px); gap: clamp(7px, .7vw, 13px); }
+body.tv-mode .tc-icon { font-size: clamp(24px, 2.2vw, 40px); }
+body.tv-mode .tc-text b { font-size: clamp(14px, 1.15vw, 22px); }
+body.tv-mode .tc-text small { font-size: clamp(10px, .82vw, 15px); }
+body.tv-mode .tc-arrow { font-size: clamp(20px, 1.8vw, 32px); }
+body.tv-mode #tvHomeTips {
+  grid-column: 2;
+  grid-row: 3;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(6px, .65vw, 12px);
+  padding: clamp(12px, 1.2vw, 22px) clamp(14px, 1.4vw, 26px);
+  border-radius: clamp(15px, 1.25vw, 24px);
+  background: linear-gradient(145deg, #eef6ff, #e6f0ff);
+  border: 2px solid #cfe3ff;
+  color: #25527f;
+}
+body.tv-mode #tvHomeTips h4 {
+  margin: 0 0 2px;
+  font-size: clamp(14px, 1.2vw, 22px);
+  color: #2568a8;
+}
+body.tv-mode #tvHomeTips p {
+  margin: 0;
+  font-size: clamp(11px, .98vw, 18px);
+  line-height: 1.55;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+body.tv-mode #tvHomeTips p b { color: #1f6fbe; white-space: nowrap; }
+body.tv-mode #tvHomeTips .tv-key {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: #fff;
+  border: 1px solid #b9d4f3;
+  box-shadow: 0 1px 0 #9fc2ea;
+  font-size: .92em;
+  font-weight: 800;
+  color: #1d5f9f;
+}
+body.tv-mode #homeGoCet46 {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  margin: 0;
+  padding: clamp(10px, 1vw, 18px) clamp(14px, 1.4vw, 26px);
+  border-radius: clamp(14px, 1.1vw, 22px);
+}
+body.tv-mode .cet-entry-icon { width: clamp(36px, 3vw, 54px); height: clamp(36px, 3vw, 54px); font-size: clamp(20px, 1.8vw, 32px); }
+body.tv-mode .cet-entry-text b { font-size: clamp(14px, 1.25vw, 24px); }
+body.tv-mode .cet-entry-text small { font-size: clamp(10px, .85vw, 16px); }
+body.tv-mode .cet-entry-arrow { font-size: clamp(20px, 1.8vw, 32px); }
+
+/* ---------- 语文列表 / 阅读 / 测试 ---------- */
+body.tv-mode .lesson-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--tv-gap); }
+body.tv-mode .group-title { font-size: clamp(14px, 1.15vw, 22px); margin: 12px 0 8px; }
+body.tv-mode .lesson-card {
+  min-height: clamp(68px, 6.4vw, 122px);
+  padding: clamp(10px, 1vw, 18px) 8px;
+  border-radius: clamp(12px, 1.1vw, 20px);
+}
+body.tv-mode .lesson-card .lesson-num { font-size: clamp(10px, .8vw, 15px); top: 4px; left: 8px; }
+body.tv-mode .lesson-name { font-size: clamp(16px, 1.4vw, 26px); }
+body.tv-mode .reader-head h2 { font-size: clamp(23px, 2vw, 38px); }
+body.tv-mode .reader-meta { font-size: clamp(12px, 1vw, 18px); }
+body.tv-mode .reader-actions { gap: 8px; }
+body.tv-mode .reader-text {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: clamp(16px, 1.8vw, 34px) clamp(18px, 2vw, 40px);
+  border-radius: clamp(16px, 1.4vw, 26px);
+}
+body.tv-mode .reader-para {
+  font-size: clamp(23px, 2.15vw, 42px);
+  line-height: 1.95;
+  margin-bottom: clamp(8px, .9vw, 17px);
+}
+body.tv-mode .hz { border-radius: 7px; padding: 0 2px; }
+body.tv-mode .progress-wrap { margin: 4px 0 var(--tv-gap); }
+body.tv-mode .progress-text { font-size: clamp(14px, 1.15vw, 22px); margin-bottom: 5px; }
+body.tv-mode .progress-bar { height: clamp(8px, .7vw, 14px); }
+body.tv-mode .quiz-source { font-size: clamp(13px, 1.05vw, 20px); }
+body.tv-mode .char-card {
+  padding: clamp(12px, 1.3vw, 24px) 16px clamp(10px, 1.1vw, 20px);
+  margin-bottom: var(--tv-gap);
+  border-radius: clamp(16px, 1.4vw, 26px);
+}
+body.tv-mode .char-display { font-size: clamp(90px, 8.4vw, 164px); }
+body.tv-mode .speak-char {
+  width: clamp(38px, 3.2vw, 60px);
+  height: clamp(38px, 3.2vw, 60px);
+  font-size: clamp(18px, 1.6vw, 30px);
+  top: clamp(8px, .8vw, 16px); right: clamp(8px, .8vw, 16px);
+}
+body.tv-mode .options-grid { gap: clamp(10px, 1vw, 20px); }
+body.tv-mode .opt-btn {
+  font-size: clamp(22px, 2.1vw, 40px);
+  min-height: clamp(62px, 5.8vw, 108px);
+  padding: clamp(10px, 1vw, 19px) 10px;
+  border-radius: clamp(14px, 1.2vw, 22px);
+}
+body.tv-mode .feedback { font-size: clamp(16px, 1.35vw, 26px); min-height: 26px; margin-top: 8px; }
+body.tv-mode .back-btn.center { margin-top: var(--tv-gap); }
+body.tv-mode .summary-card { padding: clamp(22px, 2.4vw, 46px); }
+body.tv-mode .summary-emoji { font-size: clamp(42px, 4vw, 76px); }
+body.tv-mode .summary-card h2 { font-size: clamp(24px, 2.1vw, 40px); }
+body.tv-mode .summary-text { font-size: clamp(15px, 1.25vw, 23px); }
+
+/* ---------- 复习 / 错题本 ---------- */
+body.tv-mode .review-summary { font-size: clamp(13px, 1.1vw, 21px); }
+body.tv-mode .review-list { gap: 8px; }
+body.tv-mode .review-row { padding: clamp(9px, .9vw, 16px) clamp(10px, 1vw, 18px); border-radius: 14px; }
+body.tv-mode .rr-ch { font-size: clamp(17px, 1.45vw, 26px); }
+body.tv-mode .rr-ch small { font-size: clamp(10px, .85vw, 16px); }
+body.tv-mode .rr-bar { height: clamp(7px, .65vw, 12px); }
+body.tv-mode .wrong-row { padding: clamp(9px, .85vw, 15px) clamp(10px, 1vw, 18px); gap: 10px; }
+body.tv-mode .wr-subj { font-size: clamp(11px, .9vw, 16px); }
+body.tv-mode .wr-stem { font-size: clamp(13px, 1.05vw, 20px); }
+body.tv-mode .wr-times { font-size: clamp(11px, .9vw, 16px); }
+body.tv-mode .wr-del { font-size: clamp(16px, 1.3vw, 24px); padding: 4px 10px; }
+
+/* ---------- 数学 / 常识 / 英语通用结构 ---------- */
+body.tv-mode .math-pane { flex: 1 1 auto; min-height: 0; }
+body.tv-mode .math-toolbar { gap: 10px; margin-bottom: var(--tv-gap); }
+body.tv-mode .math-topics { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(8px, .85vw, 16px); align-content: start; padding-bottom: 8px; }
+body.tv-mode .topic-card {
+  margin: 0;
+  padding: clamp(10px, 1vw, 18px);
+  gap: clamp(8px, .8vw, 14px);
+  border-radius: clamp(13px, 1.1vw, 20px);
+}
+body.tv-mode .topic-card .tc-icon { width: clamp(36px, 3vw, 56px); height: clamp(36px, 3vw, 56px); font-size: clamp(20px, 1.7vw, 30px); }
+body.tv-mode .tc-body b { font-size: clamp(14px, 1.15vw, 21px); }
+body.tv-mode .tc-body small { font-size: clamp(10px, .86vw, 16px); }
+body.tv-mode .tc-meta { font-size: clamp(10px, .82vw, 15px); gap: 6px; }
+body.tv-mode .tc-arrow { font-size: clamp(19px, 1.65vw, 30px); }
+body.tv-mode .math-list { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(8px, .8vw, 14px); align-content: start; }
+body.tv-mode .math-card { margin: 0; padding: clamp(9px, .85vw, 15px); gap: 8px; border-radius: 14px; }
+body.tv-mode .mc-num { width: clamp(26px, 2.2vw, 38px); height: clamp(26px, 2.2vw, 38px); font-size: clamp(12px, 1vw, 18px); }
+body.tv-mode .mc-text { font-size: clamp(12px, 1vw, 19px); -webkit-line-clamp: 2; }
+body.tv-mode .grade-tabs { margin-bottom: var(--tv-gap); }
+body.tv-mode .grade-tabs .term-btn { font-size: clamp(13px, 1.05vw, 20px); padding: 8px 4px; }
+body.tv-mode .math-quiz-tools .small-btn { font-size: clamp(12px, 1vw, 19px); }
+body.tv-mode .math-quiz-tools .math-type-label { font-size: clamp(12px, 1vw, 19px); max-width: 36%; }
+body.tv-mode .math-stem-card { padding: clamp(12px, 1.2vw, 22px); border-radius: clamp(14px, 1.2vw, 22px); }
+body.tv-mode .math-stem { font-size: clamp(19px, 1.75vw, 34px); line-height: 1.7; }
+body.tv-mode .math-image svg { max-height: clamp(110px, 11vw, 210px); }
+body.tv-mode .math-answer-area { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(8px, .85vw, 16px); margin-top: var(--tv-gap); }
+body.tv-mode .math-opt {
+  font-size: clamp(19px, 1.65vw, 32px);
+  padding: clamp(10px, .95vw, 18px) clamp(12px, 1.1vw, 20px);
+  border-radius: clamp(12px, 1vw, 18px);
+  min-height: clamp(48px, 4.2vw, 78px);
+}
+body.tv-mode .math-feedback { font-size: clamp(16px, 1.35vw, 26px); min-height: 24px; margin-top: 8px; }
+body.tv-mode .math-explain { padding: clamp(10px, 1vw, 18px); font-size: clamp(13px, 1.1vw, 21px); margin-top: 8px; }
+body.tv-mode .math-round-result h2 { font-size: clamp(22px, 2vw, 38px); }
+body.tv-mode .math-round-stars { font-size: clamp(30px, 2.8vw, 54px); }
+body.tv-mode .math-round-result .summary-text { font-size: clamp(14px, 1.15vw, 22px); }
+body.tv-mode .math-round-result .big-btn { max-width: 62%; }
+body.tv-mode .review-explain { font-size: clamp(13px, 1.05vw, 20px); padding: clamp(10px, .95vw, 18px); }
+body.tv-mode .math-empty { font-size: clamp(14px, 1.1vw, 21px); }
+
+/* 英语启蒙 */
+body.tv-mode #english-screen.active,
+body.tv-mode #math-screen.active,
+body.tv-mode #general-screen.active { overflow: hidden; }
+body.tv-mode .english-list { padding-bottom: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: var(--tv-gap); align-content: start; }
+body.tv-mode .english-list .topic-card { margin-bottom: 0; }
+body.tv-mode .english-list .topic-card,
+body.tv-mode .math-topics .topic-card { }
+body.tv-mode .en-card-title { gap: 8px; }
+body.tv-mode .en-grade-badge { font-size: clamp(10px, .85vw, 16px); padding: 2px 8px; }
+body.tv-mode .en-preview { font-size: clamp(11px, .92vw, 17px); }
+body.tv-mode .en-learned { font-size: clamp(10px, .87vw, 16px); }
+body.tv-mode .en-mode-tabs { margin-bottom: var(--tv-gap); }
+body.tv-mode .en-mode-tabs .term-btn { font-size: clamp(14px, 1.15vw, 22px); padding: clamp(7px, .7vw, 13px) 8px; }
+body.tv-mode .en-letter-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(8px, .8vw, 14px); }
+body.tv-mode .en-letter-card { min-height: clamp(78px, 7vw, 128px); padding: clamp(7px, .7vw, 13px) 4px; border-radius: 16px; }
+body.tv-mode .en-letter-big { font-size: clamp(25px, 2.2vw, 40px); }
+body.tv-mode .en-letter-icon { font-size: clamp(20px, 1.8vw, 32px); }
+body.tv-mode .en-letter-count { font-size: clamp(10px, .85vw, 15px); }
+body.tv-mode .en-word-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(8px, .85vw, 15px); }
+body.tv-mode .en-vocab-card { padding: clamp(8px, .85vw, 15px) 6px; border-radius: 16px; }
+body.tv-mode .en-vocab-pic { font-size: clamp(40px, 3.8vw, 70px); }
+body.tv-mode .en-vocab-word { font-size: clamp(18px, 1.55vw, 29px); }
+body.tv-mode .en-vocab-ipa { font-size: clamp(11px, .92vw, 17px); min-height: 16px; }
+body.tv-mode .en-vocab-zh { font-size: clamp(13px, 1.1vw, 20px); }
+body.tv-mode .en-vocab-mark { font-size: clamp(10px, .82vw, 15px); }
+body.tv-mode .english-text { gap: clamp(7px, .7vw, 13px); }
+body.tv-mode .en-line { padding: clamp(9px, .85vw, 16px) clamp(10px, 1vw, 18px); border-radius: 15px; }
+body.tv-mode .en-sentence { font-size: clamp(18px, 1.6vw, 30px); line-height: 1.55; }
+body.tv-mode .en-line-speak { width: clamp(32px, 2.7vw, 50px); height: clamp(32px, 2.7vw, 50px); font-size: clamp(14px, 1.2vw, 22px); }
+body.tv-mode .en-zh { font-size: clamp(13px, 1.05vw, 20px); margin-top: 4px; }
+body.tv-mode .en-word-big { font-size: clamp(42px, 4vw, 76px); }
+body.tv-mode .en-ipa { font-size: clamp(18px, 1.6vw, 30px); }
+body.tv-mode .en-zh-badge { font-size: clamp(18px, 1.6vw, 30px); }
+body.tv-mode #englishTip,
+body.tv-mode #englishLetterTip { font-size: clamp(11px, .95vw, 18px); margin-top: 4px; }
+
+/* 常识 */
+body.tv-mode .gen-facts { max-height: clamp(100px, 12vh, 200px); padding: 8px; gap: 5px; }
+body.tv-mode .gen-fact { font-size: clamp(12px, 1vw, 18px); padding: 6px 10px; }
+body.tv-mode .gen-facts-title { font-size: clamp(12px, 1vw, 18px); }
+body.tv-mode .gen-answer-area { grid-template-columns: 1fr; }
+
+/* ---------- 通用弹窗 ---------- */
+body.tv-mode .modal { padding: 3vh 4vw; z-index: 80; }
+body.tv-mode .modal-card {
+  max-width: min(62vw, 900px);
+  max-height: 88vh;
+  padding: clamp(18px, 1.8vw, 34px) clamp(18px, 2vw, 36px);
+  border-radius: clamp(16px, 1.4vw, 26px);
+  overflow-y: auto;
+}
+body.tv-mode .modal-card h3 { font-size: clamp(20px, 1.9vw, 36px); margin-bottom: 12px; }
+body.tv-mode .popup-close {
+  width: clamp(34px, 2.8vw, 52px); height: clamp(34px, 2.8vw, 52px);
+  font-size: clamp(17px, 1.5vw, 28px); top: 10px; right: 10px; border-radius: 12px;
+}
+body.tv-mode .popup-char { font-size: clamp(90px, 8vw, 160px); }
+body.tv-mode .popup-pinyin { font-size: clamp(24px, 2.1vw, 40px); margin: 4px 0 10px; }
+body.tv-mode .math-word { font-size: clamp(20px, 1.8vw, 34px); padding: 8px 16px; margin: 4px 0 10px; }
+body.tv-mode .popup-tip { font-size: clamp(12px, 1vw, 18px); margin-top: 8px; }
+body.tv-mode .field-label { font-size: clamp(14px, 1.15vw, 22px); margin-bottom: 6px; }
+body.tv-mode .text-input { font-size: clamp(14px, 1.15vw, 22px); padding: 10px 12px; }
+body.tv-mode .field-tip { font-size: clamp(11px, .92vw, 17px); line-height: 1.55; margin: 7px 0; }
+body.tv-mode .preset-row { font-size: clamp(12px, 1vw, 18px); gap: 8px; margin-bottom: 10px; }
+body.tv-mode .preset-btn { font-size: clamp(12px, 1vw, 18px); padding: 8px 12px; }
+body.tv-mode .theme-switch { gap: 10px; margin: 6px 0 12px; }
+body.tv-mode .theme-btn { font-size: clamp(14px, 1.15vw, 22px); padding: 10px 4px; }
+body.tv-mode .parent-box { padding: clamp(10px, .95vw, 18px); margin-bottom: 10px; border-radius: 14px; }
+body.tv-mode .parent-box-title { font-size: clamp(13px, 1.05vw, 20px); margin-bottom: 7px; }
+body.tv-mode .parent-check { font-size: clamp(13px, 1.05vw, 20px); margin-bottom: 6px; }
+body.tv-mode .parent-check input { width: clamp(18px, 1.4vw, 26px); height: clamp(18px, 1.4vw, 26px); }
+body.tv-mode .parent-row { font-size: clamp(13px, 1.05vw, 20px); margin: 6px 0; }
+body.tv-mode .parent-row input { width: clamp(72px, 5.5vw, 100px); font-size: clamp(14px, 1.15vw, 22px); padding: 6px 8px; }
+body.tv-mode .parent-usage { font-size: clamp(11px, .92vw, 17px); margin: 6px 0; }
+body.tv-mode .backup-row { display: none; }
+body.tv-mode .modal-actions { gap: 12px; margin-top: 10px; }
+body.tv-mode .modal-actions .ghost-btn { min-height: 46px; }
+
+/* 英语单词弹窗 */
+body.tv-mode .en-word-big { font-size: clamp(48px, 4.2vw, 80px); }
+body.tv-mode .en-ipa { font-size: clamp(18px, 1.6vw, 30px); margin: 4px 0 10px; }
+body.tv-mode .en-zh-badge { font-size: clamp(20px, 1.8vw, 34px); padding: 8px 18px; margin-bottom: 12px; }
+body.tv-mode .char-popup .big-btn { display: inline-block; }
+
+/* ---------- 四六级独立成人界面 ---------- */
+body.tv-mode .cet46-screen.active { height: 100vh; height: 100dvh; }
+body.tv-mode .cet-header { padding: clamp(8px, .9vw, 16px) var(--tv-pad); gap: clamp(8px, .9vw, 16px); }
+body.tv-mode .cet-back-btn { font-size: clamp(13px, 1.05vw, 19px); padding: clamp(7px, .6vw, 12px) clamp(11px, 1vw, 18px); border-radius: 11px; }
+body.tv-mode .cet-brand { gap: 8px; }
+body.tv-mode .cet-brand-badge { font-size: clamp(10px, .85vw, 16px); padding: 3px 8px; }
+body.tv-mode .cet-brand b { font-size: clamp(16px, 1.35vw, 26px); }
+body.tv-mode .cet-icon-btn { width: clamp(38px, 3.2vw, 58px); height: clamp(38px, 3.2vw, 58px); font-size: clamp(17px, 1.5vw, 28px); border-radius: 13px; }
+body.tv-mode .cet-level-row { padding: clamp(7px, .75vw, 14px) var(--tv-pad) clamp(5px, .55vw, 10px); gap: 10px; }
+body.tv-mode .cet-level-btn { font-size: clamp(13px, 1.1vw, 20px); padding: clamp(6px, .55vw, 11px) clamp(11px, 1vw, 19px); border-radius: 10px; }
+body.tv-mode .cet-header-stat { font-size: clamp(12px, .95vw, 18px); }
+body.tv-mode .cet-body { padding: clamp(4px, .4vw, 8px) var(--tv-pad) clamp(12px, 1.2vw, 22px); }
+body.tv-mode .cet-nav { padding: 4px var(--tv-pad) 6px; gap: 6px; }
+body.tv-mode .cet-nav-btn { flex-direction: row; gap: 7px; padding: clamp(7px, .7vw, 13px) 0; border-radius: 14px; }
+body.tv-mode .cet-nav-btn span { font-size: clamp(18px, 1.6vw, 30px); }
+body.tv-mode .cet-nav-btn small { font-size: clamp(12px, 1.05vw, 20px); }
+body.tv-mode .cet-dashboard { gap: clamp(7px, .75vw, 14px); margin: 8px 0 var(--tv-gap); }
+body.tv-mode .cet-dash-item { padding: clamp(8px, .8vw, 15px) 4px; border-radius: 14px; gap: 3px; }
+body.tv-mode .cet-dash-item b { font-size: clamp(18px, 1.65vw, 32px); }
+body.tv-mode .cet-dash-item b small { font-size: clamp(10px, .85vw, 16px); }
+body.tv-mode .cet-dash-item span { font-size: clamp(11px, .92vw, 17px); }
+body.tv-mode .cet-section-head { margin: 8px 2px 10px; }
+body.tv-mode .cet-section-head h3 { font-size: clamp(18px, 1.55vw, 30px); }
+body.tv-mode .cet-section-head p { font-size: clamp(11px, .92vw, 17px); }
+body.tv-mode .cet-pill { font-size: clamp(11px, .9vw, 17px); padding: 3px 10px; }
+body.tv-mode .cet-card { padding: clamp(12px, 1.2vw, 22px); border-radius: clamp(14px, 1.2vw, 22px); margin-bottom: var(--tv-gap); }
+body.tv-mode .cet-label { font-size: clamp(12px, 1vw, 18px); }
+body.tv-mode .cet-muted { font-size: clamp(11px, .92vw, 17px); }
+body.tv-mode .cet-chip { font-size: clamp(10px, .82vw, 15px); padding: 2px 7px; }
+body.tv-mode .cet-btn-primary { font-size: clamp(15px, 1.25vw, 23px); padding: clamp(10px, .95vw, 18px) 14px; border-radius: 14px; }
+body.tv-mode .cet-btn-ghost { font-size: clamp(14px, 1.15vw, 21px); padding: clamp(9px, .85vw, 16px); border-radius: 13px; margin-top: 8px; }
+body.tv-mode .cet-btn-danger { font-size: clamp(14px, 1.15vw, 21px); padding: clamp(9px, .8vw, 15px); }
+body.tv-mode .cet-foot-note { font-size: clamp(11px, .9vw, 17px); padding: 10px 14px; }
+body.tv-mode .cet-info-card b { font-size: clamp(13px, 1.05vw, 20px); }
+body.tv-mode .cet-info-card p { font-size: clamp(11px, .92vw, 17px); }
+body.tv-mode .cet-article-list { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(8px, .85vw, 16px); }
+body.tv-mode .cet-article-card { padding: clamp(10px, 1vw, 18px); gap: 10px; border-radius: 16px; }
+body.tv-mode .cet-art-icon { width: clamp(38px, 3.1vw, 56px); height: clamp(38px, 3.1vw, 56px); font-size: clamp(20px, 1.65vw, 30px); border-radius: 13px; }
+body.tv-mode .cet-art-title { font-size: clamp(14px, 1.15vw, 21px); }
+body.tv-mode .cet-art-zh { font-size: clamp(11px, .92vw, 17px); }
+body.tv-mode .cet-art-desc { font-size: clamp(10px, .84vw, 15px); }
+body.tv-mode .cet-read-tag { font-size: clamp(9px, .78vw, 14px); }
+body.tv-mode .cet-art-arrow { font-size: clamp(20px, 1.65vw, 30px); }
+body.tv-mode .cet-reader-top { margin: 4px 0 8px; }
+body.tv-mode .cet-back-link { font-size: clamp(13px, 1.1vw, 20px); padding: 5px 0; }
+body.tv-mode .cet-reader-pos { font-size: clamp(11px, .9vw, 17px); }
+body.tv-mode .cet-article-hero { padding: clamp(10px, 1vw, 18px); gap: 12px; border-radius: 16px; }
+body.tv-mode .cet-hero-icon { width: clamp(38px, 3vw, 52px); height: clamp(38px, 3vw, 52px); font-size: clamp(20px, 1.65vw, 30px); }
+body.tv-mode .cet-hero-text h2 { font-size: clamp(18px, 1.6vw, 30px); }
+body.tv-mode .cet-hero-text p { font-size: clamp(11px, .95vw, 18px); }
+body.tv-mode .cet-reader-tools { gap: 8px; margin: 8px 0; }
+body.tv-mode .cet-tool-btn { font-size: clamp(11px, .95vw, 18px); padding: clamp(8px, .75vw, 14px); border-radius: 11px; }
+body.tv-mode .cet-article-body { gap: var(--tv-gap); }
+body.tv-mode .cet-para { padding: clamp(12px, 1.2vw, 22px); border-radius: clamp(14px, 1.2vw, 22px); }
+body.tv-mode .cet-sentence-block { padding-bottom: 10px; margin-bottom: 10px; }
+body.tv-mode .cet-sentence { font-size: clamp(17px, 1.55vw, 28px); line-height: 1.75; }
+body.tv-mode .cet-sent-zh { font-size: clamp(12px, 1.05vw, 20px); line-height: 1.6; }
+body.tv-mode .cet-reader-tip { font-size: clamp(11px, .9vw, 17px); padding: 10px 14px; }
+body.tv-mode .cet-plan-big b { font-size: clamp(28px, 2.5vw, 46px); }
+body.tv-mode .cet-plan-big span { font-size: clamp(12px, 1vw, 19px); }
+body.tv-mode .cet-plan-side { font-size: clamp(11px, .92vw, 17px); }
+body.tv-mode .cet-plan-side b { font-size: clamp(13px, 1.1vw, 21px); }
+body.tv-mode .cet-stage-card { padding: clamp(10px, .95vw, 18px); border-radius: 14px; }
+body.tv-mode .cet-stage-card > b { font-size: clamp(12px, 1vw, 19px); }
+body.tv-mode .cet-stage-card > p { font-size: clamp(11px, .92vw, 17px); }
+body.tv-mode .cet-stage-flow .cet-stage-pill { font-size: clamp(9px, .8vw, 15px); padding: 3px 8px; }
+body.tv-mode .cet-session-top { margin: 4px 0 8px; }
+body.tv-mode .cet-word-card { padding: clamp(12px, 1.2vw, 22px); border-radius: 18px; }
+body.tv-mode .cet-word-hint { font-size: clamp(11px, .92vw, 17px); }
+body.tv-mode .cet-word-main { font-size: clamp(34px, 3.1vw, 58px); margin: 10px 0 2px; }
+body.tv-mode .cet-word-phon { font-size: clamp(15px, 1.25vw, 23px); }
+body.tv-mode .cet-speak-btn { font-size: clamp(12px, 1vw, 18px); padding: 6px 14px; }
+body.tv-mode .cet-new-options { gap: 8px; margin-top: 10px; }
+body.tv-mode .cet-new-opt { font-size: clamp(14px, 1.2vw, 22px); padding: clamp(9px, .85vw, 16px) clamp(11px, 1vw, 18px); border-radius: 13px; }
+body.tv-mode .cet-feedback { font-size: clamp(12px, 1.05vw, 20px); padding: 9px 12px; }
+body.tv-mode .cet-feedback small { font-size: clamp(11px, .9vw, 17px); }
+body.tv-mode .cet-review-zh { font-size: clamp(15px, 1.25vw, 23px); }
+body.tv-mode .cet-rate-row { gap: 8px; }
+body.tv-mode .cet-rate-btn { padding: clamp(9px, .85vw, 16px) 6px; border-radius: 13px; }
+body.tv-mode .cet-rate-btn b { font-size: clamp(15px, 1.2vw, 22px); }
+body.tv-mode .cet-rate-btn small { font-size: clamp(10px, .85vw, 16px); }
+body.tv-mode .cet-profile-hero { padding: clamp(12px, 1.2vw, 22px); }
+body.tv-mode .cet-profile-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+body.tv-mode .cet-profile-cell { padding: 10px 4px; }
+body.tv-mode .cet-profile-cell b { font-size: clamp(18px, 1.5vw, 28px); }
+body.tv-mode .cet-profile-cell span { font-size: clamp(10px, .85vw, 16px); }
+body.tv-mode .cet-daily-options, body.tv-mode .cet-level-options { gap: 8px; }
+body.tv-mode .cet-daily-btn, body.tv-mode .cet-level-opt { font-size: clamp(12px, 1vw, 19px); padding: 9px 6px; }
+body.tv-mode .cet-modal { padding: 3vh 4vw; }
+body.tv-mode .cet-modal-card {
+  max-width: min(64vw, 920px);
+  max-height: 88vh;
+  padding: clamp(18px, 1.8vw, 34px) clamp(18px, 2vw, 36px);
+  border-radius: 22px;
+}
+body.tv-mode .cet-modal-x { width: clamp(34px, 2.7vw, 50px); height: clamp(34px, 2.7vw, 50px); font-size: clamp(17px, 1.4vw, 26px); }
+body.tv-mode .cet-word-label { font-size: clamp(12px, 1vw, 18px); }
+body.tv-mode .cet-word-big { font-size: clamp(38px, 3.4vw, 64px); }
+body.tv-mode .cet-modal-phon { font-size: clamp(16px, 1.35vw, 25px); }
+body.tv-mode .cet-word-zh { font-size: clamp(16px, 1.35vw, 26px); line-height: 1.6; }
+body.tv-mode .cet-word-ctx { font-size: clamp(12px, 1.05vw, 20px); line-height: 1.6; }
+body.tv-mode .cet-modal-actions { gap: 10px; }
+body.tv-mode .cet-trans-title { font-size: clamp(20px, 1.75vw, 32px); }
+body.tv-mode .cet-trans-body { font-size: clamp(15px, 1.25vw, 24px); line-height: 1.8; }
+body.tv-mode .cet-quiz-badge { font-size: clamp(13px, 1.1vw, 21px); padding: 5px 10px; }
+body.tv-mode .cet-quiz-question { font-size: clamp(15px, 1.2vw, 22px); }
+body.tv-mode .cet-quiz-word { font-size: clamp(44px, 4vw, 76px); }
+body.tv-mode .cet-quiz-tip { font-size: clamp(13px, 1.05vw, 20px); }
+body.tv-mode .cet-quiz-options { gap: 9px; }
+body.tv-mode .cet-qopt { font-size: clamp(15px, 1.25vw, 23px); padding: clamp(10px, .95vw, 18px) 12px; border-radius: 14px; }
+body.tv-mode .cet-qopt-letter { width: clamp(26px, 2.1vw, 38px); height: clamp(26px, 2.1vw, 38px); font-size: clamp(12px, 1vw, 19px); }
+body.tv-mode .cet-quiz-answer { font-size: clamp(14px, 1.15vw, 21px); padding: 10px 12px; }
+body.tv-mode .cet-quiz-continue { font-size: clamp(15px, 1.25vw, 23px); padding: 11px 14px; margin-top: 10px; }
+
+/* ---------- 奖励 / 游戏中心 / 视频 ---------- */
+body.tv-mode .screen.reward { padding: 0; }
+body.tv-mode .reward-inner { padding: clamp(12px, 1.2vw, 22px) var(--tv-pad); gap: 10px; }
+body.tv-mode .reward-choice { max-width: min(60vw, 940px); }
+body.tv-mode .reward-choice h2 { font-size: clamp(28px, 2.5vw, 48px); margin: 4px 0; }
+body.tv-mode .reward-reason { font-size: clamp(15px, 1.3vw, 25px); margin-bottom: 12px; }
+body.tv-mode .reward-option { padding: clamp(12px, 1.1vw, 21px) clamp(15px, 1.4vw, 26px); border-radius: clamp(15px, 1.3vw, 24px); gap: 14px; margin-bottom: 10px; }
+body.tv-mode .ro-icon { width: clamp(44px, 3.8vw, 72px); height: clamp(44px, 3.8vw, 72px); font-size: clamp(26px, 2.4vw, 44px); border-radius: 16px; }
+body.tv-mode .ro-text b { font-size: clamp(19px, 1.7vw, 32px); }
+body.tv-mode .ro-text small { font-size: clamp(12px, 1.05vw, 20px); }
+body.tv-mode .ro-arrow { font-size: clamp(26px, 2.2vw, 42px); }
+body.tv-mode .reward-note { font-size: clamp(11px, .95vw, 18px); margin-top: 10px; }
+body.tv-mode .reward-choice .ghost-btn { font-size: clamp(14px, 1.2vw, 22px); }
+body.tv-mode .reward-limit-tip { font-size: clamp(13px, 1.1vw, 21px); max-width: min(60vw, 900px); padding: 9px 14px; }
+body.tv-mode .reward-fallback h2 { font-size: clamp(30px, 2.6vw, 50px); }
+body.tv-mode .reward-fallback p { font-size: clamp(17px, 1.4vw, 27px); }
+body.tv-mode .reward-fallback .big-btn { margin-top: 12px; }
+body.tv-mode .game-center { max-width: none; width: 100%; height: 100%; padding: 0; }
+body.tv-mode #gameCenterWrap { max-width: min(94vw, 1680px); margin: 0 auto; padding: 0 0 16px; height: 100%; overflow-y: auto; }
+body.tv-mode #gameCenterWrap .game-head { padding: 4px 0 10px; gap: 10px; }
+body.tv-mode .game-count-tip { grid-column: 1 / -1; font-size: clamp(12px, 1.05vw, 20px); margin: 2px 2px 10px; }
+body.tv-mode .game-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(9px, .9vw, 16px); }
+body.tv-mode .game-card { margin: 0; padding: clamp(10px, 1vw, 18px); gap: 10px; border-radius: clamp(14px, 1.2vw, 22px); }
+body.tv-mode .gc-icon { width: clamp(40px, 3.5vw, 66px); height: clamp(40px, 3.5vw, 66px); font-size: clamp(24px, 2.2vw, 42px); border-radius: 15px; }
+body.tv-mode .gc-text b { font-size: clamp(16px, 1.35vw, 26px); }
+body.tv-mode .gc-text small { font-size: clamp(10px, .9vw, 17px); }
+body.tv-mode .gc-text em { font-size: clamp(10px, .82vw, 15px); }
+body.tv-mode .gc-arrow { font-size: clamp(22px, 1.8vw, 34px); }
+
+/* 游戏全屏 iframe：顶栏紧凑 */
+body.tv-mode #rewardGameWrap { background: #1b2142; }
+body.tv-mode #rewardGameWrap .game-head {
+  height: clamp(40px, 3.4vw, 64px);
+  padding: 0 var(--tv-pad);
+}
+body.tv-mode #rewardGameWrap .ghost-btn { min-height: 32px; padding: 5px 12px; font-size: clamp(12px, 1vw, 18px); }
+body.tv-mode #rewardGameWrap .game-title { font-size: clamp(14px, 1.15vw, 21px); }
+
+/* 奖励视频：16:9 舞台 + 模糊背景 + 两侧标题提示 */
+body.tv-mode #rewardVideoWrap {
+  position: fixed; inset: 0; z-index: 35;
+  width: 100vw; height: 100vh; height: 100dvh; max-width: none;
+  background: #120c25; align-items: stretch; justify-content: flex-start;
+  gap: 0; overflow: hidden;
+}
+body.tv-mode .reward-inner { position: absolute; inset: 0; z-index: 1; }
+body.tv-mode .video-stage {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden; background: radial-gradient(circle at 50% 50%, #3a2468, #140d2a 75%);
+}
+body.tv-mode .tv-video-bg {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%; object-fit: cover;
+  filter: blur(42px) brightness(.46) saturate(1.35);
+  transform: scale(1.28); opacity: .78;
+  z-index: 0; pointer-events: none;
+}
+body.tv-mode .reward-video {
+  position: relative; z-index: 2;
+  height: min(88vh, 92dvh);
+  max-height: calc(100dvh - clamp(56px, 5.6vw, 104px));
+  max-width: 42vw;
+  width: auto;
+  aspect-ratio: 9 / 16;
+  object-fit: contain;
+  border-radius: clamp(16px, 1.5vw, 28px);
+  box-shadow: 0 24px 70px rgba(0,0,0,.65), 0 0 0 clamp(2px, .2vw, 4px) rgba(255,255,255,.16);
+  background: #000;
+}
+body.tv-mode #rewardVideo:focus {
+  box-shadow: 0 0 0 4px #fff, 0 0 0 8px #ff9d2e, 0 24px 70px rgba(0,0,0,.65) !important;
+}
+body.tv-mode .tv-video-side {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  width: 26vw; max-width: 420px; z-index: 3;
+  color: #fff; pointer-events: none;
+  text-shadow: 0 3px 18px rgba(0,0,0,.55);
+}
+body.tv-mode .tv-video-side.left { left: 5.2vw; text-align: left; }
+body.tv-mode .tv-video-side.right { right: 5.2vw; text-align: right; }
+body.tv-mode .tv-video-badge {
+  display: inline-block; padding: 6px 13px; border-radius: 999px;
+  background: rgba(255,209,102,.18); border: 1px solid rgba(255,209,102,.48);
+  color: #ffd68a; font-weight: 800; font-size: clamp(12px, 1.05vw, 20px); margin-bottom: 10px;
+}
+body.tv-mode .tv-video-side h2 { margin: 0 0 8px; font-size: clamp(26px, 2.6vw, 48px); line-height: 1.25; color: #fff7e8; }
+body.tv-mode .tv-video-side p { margin: 0 0 8px; font-size: clamp(14px, 1.25vw, 23px); line-height: 1.6; color: #f4e7ff; }
+body.tv-mode .tv-video-tip-title { font-size: clamp(15px, 1.35vw, 25px); font-weight: 800; color: #ffd68a; margin-bottom: 8px; }
+body.tv-mode .tv-video-side p.tv-video-note { margin-top: 14px; font-size: clamp(11px, .95vw, 18px); color: #cbb9de; }
+body.tv-mode .video-back-btn {
+  position: fixed; top: clamp(12px, 1.2vw, 22px); left: var(--tv-pad); z-index: 8;
+  min-height: clamp(38px, 3.2vw, 58px); padding: 7px 16px;
+  font-size: clamp(13px, 1.05vw, 20px); border-radius: 12px;
+}
+body.tv-mode .reward-loading { z-index: 4; font-size: clamp(16px, 1.35vw, 26px); }
+body.tv-mode .video-tip { font-size: clamp(11px, .95vw, 18px); }
+
+/* 设置/规则等小屏高度适配 */
+@media (max-height: 620px) and (orientation: landscape) {
+  body.tv-mode .debug-entry { display: none; }
+}

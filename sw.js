@@ -1,10 +1,12 @@
 // 小学生识字闯关 —— Service Worker（缓存应用外壳，支持离线当 App 用）
 // 发布新版本时请同步修改 CACHE 版本号，旧缓存会在 activate 时清理
-const CACHE = "shizi-v2.20.0";
+const CACHE = "shizi-v2.21.0";
 const SHELL = [
   "./",
   "./index.html",
   "./css/style.css",
+  "./css/tv.css",
+  "./js/platform.js",
   "./js/theme.js",
   "./js/lessons.js",
   "./js/progress.js",
@@ -23,6 +25,7 @@ const SHELL = [
   "./js/cet46-quiz.js",
   "./js/cet46-articles.js",
   "./js/cet46-words-data.js",
+  "./js/tv-mode.js",
   "./manifest.webmanifest",
   "./assets/icon-192.png",
   "./assets/icon-512.png",

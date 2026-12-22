@@ -542,6 +542,11 @@
     else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { e.preventDefault(); arrow('up'); }
     else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { e.preventDefault(); arrow('down'); }
     else if (e.key === 'z' || e.key === 'Z') { undoMove(); }
+    else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (status === 'ready' || status === 'over') newGame();
+      else if (status === 'paused' || status === 'won') ovBtn.click();
+    }
   });
   document.querySelectorAll('.pad-btn').forEach(function (btn) {
     btn.addEventListener('click', function () { arrow(btn.getAttribute('data-dir')); });

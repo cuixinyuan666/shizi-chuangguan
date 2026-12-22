@@ -163,14 +163,27 @@ Vue.createApp({
           this.strokeStatus = null
           listHanzi(document.getElementById('stroke-list'), this.currItem.w, 46)
           aniHanzi(document.getElementById('stroke-ani'), this.currItem.w, 160)
-          writeHanzi(document.getElementById('stroke-write'), this.currItem.w, 180, (_, finish, total) => {
-            this.strokeStatus = [finish, total]
-            if (finish === total) {
+          const isTvStroke = !!(window.parent && window.parent !== window && window.parent.__TV_MODE__)
+          if (isTvStroke) {
+            const sw = document.getElementById('stroke-write')
+            if (sw) sw.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;min-height:140px;font-size:20px;font-weight:800;color:#c25a00;text-align:center;line-height:1.5;">✨ 正在播放笔顺演示<br>看完自动完成本关</div>'
+            setTimeout(() => {
+              if (this.gameType !== 'stroke') return
+              this.strokeStatus = [1, 1]
               playAudio('correct')
               playAudio('correct-stroke')
               if (!this.gameStep.includes(1)) this.gameStep.push(1)
-            }
-          })
+            }, 1800)
+          } else {
+            writeHanzi(document.getElementById('stroke-write'), this.currItem.w, 180, (_, finish, total) => {
+              this.strokeStatus = [finish, total]
+              if (finish === total) {
+                playAudio('correct')
+                playAudio('correct-stroke')
+                if (!this.gameStep.includes(1)) this.gameStep.push(1)
+              }
+            })
+          }
         }
         if (type === 'listen') {
           setTimeout(() => speakText(this.currItem.w, 3), isPlayTip ? 2200 : 500)

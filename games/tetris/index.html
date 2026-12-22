@@ -219,7 +219,7 @@
   function applySize() {
     var rect = stage.getBoundingClientRect();
     var pad = 8;
-    cell = Math.min((rect.width - pad * 2) / COLS, (rect.height - pad * 2) / ROWS, 38);
+    cell = Math.min((rect.width - pad * 2) / COLS, (rect.height - pad * 2) / ROWS, window.__TV_MODE__ ? 43 : 38);
     cell = Math.floor(cell * 2) / 2;
     cell = Math.max(12, cell);
     boardW = cell * COLS; boardH = cell * ROWS;

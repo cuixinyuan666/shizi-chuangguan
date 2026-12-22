@@ -1591,6 +1591,9 @@
         leaveRewardToHome();
         return true;
       }
+      if (state.screen === "wrongBook" || state.screen === "mixed" || state.screen === "mixed-result") {
+        showScreen("home"); return true;
+      }
       if (state.screen === "reader") {
         renderList(); showScreen("list"); return true;
       }

@@ -178,7 +178,8 @@
 
   function resize() {
     var rect = stage.getBoundingClientRect();
-    var avail = Math.min(rect.width - 14, rect.height - 14, 560);
+    var tvCap = window.__TV_MODE__ ? 820 : 560;
+    var avail = Math.min(rect.width - 14, rect.height - 14, tvCap);
     boardSize = Math.max(220, Math.floor(avail));
     cell = boardSize / N;
     dpr = Math.min(window.devicePixelRatio || 1, 3);
