@@ -38,6 +38,15 @@
   var sessionCorrect = 0;
   var roundCelebrated = false;
 
+  // ---------- 同题型巩固（答错→答对→换一题同类型→答对才进下一类型，循环）----------
+  var missed = {};             // { 题目id: true }：本题本次作答过程中曾经答错过
+  var reinforceCount = 0;      // 本轮已插入的巩固题数
+  var reinforceNotified = false; // 是否已告知小朋友"会再出一题、答对才能继续"
+  var awaitingCorrect = false; // 当前题解错后还没答对：不允许滑到下一类型
+  var MAX_REINFORCE = 60;      // 防异常膨胀的保护上限
+  var TIP_FIRST_WRONG = "小朋友，这道题先答对哦～我再给你出一道同类型的题，那题答对了才能接着往下做！";
+  var TIP_VARIANT = "小朋友，我再给你出一道同类型的题哦～这题答对了，才能继续答接下来的问题！";
+
   // ---------- 基础数据 ----------
   function loadAnswered() {
     try {
@@ -318,8 +327,40 @@
     playlistReturn = returnTo;
     combo = 0;
     sessionCorrect = 0;
+    missed = {};
+    reinforceCount = 0;
+    reinforceNotified = false;
+    clearReinforceTip();
     showQuizBase();
     openQuestion(playlist[playlistIndex]);
+  }
+
+  // ---------- 同题型巩固：提示条 + 变体题生成 ----------
+  function showReinforceTip(text, speakIt) {
+    var el = $("mathReinforceTip");
+    if (!el) return;
+    el.textContent = text;
+    el.classList.remove("hidden");
+    if (speakIt) {
+      // 稍延迟，避开 openQuestion 里的 stopSpeaking 竞态
+      setTimeout(function () {
+        if ($("mathQuizScreen") && !$("mathQuizScreen").classList.contains("hidden") &&
+            el.textContent === text) speak(text);
+      }, 420);
+    }
+  }
+  function clearReinforceTip() {
+    var el = $("mathReinforceTip");
+    if (el) { el.textContent = ""; el.classList.add("hidden"); }
+  }
+  function makeReinforce(src) {
+    if (!window.MathVariants || reinforceCount >= MAX_REINFORCE) return null;
+    var used = {};
+    playlist.forEach(function (q) { used[window.MathVariants.stemText(q)] = true; });
+    var v = window.MathVariants.make(src, { used: used, seed: reinforceCount });
+    if (!v) return null;
+    reinforceCount++;
+    return v;
   }
 
   // ---------- 打开题目 ----------
@@ -343,12 +384,19 @@
     $("mathCharModal").classList.add("hidden");
     currentQ = q;
     settled = false;
+    // 曾答错过但还没"答对兑换"的题，滑回来时仍要求先答对
+    awaitingCorrect = !!missed[q.id];
     $("mathBackBtn").textContent = playlistReturn === "round" ? "‹ 退出闯关"
       : (playlistReturn === "wrong" ? "‹ 返回错题本" : "‹ 返回本章");
     renderSegments($("mathStem"), q.stem, true);
     var t = topicMap[q.topic] || { name: "" };
     var kind = q.type === "image" ? "看图题" : (isJudge(q) ? "判断题" : "选择题");
-    $("mathTypeLabel").textContent = t.name + " · " + kind + " · " + (playlistIndex + 1) + "/" + playlist.length;
+    $("mathTypeLabel").textContent = t.name + " · " + kind +
+      (q.__isVariant ? " · 🔁 同类型巩固" : "") + " · " + (playlistIndex + 1) + "/" + playlist.length;
+    // 巩固题：显眼提示"这题答对了才能继续往下做"
+    if (q.__isVariant) showReinforceTip(TIP_VARIANT, true);
+    else if (awaitingCorrect) showReinforceTip(TIP_FIRST_WRONG, false);
+    else clearReinforceTip();
     // 图片题：题干下方显示 SVG 图形
     var imgBox = $("mathImage");
     if (q.type === "image" && q.image) {
@@ -454,14 +502,32 @@
     if (!currentQ || settled) return;
     settled = true;
     var correct = (val === currentQ.answer);
-    answered[currentQ.id] = correct;
-    saveAnswered();
-    if (roundInfo && correct) roundInfo.right++;
+    var isVariant = !!currentQ.__isVariant;
+    // 巩固题是临时生成的（id 不在题库里）：不写章节进度，也不计入随机闯关成绩
+    if (!isVariant) { answered[currentQ.id] = correct; saveAnswered(); }
+    if (roundInfo && correct && !isVariant) roundInfo.right++;
+    var wasMissed = !!missed[currentQ.id];
     var fb = $("mathFeedback");
     if (correct) {
       combo++;
       sessionCorrect++;
-      fb.textContent = "✅ 答对啦！" + (combo >= 2 ? " 连对 " + combo + " 题！" : "");
+      awaitingCorrect = false;
+      var extra = "";
+      // 关键：这题曾经答错过 → 答对后立刻插入一道"同题型、换名字换数字"的巩固题，
+      // 只有巩固题也答对，才会继续到下一类型（巩固题再答错又答对，则继续循环出变体）
+      if (wasMissed) {
+        var vq = makeReinforce(currentQ);
+        if (vq) {
+          delete missed[currentQ.id]; // 已兑换，避免返回本题时重复插入
+          playlist.splice(playlistIndex + 1, 0, vq);
+          extra = " 小朋友，我再给你出一题哦～";
+          showReinforceTip(TIP_VARIANT, false);
+          // 序列变长了，进度分母同步刷新
+          var lab = $("mathTypeLabel");
+          lab.textContent = lab.textContent.replace(/\d+\/\d+$/, (playlistIndex + 1) + "/" + playlist.length);
+        }
+      }
+      fb.textContent = "✅ 答对啦！" + (combo >= 2 ? " 连对 " + combo + " 题！" : "") + extra;
       fb.className = "math-feedback good";
       if (window.playAnswerSound) {
         window.playAnswerSound(true, combo, { firstInSession: sessionCorrect === 1 });
@@ -471,13 +537,17 @@
       }
     } else {
       combo = 0;
+      missed[currentQ.id] = true;
+      awaitingCorrect = true; // 答对之前不让滑到下一类型
+      // 从第一次答错起就提醒：答对后还会再出一道同类型的题，那题也答对才能继续
+      if (!reinforceNotified) { reinforceNotified = true; showReinforceTip(TIP_FIRST_WRONG, true); }
       // 答错：不给任何正确答案提示，只温和鼓励，打乱选项让孩子重新选
       fb.textContent = "再想想哦～";
       fb.className = "math-feedback bad";
       if (window.playAnswerSound) window.playAnswerSound(false);
       settled = false; // 允许重新作答
-      // 记入全局错题本
-      if (window.Progress && window.Progress.recordWrongQuestion) {
+      // 记入全局错题本（巩固题是临时题，不写无效 id）
+      if (!isVariant && window.Progress && window.Progress.recordWrongQuestion) {
         window.Progress.recordWrongQuestion("math:" + currentQ.id, "数学", problemStemText(currentQ));
       }
       renderMathOptions(currentQ); // 选项重新乱序
@@ -518,6 +588,10 @@
   // 跳到当前练习序列的下一题；已是最后一题则结算/返回列表
   function nextQuestion() {
     clearAutoNext();
+    if (awaitingCorrect) {
+      showReinforceTip("小朋友，先把这道题答对哦～答对了才能继续答接下来的问题！", false);
+      return;
+    }
     if (playlistIndex + 1 < playlist.length) {
       playlistIndex++;
       openQuestion(playlist[playlistIndex]);

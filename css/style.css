@@ -418,6 +418,8 @@ html, body {
 .mc-text { flex: 1; font-size: 15px; color: var(--ink); line-height: 1.5; overflow-wrap: anywhere; }
 .mc-badge { flex: 0 0 auto; font-size: 18px; }
 .math-type-label { font-size: 15px; font-weight: 800; color: var(--primary-d); }
+/* 同题型巩固提示：答错后一直提醒"答对才能继续" */
+.math-reinforce-tip { background: linear-gradient(90deg, #fff3d6, #ffe9f1); border: 3px solid #ffc46b; border-radius: 14px; padding: 10px 14px; margin: 8px 0 4px; font-size: 17px; font-weight: 800; color: #a34d09; line-height: 1.6; box-shadow: 0 3px 10px rgba(255,157,46,.16); }
 .math-stem-card { background: var(--card); border-radius: 18px; padding: 14px 14px; box-shadow: var(--shadow); margin: 8px 0 12px; }
 .math-stem { font-size: 20px; line-height: 1.8; color: var(--ink); }
 .math-image { display: flex; justify-content: center; padding: 8px 0 4px; }
