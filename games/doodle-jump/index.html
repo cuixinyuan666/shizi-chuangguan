@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>涂鸦跳跳乐 · 恩维安安</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="game-wrapper">
+  <div class="game-ui">
+    <span class="score-label">分数</span>
+    <span id="scoreEl" class="score-value">0</span>
+    <span class="high-score-label">最高</span>
+    <span id="highScoreEl" class="high-score-value">0</span>
+  </div>
+  <canvas id="gameCanvas" width="480" height="600" aria-label="涂鸦跳跳乐游戏画面"></canvas>
+  <div class="mobile-controls" id="mobileControls">
+    <button type="button" class="ctrl-btn ctrl-left" id="btnLeft" aria-label="向左移动">←</button>
+    <button type="button" class="ctrl-btn ctrl-right" id="btnRight" aria-label="向右移动">→</button>
+  </div>
+  <div id="startOverlay" class="overlay overlay-start">
+    <h1>涂鸦跳跳乐</h1>
+    <p>按 <kbd>←</kbd> <kbd>→</kbd> 左右移动，踩上平台跳得更高！</p>
+    <p class="mobile-hint">手机上点下方箭头移动</p>
+    <button type="button" id="startBtn" class="btn-start">开始游戏</button>
+  </div>
+  <div id="gameOverOverlay" class="overlay overlay-gameover hidden">
+    <h2>游戏结束</h2>
+    <p>得分：<span id="finalScoreEl">0</span></p>
+    <button type="button" id="restartBtn" class="btn-start">再来一局</button>
+  </div>
+</div>
+<script src="script.js"></script>
+</body>
+</html>

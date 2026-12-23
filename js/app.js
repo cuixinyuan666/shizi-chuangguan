@@ -65,6 +65,9 @@
     { id: "memory", name: "记忆翻牌", icon: "🃏", desc: "翻开卡片找相同，锻炼记忆力", path: "games/memory/index.html" },
     { id: "connect-four", name: "四子棋", icon: "🔴", desc: "红黄轮流落子，连成四子获胜", path: "games/connect-four/index.html" },
     { id: "sokoban", name: "推箱子", icon: "📦", desc: "100 关经典益智，把箱子推到目标点", path: "games/sokoban/index.html" },
+    { id: "pacman", name: "吃豆人", icon: "🟡", desc: "经典迷宫吃豆，躲开幽灵闯 12 关", path: "games/pacman/index.html" },
+    { id: "tower-game", name: "盖楼大挑战", icon: "🏢", desc: "看准时机按 OK，一块块盖起摩天大楼", path: "games/tower-game/index.html" },
+    { id: "doodle-jump", name: "涂鸦跳跳乐", icon: "🐸", desc: "左右移动踩平台，越跳越高", path: "games/doodle-jump/index.html" },
     { id: "brick", name: "弹球打砖块", icon: "🏓", desc: "遥控器左右移动挡板，弹球击碎砖块", path: "games/brick/index.html" },
     { id: "game2048", name: "数字叠叠乐", icon: "🔢", desc: "滑动合并数字，挑战 2048", path: "games/game2048/index.html" }
   ];

@@ -1,0 +1,77 @@
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+}
+#stage {
+  width: 100vw;
+  height: 91vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#canvas {
+  display: block;
+  max-width: 100vw;
+  max-height: 91vh;
+  width: auto;
+  height: auto;
+  background: #000;
+  border-radius: 10px;
+}
+
+/* 手机触控方向键：电视模式由父页面 .tv-game 规则隐藏 */
+.pacman-touch {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  z-index: 10;
+}
+.dpad-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.pacman-touch button {
+  width: 62px;
+  height: 56px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 230, 0, 0.45);
+  background: rgba(40, 44, 66, 0.88);
+  color: #ffe600;
+  font-size: 24px;
+  font-weight: 700;
+  font-family: inherit;
+  line-height: 1;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.pacman-touch button.ok {
+  width: 78px;
+  font-size: 20px;
+  background: #ffe600;
+  color: #1a1a2e;
+  border-color: #ffe600;
+}
+.pacman-touch button.pressing,
+.pacman-touch button:active {
+  transform: scale(0.94);
+  background: #ffe600;
+  color: #1a1a2e;
+}
+.tv-game .pacman-touch { display: none !important; }

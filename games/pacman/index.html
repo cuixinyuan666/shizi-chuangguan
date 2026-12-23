@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=0">
+<title>吃豆人 · 恩维安安</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="canvas" width="960" height="640" aria-label="吃豆人游戏画面">不支持画布</canvas>
+</div>
+<div class="pacman-touch" id="pacmanTouch" aria-label="方向控制">
+  <div class="dpad-row"><button type="button" data-code="38" aria-label="上">▲</button></div>
+  <div class="dpad-row">
+    <button type="button" data-code="37" aria-label="左">◀</button>
+    <button type="button" data-code="13" class="ok" aria-label="开始或暂停">OK</button>
+    <button type="button" data-code="39" aria-label="右">▶</button>
+  </div>
+  <div class="dpad-row"><button type="button" data-code="40" aria-label="下">▼</button></div>
+</div>
+<script src="static/script/game.js"></script>
+<script src="static/script/index.js"></script>
+<script>
+(function () {
+  var touch = document.getElementById("pacmanTouch");
+  if (!touch) return;
+  function send(btn, down) {
+    var code = parseInt(btn.getAttribute("data-code"), 10);
+    if (!code || !window.__pacman) return;
+    if (down) {
+      btn.classList.add("pressing");
+      window.__pacman.press(code);
+    } else {
+      btn.classList.remove("pressing");
+    }
+  }
+  Array.prototype.forEach.call(touch.querySelectorAll("button"), function (btn) {
+    btn.addEventListener("touchstart", function (e) { e.preventDefault(); send(btn, true); }, { passive: false });
+    btn.addEventListener("touchend", function (e) { e.preventDefault(); send(btn, false); }, { passive: false });
+    btn.addEventListener("mousedown", function (e) { e.preventDefault(); send(btn, true); });
+    btn.addEventListener("mouseup", function () { send(btn, false); });
+    btn.addEventListener("mouseleave", function () { send(btn, false); });
+  });
+})();
+</script>
+</body>
+</html>

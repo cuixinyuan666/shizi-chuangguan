@@ -1216,6 +1216,9 @@
     if (path.indexOf("hanzi-study") >= 0) return "方向键切换 · OK 确认 · 返回键退出游戏";
     if (path.indexOf("connect-four") >= 0) return "← → 选列 · OK 落子 / 再来一局 · 返回键退出游戏";
     if (path.indexOf("sokoban") >= 0) return "方向键移动小人 · OK 开始 / 重玩本关 · 过关后按 OK 下一关";
+    if (path.indexOf("pacman") >= 0) return "方向键移动 · OK / 回车 开始或暂停 · 返回键退出游戏";
+    if (path.indexOf("tower-game") >= 0) return "OK / 回车 放下楼层 · 掉 3 块结束 · 返回键退出游戏";
+    if (path.indexOf("doodle-jump") >= 0) return "← → 左右移动 · OK / 回车 开始或重新开始 · 返回键退出游戏";
     return "方向键移动 · OK 确认 · 返回键退出游戏";
   }
   function installTvGameHints(win, cdoc, path) {

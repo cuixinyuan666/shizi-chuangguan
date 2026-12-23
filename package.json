@@ -1,6 +1,6 @@
 {
   "name": "shizi-chuangguan",
-  "version": "2.30.0",
+  "version": "2.31.0",
   "description": "小学生学习乐园：语文点字发音、1~6年级英语课文与中文翻译、A~Z图文单词、1~4年级数学专项、常识·认识世界与奖励闯关（含家长时长控制）。网页 + 可编译安卓APP。",
   "private": true,
   "scripts": {
