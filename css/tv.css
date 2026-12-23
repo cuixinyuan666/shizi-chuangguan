@@ -1147,3 +1147,43 @@ body.tv-mode .gate-toast { font-size: clamp(18px, 1.3vw, 26px); padding: 18px 30
 body.tv-mode .tv-gate-tip { font-size: clamp(15px, 1.05vw, 21px); margin-top: 12px; }
 body.tv-mode .tv-util-sub { font-size: clamp(11px, .8vw, 16px); }
 body.tv-mode .tv-util-btn.limit-off, body.tv-mode .tv-util-btn:disabled { opacity: .45; filter: grayscale(.55); }
+
+/* ============ v2.29：奖励确认弹窗与 PIN 屏幕数字键盘（电视大屏） ============ */
+body.tv-mode .gate-reward-modal { z-index: 130; padding: 3vh 4vw; }
+body.tv-mode .gate-reward-card { max-width: min(66vw, 880px); padding: 28px 42px; }
+body.tv-mode .gate-reward-emoji { font-size: clamp(40px, 3.6vw, 68px); }
+body.tv-mode .gate-reward-card h3 { font-size: clamp(26px, 2.1vw, 40px); margin: 2px 0 8px; }
+body.tv-mode .gate-reward-desc { font-size: clamp(17px, 1.3vw, 26px); margin: 8px 0 16px; }
+body.tv-mode .gate-reward-bank { font-size: clamp(14px, 1.05vw, 21px); padding: 12px 16px; margin-bottom: 18px; }
+body.tv-mode .gate-reward-actions { gap: 16px; }
+body.tv-mode .gate-reward-actions .big-btn,
+body.tv-mode .gate-reward-actions .small-btn { font-size: clamp(19px, 1.5vw, 30px); padding: 14px 22px; }
+body.tv-mode .gate-reward-card .field-tip { font-size: clamp(14px, 1vw, 19px); }
+body.tv-mode .pin-card { max-width: 700px; padding: 22px 36px; }
+body.tv-mode .pin-dots { margin: 16px 0 12px; }
+body.tv-mode .pin-keypad {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+  width: 390px;
+  max-width: 100%;
+  margin: 4px auto 4px;
+}
+body.tv-mode .pin-key {
+  height: clamp(42px, 6.2vh, 56px);
+  border: 2px solid var(--opt-border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: clamp(20px, 1.8vw, 30px);
+  font-weight: 900;
+  cursor: pointer;
+  padding: 0;
+}
+body.tv-mode .pin-key.fn { font-size: clamp(14px, 1.15vw, 20px); }
+body.tv-mode .pin-key:focus, body.tv-mode .pin-key.tv-focus {
+  border-color: var(--primary);
+  outline: 3px solid rgba(255, 138, 0, .45);
+  outline-offset: 2px;
+}
+body.tv-mode .pin-actions { margin: 4px 0 6px; }

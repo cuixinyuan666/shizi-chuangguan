@@ -16,7 +16,7 @@
   ].join(",");
   var EXTRA_SELECTOR = ".hz, .m-hz, .mw-char, .en-word, .cet-token, .review-chip, .rr-ch";
   var OVERLAY_IDS = [
-    "kidRewardModal", "cetQuizModal", "settingsModal", "cetWordModal", "cetTransModal",
+    "kidRewardModal", "gateRewardModal", "pinModal", "cetQuizModal", "settingsModal", "cetWordModal", "cetTransModal",
     "popupCharScreen", "mathCharModal", "englishWordModal", "generalCharModal"
   ];
 
@@ -51,11 +51,9 @@
     tvGoEnglish: { up: "tvGoChinese", right: "tvGoGeneral", left: null, down: "tvGoMixed" },
     tvGoGeneral: { up: "tvGoMath", left: "tvGoEnglish", right: null, down: "tvGoCet46" },
     tvGoMixed: { up: "tvGoEnglish", right: "tvGoCet46", left: null, down: "tvGoReview" },
-    tvGoCet46: { up: "tvGoGeneral", left: "tvGoMixed", right: null, down: "tvGoGame" },
+    tvGoCet46: { up: "tvGoGeneral", left: "tvGoMixed", right: null, down: "tvGoWrongBook" },
     tvGoReview: { right: "tvGoWrongBook", up: "tvGoMixed", left: null, down: null },
-    tvGoWrongBook: { left: "tvGoReview", right: "tvGoVideo", up: "tvGoMixed", down: null },
-    tvGoVideo: { left: "tvGoWrongBook", right: "tvGoGame", up: "tvGoCet46", down: null },
-    tvGoGame: { left: "tvGoVideo", up: "tvGoCet46", right: null, down: null }
+    tvGoWrongBook: { left: "tvGoReview", up: "tvGoCet46", right: null, down: null }
   };
   var HOME_NAV = {
     startReadBtn: { right: "homeReviewBtn", down: "startQuizHomeBtn", left: null, up: "settingsBtn" },
@@ -249,6 +247,8 @@
       var lastKid = window.KidReward && window.KidReward.getLast ? window.KidReward.getLast() : null;
       el = (lastKid === "anan" ? $("kidRewardAnan") : $("kidRewardEnwei")) || overlayEl.querySelector(".kid-reward-btn");
     }
+    else if (id === "gateRewardModal") el = $("gateRewardNow") || $("gateRewardSave");
+    else if (id === "pinModal") el = $("pinKey1") || overlayEl.querySelector(".pin-key");
     else if (id === "settingsModal") el = overlayEl.querySelector(".theme-btn") || overlayEl.querySelector("button, input");
     if (el && cands.indexOf(el) >= 0) return el;
     return cands[0] || null;
@@ -600,6 +600,30 @@
     return true;
   }
 
+  function tvPinNav(active, direction) {
+    if (!active) return null;
+    var key = active.getAttribute && active.getAttribute("data-key");
+    var keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "clear", "0", "del"];
+    var idx = key ? keys.indexOf(key) : -1;
+    if (idx >= 0) {
+      var r = Math.floor(idx / 3), c = idx % 3;
+      if (direction === "left" && c > 0) return doc.querySelector('.pin-key[data-key="' + keys[idx - 1] + '"]');
+      if (direction === "right" && c < 2) return doc.querySelector('.pin-key[data-key="' + keys[idx + 1] + '"]');
+      if (direction === "up" && r > 0) return doc.querySelector('.pin-key[data-key="' + keys[idx - 3] + '"]');
+      if (direction === "down" && r < 3) return doc.querySelector('.pin-key[data-key="' + keys[idx + 3] + '"]');
+      if (direction === "down" && r === 3) return c === 2 ? $("pinOk") : $("pinCancel");
+      return null;
+    }
+    if (active.id === "pinCancel") {
+      if (direction === "right") return $("pinOk");
+      if (direction === "up") return doc.querySelector('.pin-key[data-key="clear"]');
+    }
+    if (active.id === "pinOk") {
+      if (direction === "left") return $("pinCancel");
+      if (direction === "up") return doc.querySelector('.pin-key[data-key="del"]');
+    }
+    return null;
+  }
   function moveFocus(direction) {
     var overlay = getActiveOverlay();
     var scope = overlay ? overlay.el : doc;
@@ -622,6 +646,20 @@
       else if (active === aN && (direction === "left" || direction === "up")) kTarget = eW;
       if (kTarget && visible(kTarget) && !disabled(kTarget)) { focusEl(kTarget); return; }
       return; // 方向键不离开弹窗，必须先选一位小朋友
+    }
+    if (overlay && overlay.el.id === "gateRewardModal") {
+      var nowBtn = $("gateRewardNow"), saveBtn = $("gateRewardSave");
+      var sVisible = saveBtn && visible(saveBtn);
+      var gTarget = null;
+      if (active === nowBtn && (direction === "right" || direction === "down") && sVisible) gTarget = saveBtn;
+      else if (active === saveBtn && (direction === "left" || direction === "up")) gTarget = nowBtn;
+      if (gTarget && visible(gTarget) && !disabled(gTarget)) focusEl(gTarget);
+      return; // 必须先选择“立即使用”或“存起来”
+    }
+    if (overlay && overlay.el.id === "pinModal") {
+      var pTarget = tvPinNav(active, direction);
+      if (pTarget && visible(pTarget) && !disabled(pTarget)) focusEl(pTarget);
+      return; // 焦点留在 PIN 数字键盘和操作按钮内
     }
     if (!overlay && getScreenKey() === "home-screen" && active.id && (TV_HOME_NAV[active.id] || HOME_NAV[active.id])) {
       var homeMap = TV_HOME_NAV[active.id] || HOME_NAV[active.id];
@@ -1205,9 +1243,7 @@
     if (id === "tvGoCet46") { var c = $("homeGoCet46"); if (c) c.click(); return; }
     if (id === "tvGoReview") { var r = $("homeReviewBtn"); if (r) r.click(); return; }
     if (id === "tvGoWrongBook") { var w = $("homeWrongBookBtn"); if (w) w.click(); return; }
-    // v2.28：删除调试入口后改走受控入口，统一过家长许可门禁
-    if (id === "tvGoVideo") { if (window.requestReward) window.requestReward("video"); return; }
-    if (id === "tvGoGame") { if (window.requestReward) window.requestReward("game"); return; }
+    // v2.29：电视首页不再提供直接进入视频/小游戏的入口；达标后由奖励确认弹窗选择
   }
   function updateTvHomeStats() {
     var stats = $("homeStats");
@@ -1252,11 +1288,9 @@
       '<div class="tv-home-util">' +
         '<button id="tvGoReview" class="tv-util-btn" type="button">📌 复习闯关</button>' +
         '<button id="tvGoWrongBook" class="tv-util-btn" type="button">📕 错题本</button>' +
-        '<button id="tvGoVideo" class="tv-util-btn" type="button">🎬 奖励视频</button>' +
-        '<button id="tvGoGame" class="tv-util-btn" type="button">🎮 小游戏</button>' +
       '</div>';
     home.insertBefore(wrap, home.firstChild);
-    var ids = ["tvGoChinese", "tvGoMath", "tvGoEnglish", "tvGoGeneral", "tvGoMixed", "tvGoCet46", "tvGoReview", "tvGoWrongBook", "tvGoVideo", "tvGoGame"];
+    var ids = ["tvGoChinese", "tvGoMath", "tvGoEnglish", "tvGoGeneral", "tvGoMixed", "tvGoCet46", "tvGoReview", "tvGoWrongBook"];
     ids.forEach(function (id) {
       var b = $(id);
       if (b) b.addEventListener("click", function () { tvHomeTap(id); });
@@ -1281,10 +1315,30 @@
 
   doc.addEventListener("keydown", function (e) {
     if (!isTV()) return;
-    // 家长 PIN 弹窗打开时让出遥控器：数字键由弹窗自己接收，返回键关闭弹窗
+    // 家长 PIN 弹窗打开时：方向键/确认键在屏幕数字键盘与按钮间导航，数字键/删除键交给弹窗自己接收
     if (window.ParentGate && window.ParentGate.isPinOpen && window.ParentGate.isPinOpen()) {
       var pinKey = normalizeKey(e);
-      if (isBackKey(pinKey)) { e.preventDefault(); try { if (window.__appBack) window.__appBack(); } catch (err) {} }
+      if (e.key === " ") pinKey = "Space";
+      if (isBackKey(pinKey)) { e.preventDefault(); try { if (window.__appBack) window.__appBack(); } catch (err) {} return; }
+      if (pinKey === "ArrowLeft" || pinKey === "ArrowRight" || pinKey === "ArrowUp" || pinKey === "ArrowDown") {
+        e.preventDefault();
+        var dirPin = pinKey.replace("Arrow", "").toLowerCase();
+        var aePin = doc.activeElement;
+        if (!aePin || !aePin.classList || (!aePin.classList.contains("pin-key") && aePin.id !== "pinOk" && aePin.id !== "pinCancel")) {
+          var firstPin = $("pinKey1");
+          if (firstPin) focusEl(firstPin);
+          return;
+        }
+        moveFocus(dirPin);
+        return;
+      }
+      if (pinKey === "Enter" || pinKey === "Space" || pinKey === "DPAD_CENTER" || pinKey === "Select") {
+        e.preventDefault();
+        var aePin2 = doc.activeElement;
+        if (!aePin2 || aePin2 === doc.body) { ensureFocus(true); aePin2 = doc.activeElement; }
+        if (aePin2 && aePin2.tagName === "BUTTON" && !disabled(aePin2)) activate(aePin2);
+        return;
+      }
       return;
     }
     var rawKey = normalizeKey(e);

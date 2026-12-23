@@ -1,9 +1,10 @@
 /* =========================================================
-   家长控制门禁（v2.28）
-   1) 4 位数字 PIN 保护整个设置弹窗（哈希存储，首次设置 / 验证 / 修改）
+   家长控制门禁（v2.29）
+   1) 4 位数字 PIN 保护整个设置弹窗（哈希存储，首次设置 / 验证 / 修改）；电视端自带遥控器数字键盘
    2) 学习解锁门槛：学习活跃时长 或 累计答对题数，满足任一即解锁一次奖励机会
-   3) 答题界面「奖励进度条」+ 首页/TV 首页提示
-   4) 奖励音效穿插 ≥24 种俏皮话术
+   3) 达标后弹出「立即使用 / 存起来以后用」窗口；存下来的奖励让下次视频/游戏时长 +5 分钟
+   4) 答题界面「奖励进度条」+ 首页/TV 首页提示
+   5) 奖励音效穿插 ≥24 种俏皮话术
    ========================================================= */
 (function () {
   "use strict";
@@ -105,8 +106,10 @@
   function isLearningNow() {
     if (document.hidden || document.visibilityState === "hidden") return false;
     if ($("pinModal") && !$("pinModal").classList.contains("hidden")) return false;
+    if ($("gateRewardModal") && !$("gateRewardModal").classList.contains("hidden")) return false;
     if ($("reward-screen") && $("reward-screen").classList.contains("active")) return false;
     if ($("settingsModal") && !$("settingsModal").classList.contains("hidden")) return false;
+    if (window.KidReward && window.KidReward.isBusy && window.KidReward.isBusy()) return false;
     return LEARN_SCREENS.indexOf(activeScreen()) >= 0;
   }
   function tick() {
@@ -148,13 +151,17 @@
   }
   function pct(x) { return Math.round(Math.max(0, Math.min(1, x || 0)) * 100) + "%"; }
   function setTxt(id, v) { var el = $(id); if (el && el.textContent !== v) el.textContent = v; }
+  function bankSummary(st) {
+    if (!st || !st.banked) return "";
+    return "🎁 存钱罐已有 " + st.banked + " 份奖励（下次视频/游戏时长 +" + (st.banked * st.bankBonusMin) + " 分钟）";
+  }
   function refresh() {
     if (!P || !P.gateStatus) return;
     ensureNodes();
     var st = P.gateStatus();
     var name = activeScreen();
     mountBox(QUIZ_SCREENS.indexOf(name) >= 0 ? name : "");
-    setTxt("gatePgHint", st.active ? (st.unlocked ? "已解锁，快去领奖励！" : st.msg) : "认真学习就有奖励哦");
+    setTxt("gatePgHint", st.active ? (st.unlocked ? "奖励到账！请选择立即使用或存起来" : st.msg) : "认真学习就有奖励哦");
     var a = $("gatePgStudy"), b = $("gatePgRight");
     if (a) a.style.width = pct(st.studyPct);
     if (b) b.style.width = pct(st.rightPct);
@@ -163,28 +170,171 @@
     if (box) box.classList.toggle("gate-unlocked", !!st.unlocked);
     // 首页进度提示
     var home = $("gateHomeTip");
-    if (home) home.textContent = st.active ? (st.unlocked ? "🎁 奖励已解锁，去看视频或玩游戏吧！" : "👨‍👩‍👧 " + st.msg) : "";
-    // TV 首页按钮置灰 + 差额提示
-    ["tvGoVideo", "tvGoGame"].forEach(function (id) {
-      var btn = $(id);
-      if (!btn) return;
-      var limited = false;
-      try {
-        limited = (id === "tvGoVideo" ? P.isLimitReached("video") : P.isLimitReached("game")) || false;
-      } catch (e) {}
-      btn.disabled = !st.unlocked || limited;
-      btn.classList.toggle("limit-off", !st.unlocked || limited);
-      if (!st.unlocked) btn.title = st.msg;
-      var sm = btn.querySelector("small");
-      if (sm) sm.textContent = st.unlocked ? "学习达标，可以玩啦" : st.msg;
-    });
+    if (home) {
+      var homeTxt = st.active ? (st.unlocked ? "🎁 奖励已解锁，请在弹出的窗口里选择使用或存起来" : "👨‍👩‍👧 " + st.msg) : "";
+      var bs = bankSummary(st);
+      if (bs && st.active) homeTxt += (homeTxt ? " · " : "") + bs;
+      home.textContent = homeTxt;
+    }
+    // TV 首页提示（不再提供直接进入视频/游戏的按钮，达标后由弹窗选择）
     var tvStat = $("tvGateTip");
-    if (tvStat) tvStat.textContent = st.active ? (st.unlocked ? "🎁 奖励已解锁" : "👨‍👩‍👧 " + st.msg) : "";
+    if (tvStat) {
+      var tvTxt = st.active ? (st.unlocked ? "🎁 奖励已解锁，请在弹出的窗口里选择使用或存起来" : "👨‍👩‍👧 " + st.msg) : "";
+      var bs2 = bankSummary(st);
+      if (bs2) tvTxt += (tvTxt ? " · " : "") + bs2;
+      tvStat.textContent = tvTxt;
+    }
+    maybeAutoOffer();
   }
   function onScreenChange(name) { mountBox(QUIZ_SCREENS.indexOf(name) >= 0 ? name : ""); refresh(); }
   function onRight() {
     if (P && P.addRewardRight) P.addRewardRight(1);
     refresh();
+  }
+
+  // ---------- v2.29 奖励确认弹窗：立即使用 / 存起来以后用 ----------
+  var rewardPromptOpen = false;
+  var rewardPromptCbs = { now: null, save: null };
+  function rewardEls() {
+    return {
+      modal: $("gateRewardModal"), title: $("gateRewardTitle"), desc: $("gateRewardDesc"),
+      bank: $("gateRewardBank"), now: $("gateRewardNow"), save: $("gateRewardSave"), tip: $("gateRewardTip"), emoji: $("gateRewardEmoji")
+    };
+  }
+  function buildRewardDialog() {
+    if ($("gateRewardModal")) return;
+    var d = document.createElement("div");
+    d.id = "gateRewardModal";
+    d.className = "modal gate-reward-modal hidden";
+    d.setAttribute("role", "dialog");
+    d.setAttribute("aria-modal", "true");
+    d.setAttribute("aria-labelledby", "gateRewardTitle");
+    d.innerHTML =
+      '<div class="modal-card gate-reward-card">' +
+      '<div id="gateRewardEmoji" class="gate-reward-emoji">🎁</div>' +
+      '<h3 id="gateRewardTitle">奖励到账啦！</h3>' +
+      '<p id="gateRewardDesc" class="gate-reward-desc"></p>' +
+      '<div id="gateRewardBank" class="gate-reward-bank"></div>' +
+      '<div class="gate-reward-actions">' +
+      '<button id="gateRewardNow" class="big-btn small" type="button">🎬 立即使用</button>' +
+      '<button id="gateRewardSave" class="small-btn" type="button">📦 存起来以后用</button>' +
+      '</div>' +
+      '<p id="gateRewardTip" class="field-tip">存起来后，下次进入视频或游戏时，本次可用时长 +5 分钟/份（可累计，跨天保留）。</p>' +
+      '</div>';
+    document.body.appendChild(d);
+    $("gateRewardNow").addEventListener("click", useRewardNow);
+    $("gateRewardSave").addEventListener("click", saveRewardForLater);
+  }
+  function showRewardDialog(opts) {
+    ensureNodes();
+    buildRewardDialog();
+    opts = opts || {};
+    var st = P.gateStatus();
+    var e = rewardEls();
+    rewardPromptCbs.now = typeof opts.onNow === "function" ? opts.onNow : null;
+    rewardPromptCbs.save = typeof opts.onSave === "function" ? opts.onSave : null;
+    e.title.textContent = opts.title || "奖励到账啦！";
+    if (e.emoji) e.emoji.textContent = opts.emoji || (/临时放行/.test(e.title.textContent) ? "🎫" : "🎁");
+    e.desc.textContent = opts.reason || "学习达标啦，获得 1 次奖励机会！";
+    if (e.bank) e.bank.textContent = st.banked > 0
+      ? "🎁 奖励存钱罐：已存 " + st.banked + " 份 · 下次视频/游戏可用时长 +" + st.bankBonusMin + " 分钟/份"
+      : "🎁 奖励存钱罐：暂无（存起来可留到下次用）";
+    var canSave = opts.canSave !== false;
+    if (e.save) e.save.classList.toggle("hidden", !canSave);
+    if (e.tip) e.tip.textContent = canSave
+      ? "选「立即使用」会进入视频/游戏选择页；选「存起来以后用」则下次进入视频/游戏时，本次可用时长 +" + st.bankBonusMin + " 分钟（可累计，跨天保留）。"
+      : "本次为家长临时放行，仅限这一次使用，不能存起来。";
+    e.modal.classList.remove("hidden");
+    rewardPromptOpen = true;
+    setTimeout(function () {
+      var first = $("gateRewardNow") || $("gateRewardModal");
+      if (first) { try { first.focus(); } catch (err) {} }
+    }, 50);
+    if (window.__tvRefreshSoon) window.__tvRefreshSoon(30);
+  }
+  function closeRewardDialog() {
+    var m = $("gateRewardModal");
+    if (m) m.classList.add("hidden");
+    rewardPromptOpen = false;
+  }
+  function useRewardNow() {
+    if (!rewardPromptOpen) return;
+    var cb = rewardPromptCbs.now;
+    rewardPromptCbs.now = null; rewardPromptCbs.save = null;
+    closeRewardDialog();
+    if (window.__tvRefreshSoon) window.__tvRefreshSoon(30);
+    if (cb) { try { cb(); } catch (e) {} }
+    else if (window.__showRewardChoice) { try { window.__showRewardChoice(); } catch (e) {} }
+  }
+  function saveRewardForLater() {
+    if (!rewardPromptOpen) return;
+    if (!P || !P.bankGate) { toast("暂时不能存奖励哦"); return; }
+    var r = P.bankGate();
+    if (!r || !r.ok) { toast((r && r.msg) || "暂时不能存奖励哦"); return; }
+    var cb = rewardPromptCbs.save;
+    rewardPromptCbs.now = null; rewardPromptCbs.save = null;
+    closeRewardDialog();
+    toast("已存起来啦！存钱罐共 " + r.banked + " 份，下次视频/游戏时长 +" + r.bonusMin + " 分钟");
+    if (cb) { try { cb(); } catch (e) {} }
+    refresh();
+    if (window.__tvRefreshSoon) window.__tvRefreshSoon(30);
+  }
+  function anyVisible(ids) {
+    for (var i = 0; i < ids.length; i++) {
+      var el = $(ids[i]);
+      if (el && !el.classList.contains("hidden")) return true;
+    }
+    return false;
+  }
+  function isBlockingForRewardPopup() {
+    if ($("reward-screen") && $("reward-screen").classList.contains("active")) return true;
+    if (anyVisible(["pinModal", "settingsModal", "kidRewardModal", "popupCharScreen", "mathCharModal", "englishWordModal", "generalCharModal", "cetQuizModal", "cetWordModal", "cetTransModal", "gateRewardModal"])) return true;
+    if (window.KidReward && window.KidReward.isBusy && window.KidReward.isBusy()) return true;
+    return false;
+  }
+  function maybeAutoOffer() {
+    if (rewardPromptOpen) return;
+    if (!P || !P.gateStatus) return;
+    var st = P.gateStatus();
+    if (!st.active) return;
+    if (!st.progressUnlocked && !(st.tempPass > 0)) return;
+    if (isBlockingForRewardPopup()) return;
+    if (st.progressUnlocked) {
+      var bits = [];
+      if (st.studyDone) bits.push("学习满 " + st.studyMin + " 分钟");
+      if (st.rightDone) bits.push("累计答对 " + st.rightCount + " 题");
+      var reason = (bits.length ? "太棒啦！" + bits.join("、") + "，" : "太棒啦！") + "获得 1 次奖励机会！";
+      showRewardDialog({ title: "奖励到账啦！", reason: reason, canSave: true });
+    } else {
+      showRewardDialog({ title: "家长临时放行一次", reason: "家长已临时放行一次，本次可以直接使用奖励～", canSave: false });
+    }
+  }
+  function offerReward(reason, opts) {
+    ensureNodes();
+    opts = opts || {};
+    if (!P || !P.gateStatus) {
+      if (window.__showRewardChoice) { window.__showRewardChoice(); return true; }
+      return false;
+    }
+    var st = P.gateStatus();
+    if (st.active && !st.unlocked) { toast(st.msg); return false; }
+    var canSave = !(opts.canSave === false);
+    if (st.active && st.tempPass > 0 && !st.progressUnlocked) canSave = false;
+    var isTemp = st.active && st.tempPass > 0 && !st.progressUnlocked;
+    showRewardDialog({
+      title: opts.title || (isTemp ? "家长临时放行一次" : "奖励到账啦！"),
+      reason: reason || opts.reason || (isTemp ? "家长已临时放行一次，本次可以直接使用奖励～" : "学习达标啦，获得 1 次奖励机会！"),
+      canSave: canSave,
+      onNow: opts.onNow,
+      onSave: opts.onSave
+    });
+    return true;
+  }
+  function isRewardDialogOpen() { var m = $("gateRewardModal"); return !!(m && !m.classList.contains("hidden")); }
+  function isBusy() {
+    if (rewardPromptOpen) return true;
+    var st = P && P.gateStatus ? P.gateStatus() : null;
+    return !!(st && st.active && (st.progressUnlocked || st.tempPass > 0));
   }
 
   // ---------- 提示条（未达门槛时的统一文案）----------
@@ -207,7 +357,7 @@
   // ---------- 门禁：进入视频 / 游戏即消耗一次许可 ----------
   function enter(kind) {
     if (!P || !P.consumeGate) return true;
-    var ok = P.consumeGate();
+    var ok = P.consumeGate(kind);
     refresh();
     if (!ok) {
       var st = P.gateStatus();
@@ -238,12 +388,18 @@
     d.className = "modal hidden";
     d.setAttribute("role", "dialog");
     d.setAttribute("aria-modal", "true");
+    var keys = "";
+    for (var n = 1; n <= 9; n++) keys += '<button id="pinKey' + n + '" class="pin-key" type="button" data-key="' + n + '">' + n + '</button>';
+    keys += '<button id="pinKeyClear" class="pin-key fn" type="button" data-key="clear">清除</button>' +
+      '<button id="pinKey0" class="pin-key" type="button" data-key="0">0</button>' +
+      '<button id="pinKeyDel" class="pin-key fn" type="button" data-key="del">⌫</button>';
     d.innerHTML =
       '<div class="modal-card pin-card">' +
       '<h3 id="pinTitle">🔒 家长验证</h3>' +
       '<p id="pinDesc" class="pin-desc">请输入 4 位家长密码</p>' +
       '<div id="pinDots" class="pin-dots"><i></i><i></i><i></i><i></i></div>' +
       '<input id="pinInput" class="pin-input" type="text" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="4 位数字密码" />' +
+      '<div id="pinKeypad" class="pin-keypad" role="group" aria-label="数字键盘">' + keys + '</div>' +
       '<p id="pinErr" class="pin-err"></p>' +
       '<div class="pin-actions"><button id="pinCancel" class="small-btn" type="button">取消</button>' +
       '<button id="pinOk" class="big-btn small" type="button">确定</button></div>' +
@@ -263,22 +419,53 @@
     e.ok.addEventListener("click", submitPin);
     e.cancel.addEventListener("click", closePin);
     d.addEventListener("click", function (ev) { if (ev.target === d) closePin(); });
+    // 电视端屏幕数字键盘（遥控器方向键 + OK 操作，不依赖系统输入法）
+    var kp = $("pinKeypad");
+    if (kp) kp.addEventListener("click", function (ev) {
+      var b = ev.target;
+      while (b && b !== kp && !(b.classList && b.classList.contains("pin-key"))) b = b.parentNode;
+      if (!b || b === kp) return;
+      var k = b.getAttribute("data-key") || "";
+      if (/^\d$/.test(k)) pinAppend(k);
+      else if (k === "del") pinDelete();
+      else if (k === "clear") pinReset();
+      if (window.__tvRefreshSoon) window.__tvRefreshSoon(30);
+    });
     // 电视遥控器数字键直接输入
     document.addEventListener("keydown", function (ev) {
       if (!isPinOpen()) return;
-      if (/^\d$/.test(ev.key) && pinBuf.length < 4) {
+      // 方向键 / 确认键由 tv-mode.js 的键盘导航处理，这里只处理数字与删除
+      if (/^\d$/.test(ev.key)) {
         ev.preventDefault();
-        pinBuf += ev.key;
-        e.input.value = pinBuf;
-        paintDots();
-        if (pinBuf.length === 4) setTimeout(submitPin, 160);
+        pinAppend(ev.key);
       } else if (ev.key === "Backspace" || ev.key === "Delete") {
         ev.preventDefault();
-        pinBuf = pinBuf.slice(0, -1);
-        e.input.value = pinBuf;
-        paintDots();
+        pinDelete();
       }
     }, true);
+  }
+  function pinSetValue(v) {
+    pinBuf = String(v || "").replace(/\D/g, "").slice(0, 4);
+    var e = pinEls();
+    if (e.input) e.input.value = pinBuf;
+    paintDots();
+    if (pinBuf.length === 4) setTimeout(submitPin, 160);
+  }
+  function pinAppend(d) {
+    if (pinBuf.length >= 4) return;
+    pinSetValue(pinBuf + d);
+  }
+  function pinDelete() {
+    var e = pinEls();
+    if (e.input) e.input.value = "";
+    pinBuf = pinBuf.slice(0, -1);
+    paintDots();
+  }
+  function pinReset() {
+    var e = pinEls();
+    if (e.input) e.input.value = "";
+    pinBuf = "";
+    paintDots();
   }
   function paintDots() {
     var dots = $("pinDots");
@@ -310,7 +497,10 @@
     pinStage = 0; pinNew = ""; pinErr = "";
     pinLabel();
     $("pinModal").classList.remove("hidden");
-    setTimeout(function () { var i = $("pinInput"); if (i) { try { i.focus(); } catch (e) {} } }, 60);
+    setTimeout(function () {
+      var target = window.__TV_EDITION__ ? $("pinKey1") : $("pinInput");
+      if (target) { try { target.focus(); } catch (e) {} }
+    }, 60);
     if (window.__tvRefreshSoon) window.__tvRefreshSoon(30);
   }
   function closePin() {
@@ -380,14 +570,6 @@
       t.className = "tv-gate-tip";
       wrap.parentNode.insertBefore(t, wrap.nextSibling);
     }
-    ["tvGoVideo", "tvGoGame"].forEach(function (id) {
-      var btn = $(id);
-      if (btn && !btn.querySelector("small")) {
-        var sm = document.createElement("small");
-        sm.className = "tv-util-sub";
-        btn.appendChild(sm);
-      }
-    });
   }
   function init() {
     ensureNodes();
@@ -400,6 +582,7 @@
   window.ParentGate = {
     init: init, refresh: refresh, onScreenChange: onScreenChange, onRight: onRight,
     enter: enter, gateMessage: gateMessage, toast: toast,
+    offerReward: offerReward, isOpen: isRewardDialogOpen, isBusy: isBusy,
     openSettings: openSettings, openPin: openPin, closePin: closePin, isPinOpen: isPinOpen,
     maybeCheer: maybeCheer, cheerText: cheerText, CHEERS: CHEERS,
     tick: tick, isLearningNow: isLearningNow

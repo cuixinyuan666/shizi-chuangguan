@@ -868,21 +868,64 @@
   // 小朋友答对奖励：偶尔弹出「你是哪位小朋友？」→ 专属表扬语音
   // 手机端 + 电视端共用；四六级成人模块不触发
   // =========================================================
+  // 小朋友专属表扬话术：共 34 条（前 4 条使用内置录制的 mp3，其余走文字朗读/在线语音缓存）
+  var KID_PRAISE_LINES = [
+    "{n}，你太棒了！",
+    "{n}，你真是太厉害了！",
+    "{n}，你真聪明！",
+    "{n}，为你点赞！",
+    "{n}，你学得真快！",
+    "{n}，你真认真！",
+    "{n}，你太优秀了！",
+    "{n}，你真了不起！",
+    "{n}，你真是个小天才！",
+    "{n}，你答得真准确！",
+    "{n}，你进步好大呀！",
+    "{n}，你的小脑袋真灵活！",
+    "{n}，你又答对啦，真厉害！",
+    "{n}，你坚持得真棒！",
+    "{n}，你观察得真仔细！",
+    "{n}，你的记性真好！",
+    "{n}，你是学习小达人！",
+    "{n}，你真勇敢！",
+    "{n}，你太有耐心了！",
+    "{n}，你真是个聪明宝贝！",
+    "{n}，你做得太好了！",
+    "{n}，你越来越棒了！",
+    "{n}，你真是个小学霸！",
+    "{n}，你思考得真深入！",
+    "{n}，你的表现真出色！",
+    "{n}，给你一个大大的赞！",
+    "{n}，你的努力真让人佩服！",
+    "{n}，你真是大家的小榜样！",
+    "{n}，你真是太用心了！",
+    "{n}，你的回答真精彩！",
+    "{n}，你真是个机灵鬼！",
+    "{n}，你学得真扎实！",
+    "{n}，你真会动脑筋！",
+    "{n}，你读得真有感情！"
+  ];
+  function buildKidTexts(name) {
+    return KID_PRAISE_LINES.map(function (t) { return t.replace(/\{n\}/g, name); });
+  }
   var KID_PRAISE = {
     enwei: {
       key: "enwei", name: "恩维", label: "恩维小朋友",
       files: ["enwei_0", "enwei_1", "enwei_2", "enwei_3"],
-      texts: ["恩维，你太棒了！", "恩维，你真是太厉害了！", "恩维，你真聪明！", "恩维，为你点赞！"],
-      // “你太棒了”权重更高，出现频率更高
-      pick: [0, 0, 0, 1, 2, 3]
+      texts: buildKidTexts("恩维")
     },
     anan: {
       key: "anan", name: "安安", label: "安安小朋友",
       files: ["anan_0", "anan_1", "anan_2", "anan_3"],
-      texts: ["安安，你太棒了！", "安安，你真是太厉害了！", "安安，你真聪明！", "安安，为你点赞！"],
-      pick: [0, 0, 0, 1, 2, 3]
+      texts: buildKidTexts("安安")
     }
   };
+  // 穿插的纯英文游戏感音效（不叠加小朋友名字）
+  var KID_ENGLISH_SFX = [
+    "unstoppable", "amazing", "awesome", "excellent", "perfect",
+    "legendary", "unbelievable", "godlike", "dominating", "rampage",
+    "mega_kill", "ace", "well_done", "good_job", "nice"
+  ];
   var KID_CUSTOM_KEY = "shizi_kid_reward_custom_v1";
   var KID_AUDIO_DB = "shizi_kid_audio_v1";
   var KID_AUDIO_STORE = "audio";
@@ -1043,23 +1086,56 @@
       return true;
     });
   }
-  function pickKidVoice(kid) {
+  function customKidVoiceConfigured(kid) {
+    if (window.__TV_EDITION__ || !kidCustom.enabled) return false;
+    var c = kidCustom[kid] || {};
+    return !!(kidCustomAudioUrl[kid] || (c.text || "").trim());
+  }
+  var kidLastTextIdx = { enwei: -1, anan: -1 };
+  var kidEnglishLast = -1;
+  function pickKidEnglishSfx() {
+    var i = Math.floor(Math.random() * KID_ENGLISH_SFX.length);
+    if (i === kidEnglishLast) i = (i + 1 + Math.floor(Math.random() * (KID_ENGLISH_SFX.length - 1))) % KID_ENGLISH_SFX.length;
+    kidEnglishLast = i;
+    return KID_ENGLISH_SFX[i];
+  }
+  function pickKidVoice(kid, opts) {
+    opts = opts || {};
     var conf = KID_PRAISE[kid];
     if (!window.__TV_EDITION__ && kidCustom.enabled) {
       var c = kidCustom[kid] || {};
       var customText = (c.text || "").trim();
       var customUrl = kidCustomAudioUrl[kid] || "";
       if (customUrl || customText) {
-        return { text: customText || (conf.name + "，你太棒了！"), audioUrl: customUrl, custom: true };
+        return { text: customText || (conf.name + "，你太棒了！"), audioUrl: customUrl, custom: true, english: false };
       }
     }
-    var pick = conf.pick || [0, 1, 2, 3];
-    var idx = pick[Math.floor(Math.random() * pick.length)] || 0;
-    return { text: conf.texts[idx], audioUrl: "assets/praise/" + conf.files[idx] + ".mp3", custom: false };
+    // 没选小朋友名字时也穿插纯英文音效（如 unstoppable / amazing）；手机自定义语音开启时不打断
+    if (!opts.forceKid && !customKidVoiceConfigured(kid) && Math.random() < 0.28) {
+      var key = pickKidEnglishSfx();
+      return { text: key.replace(/_/g, " "), audioUrl: "assets/announcer/" + key + ".mp3", custom: false, english: true, key: key };
+    }
+    var len = conf.texts.length;
+    var idx = Math.floor(Math.random() * len);
+    if (idx === kidLastTextIdx[kid]) idx = (idx + 1 + Math.floor(Math.random() * (len - 1))) % len;
+    kidLastTextIdx[kid] = idx;
+    var audioUrl = idx < conf.files.length ? "assets/praise/" + conf.files[idx] + ".mp3" : "";
+    return { text: conf.texts[idx], audioUrl: audioUrl, custom: false, english: false };
   }
   var KID_NAME_KEY = "shizi_kid_name_v1";
+  var KID_AUTO_LEFT_KEY = "shizi_kid_praise_left_v1";
+  var KID_AUTO_CYCLE = 20;
   var lastKid = null;
-  try { lastKid = localStorage.getItem(KID_NAME_KEY); } catch (e) {}
+  try { lastKid = localStorage.getItem(KID_NAME_KEY); if (!KID_PRAISE[lastKid]) lastKid = null; } catch (e) {}
+  var kidAutoLeft = 0;
+  try {
+    var savedKidLeft = localStorage.getItem(KID_AUTO_LEFT_KEY);
+    if (savedKidLeft !== null) kidAutoLeft = Math.max(0, Math.min(KID_AUTO_CYCLE, parseInt(savedKidLeft, 10) || 0));
+    else if (lastKid) kidAutoLeft = KID_AUTO_CYCLE; // 旧版本已选过小朋友：直接沿用接下来的 20 次
+  } catch (e) {}
+  function saveKidAutoLeft() {
+    try { localStorage.setItem(KID_AUTO_LEFT_KEY, String(kidAutoLeft)); } catch (e) {}
+  }
   var kidRewardOpen = false;
   var kidRewardBusy = false;
   var kidRewardSessionFirst = true;
@@ -1116,17 +1192,27 @@
   function maybeKidReward(combo, opts) {
     opts = opts || {};
     if (state.screen === "cet46") return false;
+    if (window.ParentGate && window.ParentGate.isOpen && window.ParentGate.isOpen()) return false;
     if (!opts.force && (kidRewardOpen || kidRewardBusy)) return false;
     kidCorrectCount++;
     kidCorrectSinceReward++;
     if (!shouldGiveKidReward(combo, opts)) return false;
     kidCorrectSinceReward = 0;
+    kidRewardLastAt = Date.now();
+    stopAnnouncer();
+    // 已经选过恩维/安安且还有自动额度：接下来 20 次直接沿用，不再弹选择框
+    if (lastKid && KID_PRAISE[lastKid] && kidAutoLeft > 0 && !opts.forceSelect) {
+      kidAutoLeft--;
+      saveKidAutoLeft();
+      playKidPraise(lastKid, { auto: true });
+      return true;
+    }
     var el = kidEls();
     if (!el.modal) return false;
     kidRewardOpen = true;
     kidRewardBusy = true;
-    kidRewardLastAt = Date.now();
-    stopAnnouncer();
+    var sub = el.modal.querySelector(".kid-reward-sub");
+    if (sub) sub.textContent = lastKid ? "再选一次，接下来 20 次会自动使用这个名字～" : "选一个名字，接下来 20 次自动使用这个名字的专属表扬～";
     el.modal.classList.remove("hidden");
     if (window.__tvRefreshSoon) window.__tvRefreshSoon(30);
     return true;
@@ -1147,28 +1233,31 @@
       hideKidToast();
       kidRewardBusy = false;
       if (window.__tvRefreshSoon) window.__tvRefreshSoon(30);
+      if (window.ParentGate && window.ParentGate.refresh) { try { window.ParentGate.refresh(); } catch (e) {} }
       runKidRewardCbs();
     }, 420);
   }
   var kidRewardHideTimer = null;
-  function chooseKid(kid) {
-    if (!kidRewardOpen) return;
+  function playKidPraise(kid, opts) {
+    opts = opts || {};
     var conf = KID_PRAISE[kid];
     if (!conf) return;
-    kidRewardOpen = false;
     var el = kidEls();
     if (el.modal) el.modal.classList.add("hidden");
-    lastKid = kid;
-    try { localStorage.setItem(KID_NAME_KEY, kid); } catch (e) {}
-    var voice = pickKidVoice(kid);
-    var text = voice.text;
+    kidRewardOpen = false;
+    kidRewardBusy = true;
+    var voice = pickKidVoice(kid, opts);
+    var text = voice.text || "";
     showKidToast("🎉 " + text + " 🎉");
     stopAnnouncer();
     if (window.stopSpeaking) { try { window.stopSpeaking(); } catch (e) {} }
     if (window.__tvRefreshSoon) window.__tvRefreshSoon(30);
     function fallbackSpeak() {
-      if (!text || !window.speak) { finishKidPraise(); return; }
-      try { window.speak(text, finishKidPraise, finishKidPraise); } catch (e) { finishKidPraise(); }
+      if (!text) { finishKidPraise(); return; }
+      var fn = voice.english && window.speakEnglish ? window.speakEnglish : window.speak;
+      if (!fn && window.speak) fn = window.speak;
+      if (!fn) { finishKidPraise(); return; }
+      try { fn(text, finishKidPraise, finishKidPraise); } catch (e) { finishKidPraise(); }
       if (kidPraiseTimer) clearTimeout(kidPraiseTimer);
       kidPraiseTimer = setTimeout(finishKidPraise, 9000);
     }
@@ -1191,7 +1280,7 @@
               fallbackSpeak();
             });
           }
-          kidPraiseTimer = setTimeout(finishKidPraise, voice.custom ? 12000 : 6000); // 本地/自定义音频异常兜底
+          kidPraiseTimer = setTimeout(finishKidPraise, voice.custom ? 12000 : (voice.english ? 5000 : 8000));
         } catch (e) {
           fallbackSpeak();
         }
@@ -1200,11 +1289,20 @@
       }
     } else {
       kidRewardHideTimer = setTimeout(function () {
-        hideKidToast();
-        kidRewardBusy = false;
-        runKidRewardCbs();
-      }, 1500);
+        kidRewardHideTimer = null;
+        finishKidPraise();
+      }, 900);
     }
+  }
+  function chooseKid(kid) {
+    if (!kidRewardOpen) return;
+    var conf = KID_PRAISE[kid];
+    if (!conf) return;
+    lastKid = kid;
+    try { localStorage.setItem(KID_NAME_KEY, kid); } catch (e) {}
+    kidAutoLeft = KID_AUTO_CYCLE;
+    saveKidAutoLeft();
+    playKidPraise(kid, { forceKid: true });
   }
   function whenKidRewardDone(cb) {
     if (typeof cb !== "function") return;
@@ -1251,13 +1349,14 @@
   window.maybeKidReward = maybeKidReward;
   window.KidReward = {
     maybeShow: maybeKidReward,
-    show: function () { return maybeKidReward(1, { force: true }); },
+    show: function () { return maybeKidReward(1, { force: true, forceSelect: true }); },
     choose: chooseKid,
     whenDone: whenKidRewardDone,
     isOpen: isKidRewardOpen,
     isBusy: isKidRewardBusy,
     cancel: cancelKidReward,
     getLast: function () { return lastKid; },
+    getAutoLeft: function () { return kidAutoLeft; },
     openSettingsUI: openKidSettingsUI,
     saveSettingsUI: saveKidSettingsUI,
     pickVoice: pickKidVoice
@@ -1535,7 +1634,10 @@
         if (quizAdvanceTimer) clearTimeout(quizAdvanceTimer);
         quizAdvanceTimer = setTimeout(function () {
           quizAdvanceTimer = null;
-          if (state.screen === "quiz") advanceQuiz();
+          if (state.screen !== "quiz") return;
+          if (window.ParentGate && window.ParentGate.isBusy && window.ParentGate.isBusy()) { scheduleAdvance(350); return; }
+          if (window.KidReward && window.KidReward.isBusy && window.KidReward.isBusy()) { scheduleAdvance(350); return; }
+          advanceQuiz();
         }, ms);
       }
       // 读完汉字 →（若触发小朋友奖励则等选完名字、听完表扬）→ 播英文播报 → 等播报念完再跳下一题
@@ -1615,27 +1717,42 @@
     var rp = window.Progress.rewardProgress();
     var allFirst = state.quizFirstTry === total;
     var cumulativeFull = rp.right >= rp.goal;
-
-    if (allFirst || cumulativeFull) {
-      // 全对 或 累计答对满20 → 奖励
+    var gateActive = false;
+    try { gateActive = !!(window.Progress && window.Progress.gateStatus && window.Progress.gateStatus().active); } catch (e) {}
+    // 家长学习门槛启用时，奖励统一由「学习达标」弹窗发放，避免旧的全对/累计奖励绕过门槛或重复发放
+    var eligible = (allFirst || cumulativeFull) && !gateActive;
+    var rewardReason = "";
+    if (eligible) {
       if (!allFirst && cumulativeFull) {
-        state.reason = "累计答对 " + rp.right + " 个字，解锁奖励！";
+        rewardReason = "累计答对 " + rp.right + " 个字，解锁奖励！";
         window.Progress.resetRewardCounter();
       } else {
-        state.reason = "全部一次答对，太厉害啦！";
+        rewardReason = "全部一次答对，太厉害啦！";
       }
+      state.reason = rewardReason;
       window.Progress.markRewardPending();
-      showRewardChoice();
-    } else {
-      showScreen("summary");
-      $("summaryEmoji").textContent = state.quizFirstTry >= total - 2 ? "🎈" : "💪";
-      $("summaryTitle").textContent = state.quizFirstTry >= total - 2 ? "这一轮很棒！" : "再接再厉！";
-      var miss = total - state.quizFirstTry;
-      $("summaryText").textContent = "本轮一次答对 " + state.quizFirstTry + " / " + total + " 个字，" +
-        "累计奖励进度 " + rp.right + "/" + rp.goal +
-        (miss > 0 ? "。有 " + miss + " 个字进了复习池，下次优先练它们～" : "。全对就能立刻看奖励！");
     }
-    // 先切到结算/奖励界面（切屏会清理旧音效），再播通关号角与英文播报
+    showScreen("summary");
+    $("summaryEmoji").textContent = state.quizFirstTry >= total - 2 ? "🎈" : "💪";
+    var miss = total - state.quizFirstTry;
+    if (eligible) {
+      $("summaryTitle").textContent = allFirst ? "全部一次答对，太厉害啦！" : "累计答对解锁奖励啦！";
+      $("summaryText").textContent = "本轮一次答对 " + state.quizFirstTry + " / " + total + " 个字。请在弹出的窗口里选择立即使用奖励，或存起来以后再用～";
+    } else {
+      $("summaryTitle").textContent = state.quizFirstTry >= total - 2 ? "这一轮很棒！" : "再接再厉！";
+      $("summaryText").textContent = gateActive
+        ? "本轮一次答对 " + state.quizFirstTry + " / " + total + " 个字。学习奖励进度见题目上方进度条，达标后会自动弹出奖励窗口～"
+        : "本轮一次答对 " + state.quizFirstTry + " / " + total + " 个字，" +
+          "累计奖励进度 " + rp.right + "/" + rp.goal +
+          (miss > 0 ? "。有 " + miss + " 个字进了复习池，下次优先练它们～" : "。全对就能立刻看奖励！");
+    }
+    if (eligible) {
+      if (window.ParentGate && window.ParentGate.offerReward) {
+        window.ParentGate.offerReward(rewardReason, { onSave: function () { state.rewardReturn = null; } });
+      } else {
+        showRewardChoice();
+      }
+    }
     playVictorySound(allFirst);
   }
 
@@ -1658,7 +1775,12 @@
     var el = $("parentUsage");
     if (!el || !window.Progress || !window.Progress.getTodayUsage) return;
     var u = window.Progress.getTodayUsage();
-    el.textContent = "今日已用：视频 " + fmtUsageSec(u.videoSec) + " · 游戏 " + fmtUsageSec(u.gameSec);
+    var txt = "今日已用：视频 " + fmtUsageSec(u.videoSec) + " · 游戏 " + fmtUsageSec(u.gameSec);
+    try {
+      var st = window.Progress.gateStatus();
+      if (st && st.banked > 0) txt += " · 🎁 存下 " + st.banked + " 份奖励（下次视频/游戏 +" + st.bankBonusMin + " 分钟/份）";
+    } catch (e) {}
+    el.textContent = txt;
   }
   function stopUsageTicker() {
     if (parentUsageTimer) { clearInterval(parentUsageTimer); parentUsageTimer = null; }
@@ -1704,11 +1826,13 @@
     var rv = window.Progress.getRemainingSec("video");
     var rg = window.Progress.getRemainingSec("game");
     var gateMsg = (window.ParentGate && window.ParentGate.gateMessage) ? window.ParentGate.gateMessage() : "";
+    var gateSt = window.Progress.gateStatus ? window.Progress.gateStatus() : null;
     function apply(btnId, subId, rem) {
       var btn = $(btnId), sub = $(subId);
       if (sub && sub.dataset.base) {
         var suffix = "";
-        if (rem !== null) suffix = rem <= 0 ? " · 今日时长已用完" : " · 今日还剩 " + Math.max(1, Math.ceil(rem / 60)) + " 分钟";
+        if (rem !== null) suffix = rem <= 0 ? " · 今日时长已用完" : " · 今日还剩 " + Math.max(1, Math.ceil(rem / 60)) + " 分钟" +
+          (gateSt && gateSt.banked > 0 ? "（含存下的 +" + gateSt.bankBonusMin + " 分钟奖励）" : "");
         if (gateMsg) suffix += " · " + gateMsg;
         sub.textContent = sub.dataset.base + suffix;
       }
@@ -1724,14 +1848,20 @@
     if (gateMsg) msgs.push("🔒 " + gateMsg);
     if (rv !== null) msgs.push(rv <= 0 ? "今日视频时长已用完，明天再来～" : "今日视频还剩 " + Math.max(1, Math.ceil(rv / 60)) + " 分钟");
     if (rg !== null) msgs.push(rg <= 0 ? "今日游戏时长已用完，明天再来～" : "今日游戏还剩 " + Math.max(1, Math.ceil(rg / 60)) + " 分钟");
+    if (gateSt && gateSt.banked > 0) msgs.push("🎁 存钱罐已有 " + gateSt.banked + " 份奖励，进入时本次时长 +" + gateSt.bankBonusMin + " 分钟");
     if (tip) {
       if (msgs.length) { tip.textContent = "👨‍👩‍👧 家长控制：" + msgs.join(" · "); tip.classList.remove("hidden"); }
       else { tip.textContent = ""; tip.classList.add("hidden"); }
     }
   }
 
-  // 奖励选择面板
+  // 奖励选择面板：只能由奖励确认弹窗「立即使用」进入；已经在奖励页内返回/切换时不重复拦截
   function showRewardChoice() {
+    var inRewardFlow = state.screen === "reward";
+    if (!inRewardFlow && window.ParentGate && window.ParentGate.gateMessage && window.ParentGate.gateMessage()) {
+      window.ParentGate.toast(window.ParentGate.gateMessage());
+      return;
+    }
     stopUsageTicker();
     showScreen("reward");
     $("rewardChoice").classList.remove("hidden");
@@ -1758,6 +1888,8 @@
     $("rewardGameSub").dataset.base = gp ? "上次玩过，接着玩" : "全屏小游戏：贪吃蛇、俄罗斯方块等";
     updateRewardLimitUI();
   }
+
+  window.__showRewardChoice = showRewardChoice;
 
   function fmtTime(sec) {
     sec = Math.floor(sec || 0);
@@ -2010,14 +2142,15 @@
     setTimeout(function () { box.innerHTML = ""; }, 6500);
   }
   // ---------- 游戏中心 ----------
-  function openGameCenter() {
+  function openGameCenter(skipGate) {
+    var skip = skipGate === true; // 仅内部“从游戏返回游戏列表”显式传 true，避免点击事件对象被误判
     stopUsageTicker();
-    if (window.Progress && window.Progress.isLimitReached && window.Progress.isLimitReached("game")) {
+    if (!skip && window.Progress && window.Progress.isLimitReached && window.Progress.isLimitReached("game")) {
       showRewardChoice();
       return;
     }
-    // 家长控制：学习达标才允许进入，一进入即消耗一次许可
-    if (window.ParentGate && window.ParentGate.enter && !window.ParentGate.enter("game")) {
+    // 家长控制：学习达标才允许进入，一进入即消耗一次许可；从游戏返回游戏列表不重复消耗
+    if (!skip && window.ParentGate && window.ParentGate.enter && !window.ParentGate.enter("game")) {
       showRewardChoice();
       return;
     }
@@ -2090,10 +2223,18 @@
     }
   }
 
-  // 数学闯关达成奖励条件后，从数学结算页打开奖励界面；奖励看完/关闭后回调恢复数学页面
+  // 数学/常识闯关达成奖励条件后，先弹「立即使用 / 存起来」，不直接跳奖励页
   window.showRewardForMath = function (reason, callback) {
     state.reason = reason || "数学闯关真棒！";
     state.rewardReturn = typeof callback === "function" ? callback : null;
+    if (window.ParentGate && window.ParentGate.offerReward) {
+      var ok = window.ParentGate.offerReward(state.reason, {
+        onNow: function () { window.__showRewardChoice(); },
+        onSave: function () { state.rewardReturn = null; }
+      });
+      if (!ok) state.rewardReturn = null;
+      return;
+    }
     window.Progress.markRewardPending();
     showRewardChoice();
   };
@@ -2163,10 +2304,11 @@
     var el = $("gateProgress");
     if (!el || !window.Progress || !window.Progress.gateStatus) return;
     var st = window.Progress.gateStatus();
-    el.textContent = st.active
+    var bankTxt = st.banked > 0 ? " · 🎁 存下 " + st.banked + " 份奖励（下次视频/游戏 +" + st.bankBonusMin + " 分钟/份）" : "";
+    el.textContent = (st.active
       ? "今日进度：学习 " + Math.floor(st.studySec / 60) + "/" + st.studyMin + " 分钟 · 答对 " + st.rightCount + "/" + st.rightGoal + " 题" +
         (st.unlocked ? " · ✅ 已解锁一次奖励" : " · " + st.msg)
-      : "尚未启用学习门槛；设置家长密码后自动开启。";
+      : "尚未启用学习门槛；设置家长密码后自动开启。") + bankTxt;
     el.classList.toggle("gate-unlocked", !!st.unlocked);
   }
   window.__openSettingsUnlocked = openSettingsUnlocked;
@@ -2221,6 +2363,8 @@
       }
       // 小朋友奖励选择弹窗必须先选一位小朋友，按返回键不关闭
       if (isVisibleEl("kidRewardModal")) return true;
+      // 奖励确认弹窗必须先选择「立即使用」或「存起来以后用」
+      if (isVisibleEl("gateRewardModal")) return true;
       if (isVisibleEl("settingsModal")) { closeSettings(); return true; }
       if (!$("popupCharScreen").classList.contains("hidden")) { closeCharPopup(); return true; }
       if (!$("mathCharModal").classList.contains("hidden")) { $("mathCharModal").classList.add("hidden"); return true; }
@@ -2228,7 +2372,7 @@
         if (isVisibleEl("rewardGameWrap")) {
           stopUsageTicker();
           unloadGameFrame();
-          openGameCenter();
+          openGameCenter(true);
           return true;
         }
         if (isVisibleEl("gameCenterWrap")) {
@@ -2405,7 +2549,7 @@
       renderHome(); showScreen("home");
     });
     $("rewardVideoBtn").addEventListener("click", playReward);
-    $("rewardGameBtn").addEventListener("click", openGameCenter);
+    $("rewardGameBtn").addEventListener("click", function () { openGameCenter(); });
     $("gameCenterBackBtn").addEventListener("click", function () {
       $("gameCenterWrap").classList.add("hidden");
       showRewardChoice();
@@ -2413,7 +2557,7 @@
     $("gameBackBtn").addEventListener("click", function () {
       stopUsageTicker();
       unloadGameFrame(); // 主动静音并销毁游戏文档，避免退出后残留背景音
-      openGameCenter();
+      openGameCenter(true);
     });
     $("rewardVideoBackBtn").addEventListener("click", function () {
       stopUsageTicker();
@@ -2567,13 +2711,10 @@
   window.showEnglishScreen = function () { showScreen("english"); };
   window.showGeneralScreen = function () { showScreen("general"); };
   window.showScreen = showScreen;
-  // TV 首页「奖励视频 / 小游戏」受控入口（先过家长许可门禁）
-  window.requestReward = function (kind) {
-    state.rewardReturn = null;
-    state.reason = kind === "game" ? "学习达标 · 一起玩游戏吧" : "学习达标 · 一起看视频吧";
-    window.Progress.markRewardPending();
-    showRewardChoice();
-    if (kind === "game") openGameCenter(); else playReward();
+  // 兼容旧调用：不再提供直接进入视频/游戏的入口，一律先走「立即使用 / 存起来」奖励确认弹窗
+  window.requestReward = function () {
+    if (window.ParentGate && window.ParentGate.offerReward) return window.ParentGate.offerReward("学习奖励");
+    return false;
   };
   window.__appTapSfx = tapSfx;
   // 暴露给 TV 遥控器边界切题

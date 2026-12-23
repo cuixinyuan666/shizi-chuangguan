@@ -181,12 +181,16 @@
     if (isNaN(n)) n = fallback;
     return Math.max(0, Math.min(180, n));
   }
+  var BANK_BONUS_MIN = 5; // v2.29：每存下 1 份奖励，下次视频/游戏可用时长 +5 分钟
+  var BANK_MAX = 9;
   function defaultParent() {
     return {
       enabled: false, videoMin: 20, gameMin: 20, date: todayKey(), videoSec: 0, gameSec: 0,
       // v2.28 家长控制：PIN + 学习解锁门槛
       pinHash: "", pinSalt: "", gateEnabled: false, studyMin: 15, rightGoal: 20,
-      studySec: 0, rightCount: 0, lastConsumeAt: 0, tempPass: 0
+      studySec: 0, rightCount: 0, lastConsumeAt: 0, tempPass: 0,
+      // v2.29：存起来的奖励 + 当天已生效的加时
+      banked: 0, bonusVideoSec: 0, bonusGameSec: 0
     };
   }
   function normalizeParent(obj) {
@@ -207,9 +211,12 @@
       studySec: Math.max(0, parseInt(obj.studySec, 10) || 0),
       rightCount: Math.max(0, parseInt(obj.rightCount, 10) || 0),
       lastConsumeAt: Math.max(0, parseInt(obj.lastConsumeAt, 10) || 0),
-      tempPass: Math.max(0, Math.min(9, parseInt(obj.tempPass, 10) || 0))
+      tempPass: Math.max(0, Math.min(9, parseInt(obj.tempPass, 10) || 0)),
+      banked: Math.max(0, Math.min(BANK_MAX, parseInt(obj.banked, 10) || 0)),
+      bonusVideoSec: Math.max(0, Math.min(12 * 3600, parseInt(obj.bonusVideoSec, 10) || 0)),
+      bonusGameSec: Math.max(0, Math.min(12 * 3600, parseInt(obj.bonusGameSec, 10) || 0))
     };
-    // 跨天自动清零今日用量与解锁进度（每天 0 点重新累计）
+    // 跨天自动清零今日用量与解锁进度（每天 0 点重新累计）；存下的奖励保留
     if (out.date !== todayKey()) {
       out.date = todayKey();
       out.videoSec = 0;
@@ -217,6 +224,8 @@
       out.studySec = 0;
       out.rightCount = 0;
       out.tempPass = 0;
+      out.bonusVideoSec = 0;
+      out.bonusGameSec = 0;
     }
     return out;
   }
@@ -262,7 +271,12 @@
     if (lim === null) return null;
     var u = getTodayUsage();
     var used = kind === "video" ? u.videoSec : u.gameSec;
-    return Math.max(0, lim - used);
+    var c = freshParent();
+    var applied = kind === "video" ? c.bonusVideoSec : c.bonusGameSec;
+    // 存钱罐里的奖励会在下一次进入视频/游戏时转为当天加时；这里把下一份待用奖励也计入剩余额度，
+    // 避免"已用完今日时长但存了奖励"时被误判为 0 分钟而无法进入。
+    var pending = c.banked > 0 ? BANK_BONUS_MIN * 60 : 0;
+    return Math.max(0, lim + applied + pending - used);
   }
   function isLimitReached(kind) {
     var r = getRemainingSec(kind);
@@ -353,31 +367,64 @@
     var studyMin = c.studyMin, rightGoal = c.rightGoal;
     var studyDone = studyMin <= 0 ? false : c.studySec >= studyMin * 60;
     var rightDone = c.rightCount >= rightGoal;
-    var unlocked = !active || c.tempPass > 0 || studyDone || rightDone;
+    var progressUnlocked = studyDone || rightDone;
+    var unlocked = !active || c.tempPass > 0 || progressUnlocked;
     var needMin = studyMin <= 0 ? 0 : Math.max(0, Math.ceil((studyMin * 60 - c.studySec) / 60));
     var needRight = Math.max(0, rightGoal - c.rightCount);
     var parts = [];
     if (needMin > 0 && studyMin > 0) parts.push("再学 " + needMin + " 分钟");
     if (needRight > 0) parts.push("再答对 " + needRight + " 题");
-    var msg = parts.length ? parts.join(" 或 ") + "，就能看视频或玩游戏啦～" : "奖励已解锁，去看视频或玩游戏吧！";
+    var msg = parts.length ? parts.join(" 或 ") + "，就能看视频或玩游戏啦～" : "奖励已解锁，选择立即使用或存起来吧！";
     return {
       active: active, unlocked: unlocked, tempPass: c.tempPass,
       studyMin: studyMin, studySec: c.studySec, rightGoal: rightGoal, rightCount: c.rightCount,
       needMin: needMin, needRight: needRight,
+      studyDone: studyDone, rightDone: rightDone, progressUnlocked: progressUnlocked,
+      banked: c.banked, bankBonusMin: BANK_BONUS_MIN,
+      bonusVideoSec: c.bonusVideoSec, bonusGameSec: c.bonusGameSec,
       studyPct: studyMin <= 0 ? 1 : Math.min(1, c.studySec / (studyMin * 60)),
       rightPct: Math.min(1, c.rightCount / rightGoal),
       msg: msg
     };
   }
   // 进入视频/游戏那一刻消耗一次许可：进度清零重新累计（中途返回不退还）
-  function consumeGate() {
+  // v2.29：若存钱罐里有奖励，本次进入自动取出 1 份，把当天对应类型的时长上限 +5 分钟
+  function consumeGate(kind) {
     var c = freshParent();
-    if (!c.pinHash || !c.gateEnabled) return true;
+    var gateActive = !!c.pinHash && !!c.gateEnabled;
+    var limitMin = kind === "game" ? c.gameMin : c.videoMin;
+    var limitEnabled = !!c.enabled && limitMin > 0;
+    function applyBanked() {
+      if (!limitEnabled || c.banked <= 0) return false;
+      c.banked -= 1;
+      if (kind === "game") c.bonusGameSec += BANK_BONUS_MIN * 60;
+      else c.bonusVideoSec += BANK_BONUS_MIN * 60;
+      return true;
+    }
+    if (!gateActive) { applyBanked(); saveParent(); return true; }
     if (c.tempPass > 0) { c.tempPass--; saveParent(); return true; } // 家长临时放行不消耗学习进度
-    if (!gateStatus().unlocked) return false;
+    var studyDone = c.studyMin <= 0 ? false : c.studySec >= c.studyMin * 60;
+    var rightDone = c.rightCount >= c.rightGoal;
+    if (!studyDone && !rightDone) return false;
     c.studySec = 0; c.rightCount = 0; c.lastConsumeAt = Date.now();
+    applyBanked();
     saveParent();
     return true;
+  }
+  // 存起来以后用：清零本次学习进度，奖励进入存钱罐（跨天保留，下次使用时加时）
+  function bankGate() {
+    var c = freshParent();
+    var gateActive = !!c.pinHash && !!c.gateEnabled;
+    if (gateActive) {
+      var studyDone = c.studyMin <= 0 ? false : c.studySec >= c.studyMin * 60;
+      var rightDone = c.rightCount >= c.rightGoal;
+      if (!studyDone && !rightDone) return { ok: false, msg: "还没有完成学习目标哦" };
+      c.studySec = 0; c.rightCount = 0; c.lastConsumeAt = Date.now();
+    }
+    if (c.banked >= BANK_MAX) return { ok: false, msg: "存钱罐已经存满 " + BANK_MAX + " 份啦，先用掉一份吧" };
+    c.banked += 1;
+    saveParent();
+    return { ok: true, banked: c.banked, bonusMin: BANK_BONUS_MIN };
   }
   function grantTempPass() {
     var c = freshParent();
@@ -427,7 +474,8 @@
     hasPin: hasPin, setPin: setPin, verifyPin: verifyPin, changePin: changePin,
     getGateSettings: getGateSettings, setGateSettings: setGateSettings,
     addStudySec: addStudySec, addRewardRight: addRewardRight,
-    gateStatus: gateStatus, consumeGate: consumeGate, grantTempPass: grantTempPass,
+    gateStatus: gateStatus, consumeGate: consumeGate, bankGate: bankGate, grantTempPass: grantTempPass,
+    BANK_BONUS_MIN: BANK_BONUS_MIN, BANK_MAX: BANK_MAX,
     exportBackup: exportBackup, importBackup: importBackup,
     recordWrongQuestion: recordWrongQuestion, clearWrongQuestion: clearWrongQuestion,
     getWrongBook: getWrongBook, wrongBookCount: wrongBookCount

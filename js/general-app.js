@@ -417,6 +417,7 @@
       var modal = $("generalCharModal");
       if (modal && !modal.classList.contains("hidden")) return; // 点字查看时暂停自动跳题
       if (window.KidReward && window.KidReward.isBusy && window.KidReward.isBusy()) return; // 小朋友奖励弹窗/语音期间暂停
+      if (window.ParentGate && window.ParentGate.isBusy && window.ParentGate.isBusy()) return; // 奖励确认弹窗期间暂停
       if (!$("general-screen").classList.contains("active")) { clearAutoNext(); return; }
       remain--;
       if (remain <= 0) { clearAutoNext(); nextQuestion(); }
