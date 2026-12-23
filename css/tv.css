@@ -105,8 +105,8 @@ body.tv-mode input:focus,
 body.tv-mode select:focus,
 body.tv-mode .rv-focus:focus {
   box-shadow: 0 0 0 clamp(2px, .22vw, 4px) #fff, 0 0 0 clamp(4px, .46vw, 8px) #ff9d2e, 0 0 1.4vw rgba(255, 157, 46, .6) !important;
-  position: relative;
-  z-index: 4;
+  /* 不要把聚焦元素强制改成 relative：弹窗关闭按钮、视频返回键等是绝对定位，
+     聚焦时被拉回文档流会偏移并与大字重叠；transform 本身即可建立层叠上下文 */
   transform: scale(1.025);
 }
 body.tv-mode .opt-btn:focus,
