@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<!-- 跳一跳 · 移植自 https://github.com/2007god/One-piece （MIT，Copyright (c) 2026 2007god），已适配手机触屏、电视遥控器与 Android 6 老电视 WebView -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<link rel="icon" href="data:," />
+<title>跳一跳</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; background: #dce8f6; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", -apple-system, "Segoe UI", sans-serif;
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+    color: #2c3950;
+  }
+  #game { display: block; position: fixed; top: 0; right: 0; bottom: 0; left: 0; inset: 0; width: 100%; height: 100%; }
+
+  /* ---------- HUD ---------- */
+  #hud {
+    position: fixed; top: 0; left: 0; right: 0;
+    padding-top: 18px;
+    padding-top: max(18px, env(safe-area-inset-top));
+    text-align: center; pointer-events: none;
+    transition: opacity .25s ease;
+  }
+  #score {
+    font-size: 54px;
+    font-size: clamp(48px, 9vw, 72px);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 1px;
+    color: #33415c;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 2px 0 rgba(255,255,255,.7), 0 10px 24px rgba(70,100,150,.18);
+    transition: transform .12s cubic-bezier(.2,1.6,.5,1);
+  }
+  #score.bump { transform: scale(1.16); }
+  #best {
+    margin-top: 8px;
+    font-size: 14px;
+    letter-spacing: 1.5px;
+    color: #6f809d;
+    font-variant-numeric: tabular-nums;
+  }
+  body.ui-hidden #hud { opacity: 0; }
+
+  /* ---------- footer ---------- */
+  #footer {
+    position: fixed; left: 0; right: 0; z-index: 20;
+    bottom: 16px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    padding: 0 22px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; color: #6c7d99; letter-spacing: .5px;
+    pointer-events: none;
+  }
+  #footer kbd {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: rgba(255,255,255,.85);
+    border: 1px solid rgba(130,150,180,.35);
+    box-shadow: 0 1px 0 rgba(130,150,180,.25);
+    font-family: inherit; font-size: 11px; color: #5b6b86;
+  }
+  #muteBtn {
+    pointer-events: auto;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    min-width: 44px; min-height: 44px;
+    font-size: 20px;
+    padding: 0;
+    border-radius: 12px;
+    line-height: 1;
+    background: rgba(255,255,255,.6);
+    border: 1px solid rgba(130,150,180,.25);
+    filter: grayscale(0);
+    transition: transform .15s, background .15s;
+  }
+  #muteBtn:hover { background: #fff; transform: translateY(-1px); }
+  #muteBtn.off { opacity: .45; }
+
+  /* ---------- overlay ---------- */
+  #overlay {
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(224, 236, 249, .56);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    opacity: 0; pointer-events: none;
+    transition: opacity .3s ease;
+  }
+  #overlay.show { opacity: 1; pointer-events: auto; }
+
+  .panel {
+    text-align: center;
+    padding: 32px 42px 28px;
+    padding: clamp(28px, 6vw, 40px) clamp(26px, 7vw, 56px) clamp(24px, 5vw, 34px);
+    max-width: 520px;
+    max-width: min(86vw, 520px);
+    border-radius: 30px;
+    background: linear-gradient(180deg, rgba(255,255,255,.92), rgba(255,255,255,.68));
+    border: 1px solid rgba(255,255,255,.95);
+    box-shadow: 0 24px 60px rgba(48, 78, 130, .18), inset 0 2px 0 rgba(255,255,255,.9);
+    transform: translateY(10px) scale(.97);
+    transition: transform .35s cubic-bezier(.2,1.2,.4,1);
+  }
+  #overlay.show .panel { transform: translateY(0) scale(1); }
+
+  .title {
+    font-size: 40px;
+    font-size: clamp(34px, 6vw, 46px);
+    font-weight: 800;
+    letter-spacing: 10px;
+    text-indent: 10px;
+    color: #31405c;
+    text-shadow: 0 3px 0 rgba(255,255,255,.8);
+  }
+  .big {
+    font-size: 54px;
+    font-size: clamp(46px, 9vw, 64px);
+    font-weight: 800;
+    color: #ef7b52;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+    margin: 6px 0 2px;
+  }
+  .desc { margin-top: 18px; font-size: 15px; color: #5a6b88; line-height: 1.9; }
+  .desc kbd {
+    display: inline-block; padding: 2px 8px; margin: 0 2px;
+    border-radius: 6px; background: #eef4fc;
+    border: 1px solid rgba(130,150,180,.4);
+    box-shadow: 0 2px 0 rgba(130,150,180,.24);
+    font-family: inherit; font-size: 13px; color: #41506b;
+  }
+  .sub { margin-top: 10px; font-size: 12.5px; color: #8494ae; letter-spacing: .4px; }
+  .main {
+    margin-top: 26px;
+    font-size: 14px;
+    letter-spacing: 2px;
+    color: #7c8ca8;
+    animation: breathe 1.9s ease-in-out infinite;
+  }
+  @keyframes breathe {
+    0%, 100% { opacity: .45; }
+    50% { opacity: 1; }
+  }
+
+  /* ---------- 电视大屏 / 老电视（Chromium 55）适配 ---------- */
+  html.tv-game #hud { padding-top: 7vh; }
+  html.tv-game #score { font-size: 9vh; }
+  html.tv-game #best { margin-top: 1vh; font-size: 2.7vh; letter-spacing: .5vh; }
+  html.tv-game #footer { display: none !important; }
+  html.tv-game #overlay { background: rgba(224, 236, 249, .80); }
+  html.tv-game .panel {
+    width: 68vh;
+    max-width: 84vw;
+    padding: 5.6vh 5vh 5vh;
+    border-radius: 4.4vh;
+  }
+  html.tv-game .title { font-size: 8vh; letter-spacing: 1.4vh; text-indent: 1.4vh; }
+  html.tv-game .big { margin: 1.4vh 0 .6vh; font-size: 12vh; }
+  html.tv-game .desc { margin-top: 3.2vh; font-size: 3.3vh; line-height: 1.65; }
+  html.tv-game .desc kbd { margin: 0 .5vh; padding: .5vh 2vh; border-radius: 1vh; font-size: 3vh; }
+  html.tv-game .sub { margin-top: 2vh; font-size: 2.7vh; letter-spacing: .2vh; }
+  html.tv-game .main { margin-top: 4.4vh; font-size: 3.3vh; letter-spacing: .4vh; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div id="score">0</div>
+  <div id="best">最高 0</div>
+</div>
+
+<div id="footer">
+  <span id="footHint">按住 <kbd>空格</kbd> 蓄力 · 松开起跳 · <kbd>R</kbd> 重开</span>
+  <span id="muteBtn" title="静音 (M)">🔊</span>
+</div>
+
+<div id="overlay" class="show">
+  <div class="panel">
+    <div class="title" id="ovTitle">跳一跳</div>
+    <div class="desc" id="ovDesc">按住 <kbd>空格</kbd> 蓄力，松开起跳</div>
+    <div class="big" id="ovScore" style="display:none"></div>
+    <div class="sub" id="ovSub">落在方块中心额外 +1 分 · 手机按住屏幕</div>
+    <div class="main" id="ovMain">按 空格 开始</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     基础
+     ========================================================= */
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const overlay = document.getElementById('overlay');
+  const ovTitle = document.getElementById('ovTitle');
+  const ovScore = document.getElementById('ovScore');
+  const ovDesc = document.getElementById('ovDesc');
+  const ovSub = document.getElementById('ovSub');
+  const ovMain = document.getElementById('ovMain');
+  const muteBtn = document.getElementById('muteBtn');
+  const footHint = document.getElementById('footHint');
+
+  function isTvMode() {
+    return !!(window.__TV_MODE__ || document.documentElement.classList.contains('tv-game') || /[?&]tv=1(&|$)/.test(location.search));
+  }
+  function isPhoneUi() {
+    return !isTvMode() && (('ontouchstart' in window) || navigator.maxTouchPoints > 0) && Math.min(window.innerWidth, window.innerHeight) <= 820;
+  }
+  function updateControlHints() {
+    if (!footHint) return;
+    var tv = isTvMode();
+    if (tv) footHint.innerHTML = '按住 <kbd>OK</kbd> 蓄力 · 松开起跳';
+    else if (isPhoneUi()) footHint.innerHTML = '按住屏幕蓄力 · 松开起跳';
+    else footHint.innerHTML = '按住 <kbd>空格</kbd> 蓄力 · 松开起跳 · <kbd>R</kbd> 重开';
+  }
+
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  };
+
+  /* =========================================================
+     参数
+     ========================================================= */
+  const S = 48;                 // 方块边长（世界单位）
+  const TH = 26;                // 方块厚度
+  const JUMP_H = 54;            // 跳跃弧线高度
+  const MIN_D = S * 0.40;       // 最短跳跃
+  const MAX_D = S * 2.78;       // 最长跳跃
+  const CHARGE_T = 1.05;        // 蓄满力所需秒数
+  const TOL = S * 0.42;         // 落点容差（半块面）
+  const PERFECT = S * 0.10;     // 完美落点容差
+
+  const HUES = [8, 24, 40, 52, 148, 166, 188, 206, 228, 262, 288, 322];
+
+  /* =========================================================
+     运行时状态
+     ========================================================= */
+  let W = 1, H = 1, DPR = 1, zoom = 1.5;
+  let cam = { x: 0, y: 0 };
+  let camT = { x: 0, y: 0 };
+
+  let platforms = [];
+  let next = null;
+  let player = { x: 0, y: 0, z: 0, offX: 0, offY: 0 };
+  let state = 'ready';           // ready | idle | charging | jumping | falling | over
+  let score = 0;
+  let best = parseInt(store.get('jj.best', '0'), 10) || 0;
+  let power = 0;
+  let jump = null;
+  let fallT = 0;
+  let overT = 0;
+  let shake = 0;
+  let squash = 0;
+  let time = 0;
+  let lastHue = -1;
+  let particles = [];
+  let floats = [];
+  let muted = store.get('jj.muted', '0') === '1';
+
+  const params = new URLSearchParams(location.search);
+  const demo = params.has('demo');
+  const demoBias = parseFloat(params.get('dp') || '0') || 0;
+  let demoWait = 0, demoPower = 0;
+
+  /* =========================================================
+     工具
+     ========================================================= */
+  const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  function pickHue() {
+    let h;
+    let guard = 0;
+    do { h = HUES[(Math.random() * HUES.length) | 0]; guard++; } while (h === lastHue && guard < 8);
+    lastHue = h;
+    return h;
+  }
+
+  // 等距投影：世界 (x, y, z) -> 屏幕像素
+  function P(x, y, z) {
+    return {
+      x: (x - y) * 0.8660254 * zoom + cam.x,
+      y: ((x + y) * 0.5 - z) * zoom + cam.y
+    };
+  }
+  function iso(x, y) {
+    return { x: (x - y) * 0.8660254, y: (x + y) * 0.5 };
+  }
+  function poly(pts, fill, stroke, lw) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
+  }
+  function roundRect(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  /* =========================================================
+     音效
+     ========================================================= */
+  let actx = null, chargeOsc = null, chargeGain = null;
+
+  function audio() {
+    if (!actx) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        actx = AC ? new AC() : null;
+      } catch (e) { actx = null; }
+    }
+    if (actx && actx.state === 'suspended') actx.resume();
+    return actx;
+  }
+
+  function tone(freq, dur, type, vol, slideTo) {
+    if (muted) return;
+    const ac = audio();
+    if (!ac) return;
+    const t0 = ac.currentTime;
+    const o = ac.createOscillator();
+    const g = ac.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.07, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(ac.destination);
+    o.start(t0);
+    o.stop(t0 + dur + 0.03);
+  }
+
+  function startChargeSound() {
+    if (muted) return;
+    const ac = audio();
+    if (!ac) return;
+    stopChargeSound();
+    const t0 = ac.currentTime;
+    const o = ac.createOscillator();
+    const g = ac.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(150, t0);
+    o.frequency.linearRampToValueAtTime(680, t0 + CHARGE_T);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.05, t0 + 0.05);
+    o.connect(g).connect(ac.destination);
+    o.start(t0);
+    chargeOsc = o;
+    chargeGain = g;
+  }
+
+  function stopChargeSound() {
+    if (!chargeOsc) return;
+    const ac = actx;
+    const o = chargeOsc;
+    const g = chargeGain;
+    chargeOsc = null;
+    chargeGain = null;
+    try {
+      const t0 = ac.currentTime;
+      g.gain.cancelScheduledValues(t0);
+      g.gain.setValueAtTime(Math.max(g.gain.value, 0.0001), t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.07);
+      o.stop(t0 + 0.09);
+    } catch (e) { /* ignore */ }
+  }
+
+  const sfxJump = () => tone(430, 0.17, 'triangle', 0.06, 880);
+  const sfxLand = () => tone(190, 0.13, 'sine', 0.10, 95);
+  const sfxPerfect = () => { tone(920, 0.12, 'sine', 0.07); tone(1380, 0.16, 'sine', 0.05); };
+  const sfxFail = () => tone(300, 0.5, 'sawtooth', 0.05, 70);
+
+  /* =========================================================
+     版面
+     ========================================================= */
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(1, window.innerWidth);
+    H = Math.max(1, window.innerHeight);
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    zoom = clamp(Math.min(W / 210, H / 240), 1.0, 4.2);
+    updateCamTarget(true);
+  }
+
+  function updateCamTarget(snap) {
+    const cur = platforms.length ? platforms[platforms.length - 1] : { x: 0, y: 0 };
+    const n = next || cur;
+    const m = iso((cur.x + n.x) / 2, (cur.y + n.y) / 2);
+    camT.x = W * 0.5 - m.x * zoom;
+    camT.y = H * 0.545 - m.y * zoom;
+    if (snap) {
+      cam.x = camT.x;
+      cam.y = camT.y;
+    }
+  }
+
+  /* =========================================================
+     关卡
+     ========================================================= */
+  function makeNext(from) {
+    const dir = Math.random() < 0.5 ? 0 : 1;   // 0: -x（屏幕左上）  1: -y（屏幕右上）
+    const t = Math.min(score / 18, 1);
+    const gapMin = S * 1.40;
+    const gapMax = S * (1.86 + 0.42 * t);
+    const gap = rnd(gapMin, gapMax);
+    return {
+      x: from.x + (dir === 0 ? -gap : 0),
+      y: from.y + (dir === 1 ? -gap : 0),
+      hue: pickHue(),
+      gap,
+      dir,
+      born: time
+    };
+  }
+
+  function reset(startReady) {
+    score = 0;
+    power = 0;
+    jump = null;
+    fallT = 0;
+    overT = 0;
+    shake = 0;
+    squash = 0;
+    particles = [];
+    floats = [];
+    lastHue = -1;
+    platforms = [{ x: 0, y: 0, hue: pickHue(), born: time }];
+    next = makeNext(platforms[0]);
+    player.x = 0;
+    player.y = 0;
+    player.z = 0;
+    player.offX = 0;
+    player.offY = 0;
+    state = startReady ? 'ready' : 'idle';
+    updateScore(false);
+    bestEl.textContent = '最高 ' + best;
+    updateCamTarget(true);
+  }
+
+  function updateScore(bump) {
+    scoreEl.textContent = String(score);
+    if (score > best) {
+      best = score;
+      store.set('jj.best', String(best));
+      bestEl.textContent = '最高 ' + best;
+    }
+    if (bump) {
+      scoreEl.classList.remove('bump');
+      void scoreEl.offsetWidth;
+      scoreEl.classList.add('bump');
+      setTimeout(() => scoreEl.classList.remove('bump'), 130);
+    }
+  }
+
+  /* =========================================================
+     输入
+     ========================================================= */
+  function press() {
+    audio();
+    if (state === 'ready') {
+      hideOverlay();
+      state = 'idle';
+      return;
+    }
+    if (state === 'over') {
+      if (overT > 0.35) {
+        reset(false);
+        hideOverlay();
+      }
+      return;
+    }
+    if (state === 'idle') {
+      state = 'charging';
+      power = 0;
+      startChargeSound();
+    }
+  }
+
+  function release() {
+    if (state !== 'charging') return;
+    stopChargeSound();
+    const dist = MIN_D + power * (MAX_D - MIN_D);
+    power = 0;
+    startJump(dist);
+  }
+
+  function startJump(dist) {
+    const cur = platforms[platforms.length - 1];
+    jump = {
+      t: 0,
+      T: 0.34 + Math.min(dist / (S * 4), 1) * 0.26,
+      dist,
+      dir: next.dir,
+      fx: cur.x,
+      fy: cur.y,
+      dx: next.dir === 0 ? -dist : 0,
+      dy: next.dir === 1 ? -dist : 0,
+      h: JUMP_H * (0.62 + 0.38 * Math.min(dist / (S * 2), 1))
+    };
+    player.x = cur.x;
+    player.y = cur.y;
+    player.z = 0;
+    player.offX = 0;
+    player.offY = 0;
+    state = 'jumping';
+    sfxJump();
+  }
+
+  /* =========================================================
+     落地判定
+     ========================================================= */
+  function land() {
+    const cur = platforms[platforms.length - 1];
+    const err = Math.abs(jump.dist - next.gap);
+
+    const endX = jump.fx + jump.dx;
+    const endY = jump.fy + jump.dy;
+    player.x = endX;
+    player.y = endY;
+    player.z = 0;
+
+    if (err <= TOL) {
+      const perfect = err <= PERFECT;
+      score += perfect ? 2 : 1;
+      updateScore(true);
+      burst(perfect ? 16 : 7, endX, endY, next.hue, perfect);
+
+      const landed = next;
+      platforms.push(landed);
+      if (platforms.length > 28) platforms.shift();
+
+      player.offX = endX - landed.x;
+      player.offY = endY - landed.y;
+
+      next = makeNext(landed);
+
+      if (perfect) {
+        addFloat(landed.x, landed.y, '完美 +2', '#ff7a4d');
+        sfxPerfect();
+        shake = Math.min(shake + 5, 9);
+        squash = 0.55;
+      } else {
+        sfxLand();
+        shake = Math.min(shake + 2.5, 6);
+        squash = 0.32;
+      }
+      state = 'idle';
+      return;
+    }
+
+    if (jump.dist <= S * 0.52) {
+      // 没跳出去，落回原方块
+      player.offX = endX - cur.x;
+      player.offY = endY - cur.y;
+      sfxLand();
+      state = 'idle';
+      return;
+    }
+
+    // 掉下去
+    state = 'falling';
+    fallT = 0;
+    player.offX = 0;
+    player.offY = 0;
+    sfxFail();
+  }
+
+  function gameOver() {
+    if (state === 'over') return;
+    state = 'over';
+    overT = 0;
+    if (score > best) {
+      best = score;
+      store.set('jj.best', String(best));
+    }
+    bestEl.textContent = '最高 ' + best;
+    showOverlay('over');
+  }
+  /* =========================================================
+     特效
+     ========================================================= */
+  function burst(n, x, y, hue, big) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = big ? rnd(40, 130) : rnd(20, 70);
+      particles.push({
+        x, y, z: 0,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        vz: rnd(60, big ? 190 : 110),
+        life: 0,
+        max: rnd(0.4, 0.85),
+        r: rnd(1.6, 3.4),
+        color: `hsl(${hue}, 78%, ${big ? rnd(55, 70) : rnd(62, 78)}%)`
+      });
+    }
+  }
+
+  function addFloat(x, y, text, color) {
+    floats.push({ x, y, text, color, life: 0, max: 1.0 });
+  }
+
+  /* =========================================================
+     更新
+     ========================================================= */
+  function update(dt) {
+    time += dt;
+
+    if (state === 'charging') {
+      power = Math.min(1, power + dt / CHARGE_T);
+    }
+
+    if (state === 'jumping' && jump) {
+      jump.t += dt;
+      const p = Math.min(jump.t / jump.T, 1);
+      player.x = jump.fx + jump.dx * p;
+      player.y = jump.fy + jump.dy * p;
+      player.z = Math.sin(Math.PI * p) * jump.h;
+      if (p >= 1) land();
+    } else if (state === 'falling') {
+      fallT += dt;
+      player.z = -0.5 * 900 * fallT * fallT;
+      if (player.z < -560) gameOver();
+    } else if (state === 'over') {
+      overT += dt;
+    } else if (state === 'idle' && platforms.length) {
+      const c = platforms[platforms.length - 1];
+      const k = 1 - Math.pow(0.00002, dt);
+      player.offX += (0 - player.offX) * k;
+      player.offY += (0 - player.offY) * k;
+      player.x = c.x + player.offX;
+      player.y = c.y + player.offY;
+      player.z = 0;
+    }
+
+    // 演示模式：自动蓄力起跳
+    if (demo) {
+      if (state === 'idle') {
+        demoWait -= dt;
+        if (demoWait <= 0) {
+          state = 'charging';
+          power = 0;
+          demoPower = clamp((next.gap - MIN_D) / (MAX_D - MIN_D) + demoBias + rnd(-0.02, 0.02), 0.03, 1);
+        }
+      } else if (state === 'charging' && power >= demoPower) {
+        const d = MIN_D + power * (MAX_D - MIN_D);
+        power = 0;
+        startJump(d);
+        demoWait = 0.5;
+      }
+    }
+
+    updateCamTarget(false);
+    const kc = 1 - Math.pow(0.000001, dt);
+    cam.x += (camT.x - cam.x) * kc;
+    cam.y += (camT.y - cam.y) * kc;
+
+    shake *= Math.pow(0.0005, dt);
+    squash *= Math.pow(0.0008, dt);
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life += dt;
+      if (p.life >= p.max) { particles.splice(i, 1); continue; }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.z += p.vz * dt;
+      p.vz -= 520 * dt;
+      if (p.z < 0) { p.z = 0; p.vz *= -0.35; p.vx *= 0.7; p.vy *= 0.7; }
+    }
+
+    for (let i = floats.length - 1; i >= 0; i--) {
+      const f = floats[i];
+      f.life += dt;
+      if (f.life >= f.max) floats.splice(i, 1);
+    }
+  }
+
+  /* =========================================================
+     绘制：背景 / 方块 / 角色 / 特效
+     ========================================================= */
+  function drawBackground() {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#e8f1fc');
+    g.addColorStop(0.42, '#d7e6f8');
+    g.addColorStop(1, '#b6cde8');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    const glow = ctx.createRadialGradient(W * 0.5, H * 0.36, 0, W * 0.5, H * 0.36, Math.max(W, H) * 0.55);
+    glow.addColorStop(0, 'rgba(255,255,255,.55)');
+    glow.addColorStop(0.5, 'rgba(255,255,255,.14)');
+    glow.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    const vg = ctx.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.32, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+    vg.addColorStop(0, 'rgba(38,66,112,0)');
+    vg.addColorStop(1, 'rgba(38,66,112,.20)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function drawBlock(b, isNext) {
+    // 越往后越淡出，避免旧方块堆积挡住画面
+    const cur = platforms[platforms.length - 1];
+    const behind = (cur.x + cur.y) - (b.x + b.y);
+    let alpha = 1;
+    if (behind < -S * 2.3) alpha = clamp(1 - (-behind - S * 2.3) / (S * 1.5), 0, 1);
+    if (alpha <= 0.02) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    const hx = S / 2, hy = S / 2;
+    const A = P(b.x - hx, b.y - hy, 0);
+    const B = P(b.x + hx, b.y - hy, 0);
+    const C = P(b.x + hx, b.y + hy, 0);
+    const D = P(b.x - hx, b.y + hy, 0);
+    const D2 = P(b.x - hx, b.y + hy, -TH);
+    const C2 = P(b.x + hx, b.y + hy, -TH);
+    const B2 = P(b.x + hx, b.y - hy, -TH);
+
+    const h = b.hue;
+
+    // 方块投在背景上的柔和阴影
+    const sc = P(b.x, b.y, -TH);
+    const rx = S * 0.98 * zoom;
+    const ry = S * 0.50 * zoom;
+    const sg = ctx.createRadialGradient(sc.x, sc.y, 0, sc.x, sc.y, rx);
+    sg.addColorStop(0, 'rgba(32,58,100,.22)');
+    sg.addColorStop(0.55, 'rgba(32,58,100,.10)');
+    sg.addColorStop(1, 'rgba(32,58,100,0)');
+    ctx.save();
+    ctx.translate(sc.x, sc.y);
+    ctx.scale(1, ry / rx);
+    ctx.translate(-sc.x, -sc.y);
+    ctx.fillStyle = sg;
+    ctx.beginPath();
+    ctx.arc(sc.x, sc.y, rx, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 左侧面
+    poly([D, C, C2, D2], `hsl(${h}, 46%, 44%)`);
+    // 右侧面
+    poly([C, B, B2, C2], `hsl(${h}, 54%, 58%)`);
+    // 顶面
+    const tg = ctx.createLinearGradient(A.x, A.y, C.x, C.y);
+    tg.addColorStop(0, `hsl(${h}, 78%, 88%)`);
+    tg.addColorStop(1, `hsl(${h}, 66%, 75%)`);
+    poly([A, B, C, D], tg);
+
+    // 顶面内描边，增加精致感
+    ctx.save();
+    ctx.globalAlpha = alpha * (isNext ? 0.55 : 0.28);
+    const insetStart = 0.80;
+    const iA = P(b.x - hx * insetStart, b.y - hy * insetStart, 0);
+    const iB = P(b.x + hx * insetStart, b.y - hy * insetStart, 0);
+    const iC = P(b.x + hx * insetStart, b.y + hy * insetStart, 0);
+    const iD = P(b.x - hx * insetStart, b.y + hy * insetStart, 0);
+    poly([iA, iB, iC, iD], null, 'rgba(255,255,255,.9)', 1);
+    ctx.restore();
+
+    // 下一个目标：中心呼吸圆点
+    if (isNext) {
+      const c = P(b.x, b.y, 0);
+      const pulse = 0.5 + 0.5 * Math.sin(time * 4.2);
+      ctx.save();
+      ctx.globalAlpha = alpha * (0.18 + 0.22 * pulse);
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y, S * 0.17 * zoom, S * 0.085 * zoom, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  function drawPlayer() {
+    const base = P(player.x, player.y, 0);
+    const pos = P(player.x, player.y, player.z);
+    const air = Math.max(0, player.z);
+
+    // 影子
+    const sh = 1 / (1 + air / (S * 2.4));
+    ctx.save();
+    ctx.globalAlpha = 0.13 * sh;
+    ctx.fillStyle = '#0d1526';
+    ctx.beginPath();
+    ctx.ellipse(base.x, base.y, S * 0.23 * zoom * sh, S * 0.115 * zoom * sh, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    let sx = 1, sy = 1, rot = 0;
+    if (state === 'charging') {
+      sx = 1 + 0.27 * power;
+      sy = 1 - 0.30 * power;
+    } else if (state === 'jumping' && jump) {
+      const p = Math.min(jump.t / jump.T, 1);
+      rot = (jump.dir === 0 ? -1 : 1) * 0.13 * Math.sin(Math.PI * p);
+    } else if (state === 'falling') {
+      rot = 0.45 + fallT * 2.4;
+    }
+
+    if (squash > 0.01) {
+      sy *= 1 - squash * 0.38;
+      sx *= 1 + squash * 0.30;
+    }
+
+    ctx.save();
+    ctx.translate(pos.x, pos.y);
+    ctx.rotate(rot);
+    ctx.scale(zoom * sx, zoom * sy);
+
+    // 蓄力光环
+    if (state === 'charging') {
+      const p = power;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, S * (0.30 + 0.40 * p), S * (0.15 + 0.20 * p), 0, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(255, 118, 66, ${0.30 + 0.5 * p})`;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+    }
+
+    const bh = S * 0.58;
+    const bwB = S * 0.30;
+    const bwT = S * 0.19;
+    const hr = S * 0.175;
+
+    // 底座阴影
+    ctx.beginPath();
+    ctx.ellipse(0, 0, bwB * 0.58, S * 0.05, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(10,16,30,.22)';
+    ctx.fill();
+
+    // 身体
+    const gb = ctx.createLinearGradient(-bwB * 0.6, -bh, bwB * 0.6, 0);
+    gb.addColorStop(0, '#6a7ea8');
+    gb.addColorStop(0.5, '#3b4864');
+    gb.addColorStop(1, '#1d2434');
+    ctx.beginPath();
+    ctx.moveTo(-bwB / 2, -0.02 * S);
+    ctx.bezierCurveTo(-bwB * 0.63, -bh * 0.34, -bwT * 0.64, -bh * 0.78, -bwT / 2, -bh);
+    ctx.lineTo(bwT / 2, -bh);
+    ctx.bezierCurveTo(bwT * 0.64, -bh * 0.78, bwB * 0.63, -bh * 0.34, bwB / 2, -0.02 * S);
+    ctx.quadraticCurveTo(0, 0.065 * S, -bwB / 2, -0.02 * S);
+    ctx.closePath();
+    ctx.fillStyle = gb;
+    ctx.fill();
+
+    // 领口
+    ctx.beginPath();
+    ctx.ellipse(0, -bh, bwT * 0.52, bwT * 0.17, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(150,170,205,.55)';
+    ctx.fill();
+
+    // 头
+    const hy = -bh - hr * 0.92;
+    const gh = ctx.createLinearGradient(-hr, hy - hr, hr * 0.6, hy + hr);
+    gh.addColorStop(0, '#a9bcdf');
+    gh.addColorStop(0.45, '#7688ab');
+    gh.addColorStop(1, '#3d4a66');
+    ctx.beginPath();
+    ctx.arc(0, hy, hr, 0, Math.PI * 2);
+    ctx.fillStyle = gh;
+    ctx.fill();
+
+    // 高光
+    ctx.beginPath();
+    ctx.arc(-hr * 0.34, hy - hr * 0.36, hr * 0.24, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,.32)';
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawParticles() {
+    for (const p of particles) {
+      const a = 1 - p.life / p.max;
+      const s = P(p.x, p.y, Math.max(0, p.z));
+      ctx.globalAlpha = a;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, p.r * zoom * (0.6 + 0.4 * a), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawFloats() {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `800 ${Math.round(13.5 * zoom)}px "PingFang SC","Microsoft YaHei",sans-serif`;
+    ctx.lineJoin = 'round';
+    for (const f of floats) {
+      const t = f.life / f.max;
+      const a = t < 0.15 ? t / 0.15 : (1 - (t - 0.15) / 0.85);
+      const s = P(f.x, f.y, 84 + 52 * t);
+      const x = clamp(s.x, 60, W - 60);
+      ctx.globalAlpha = Math.max(0, Math.min(1, a));
+      ctx.lineWidth = Math.max(2, 3.4 * zoom);
+      ctx.strokeStyle = 'rgba(255,255,255,.9)';
+      ctx.strokeText(f.text, x, s.y);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, x, s.y);
+    }
+    ctx.globalAlpha = 1;
+    ctx.textAlign = 'start';
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  function drawPowerBar() {
+    if (state !== 'charging') return;
+    const w = Math.min(300, W * 0.52);
+    const h = 9;
+    const x = (W - w) / 2;
+    const y = H - 74;
+
+    roundRect(x, y, w, h, h / 2);
+    ctx.fillStyle = 'rgba(52, 74, 110, .14)';
+    ctx.fill();
+
+    const p = Math.max(power, 0.005);
+    roundRect(x, y, w * p, h, h / 2);
+    const g = ctx.createLinearGradient(x, 0, x + w, 0);
+    g.addColorStop(0, '#54c8ff');
+    g.addColorStop(0.45, '#5fe3b0');
+    g.addColorStop(0.78, '#ffc94d');
+    g.addColorStop(1, '#ff6a45');
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    // 满力提示
+    if (power >= 0.999) {
+      ctx.save();
+      ctx.globalAlpha = 0.55 + 0.45 * Math.sin(time * 18);
+      ctx.strokeStyle = '#ff6a45';
+      ctx.lineWidth = 2;
+      roundRect(x - 1.5, y - 1.5, w + 3, h + 3, (h + 3) / 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.font = '600 11px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(255,255,255,.85)';
+    ctx.strokeText('蓄  力', W / 2, y - 12);
+    ctx.fillStyle = 'rgba(52, 74, 110, .9)';
+    ctx.fillText('蓄  力', W / 2, y - 12);
+    ctx.textAlign = 'start';
+  }
+
+  function render() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    drawBackground();
+
+    const sx = (Math.random() - 0.5) * shake;
+    const sy = (Math.random() - 0.5) * shake;
+
+    ctx.save();
+    ctx.translate(sx, sy);
+
+    const all = platforms.slice();
+    if (next) all.push(next);
+    all.sort((a, b) => (a.x + a.y) - (b.x + b.y));
+    for (const b of all) drawBlock(b, b === next);
+
+    drawPlayer();
+    drawParticles();
+    drawFloats();
+
+    ctx.restore();
+
+    drawPowerBar();
+  }
+
+  /* =========================================================
+     覆盖层
+     ========================================================= */
+  let overlayTimer = null;
+
+  function showOverlay(kind) {
+    document.body.classList.add('ui-hidden');
+    clearTimeout(overlayTimer);
+    overlay.style.visibility = 'visible';
+    var tv = isTvMode();
+    updateControlHints();
+    if (kind === 'start') {
+      ovTitle.textContent = '跳一跳';
+      ovScore.style.display = 'none';
+      if (tv) {
+        ovDesc.innerHTML = '按住 <kbd>OK</kbd> 蓄力，松开起跳';
+        ovSub.textContent = '落在方块中心额外 +1 分 · 按住 OK 键蓄力';
+        ovMain.textContent = '按 OK 键开始';
+      } else if (isPhoneUi()) {
+        ovDesc.innerHTML = '按住屏幕蓄力，松开起跳';
+        ovSub.textContent = '落在方块中心额外 +1 分 · 手机按住屏幕';
+        ovMain.textContent = '点击屏幕开始';
+      } else {
+        ovDesc.innerHTML = '按住 <kbd>空格</kbd> 蓄力，松开起跳';
+        ovSub.textContent = '落在方块中心额外 +1 分 · 手机按住屏幕';
+        ovMain.textContent = '按 空格 开始';
+      }
+    } else {
+      ovTitle.textContent = '游戏结束';
+      ovScore.style.display = 'block';
+      ovScore.textContent = String(score);
+      ovDesc.textContent = '本局得分';
+      ovSub.textContent = '最高分 ' + best;
+      ovMain.textContent = tv ? '按 OK 键再来一局' : (isPhoneUi() ? '点击屏幕再来一局' : '空格 / 点击 再来一局');
+    }
+    overlay.classList.add('show');
+  }
+
+  function hideOverlay() {
+    overlay.classList.remove('show');
+    document.body.classList.remove('ui-hidden');
+    // 兜底：即使过渡动画没有正常结束，也确保遮罩彻底消失
+    clearTimeout(overlayTimer);
+    overlayTimer = setTimeout(() => {
+      if (!overlay.classList.contains('show')) overlay.style.visibility = 'hidden';
+    }, 340);
+  }
+
+  overlay.addEventListener('transitionend', (e) => {
+    if (e.propertyName === 'opacity' && !overlay.classList.contains('show')) {
+      overlay.style.visibility = 'hidden';
+    }
+  });
+
+  /* =========================================================
+     事件
+     ========================================================= */
+  window.addEventListener('resize', () => {
+    resize();
+    updateControlHints();
+    if (overlay.classList.contains('show')) showOverlay(state === 'over' ? 'over' : 'start');
+  });
+  window.addEventListener('orientationchange', () => setTimeout(resize, 120));
+
+  function isOkKey(e) {
+    var code = e.keyCode || e.which || 0;
+    var key = e.key || '';
+    return code === 13 || code === 23 || code === 32 || key === 'Enter' || key === ' ' || key === 'Spacebar' || key === 'OK' || e.code === 'NumpadEnter';
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (isOkKey(e)) {
+      e.preventDefault();
+      if (!e.repeat) press();
+      return;
+    }
+    if (e.code === 'KeyR' || e.key === 'r' || e.key === 'R') {
+      if (!e.repeat) {
+        reset(false);
+        hideOverlay();
+      }
+      return;
+    }
+    if (e.code === 'KeyM' || e.key === 'm' || e.key === 'M') {
+      toggleMute();
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (isOkKey(e)) {
+      e.preventDefault();
+      release();
+    }
+  });
+
+  // 新浏览器用 Pointer Events；Android 6 / Chromium 55 没有 PointerEvent，回退到鼠标 + 触摸事件。
+  // 注意：开始/结束遮罩盖在画布上方，也要绑定按下事件，否则手机和遥控器点遮罩不会开始（原项目仅绑 canvas 的缺陷）。
+  function bindPress(el) {
+    if (window.PointerEvent) {
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        press();
+      });
+    } else {
+      el.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        press();
+      });
+      el.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        press();
+      }, false);
+    }
+  }
+  bindPress(canvas);
+  bindPress(overlay);
+  if (window.PointerEvent) {
+    window.addEventListener('pointerup', () => release());
+    window.addEventListener('pointercancel', () => release());
+  } else {
+    window.addEventListener('mouseup', () => release());
+    window.addEventListener('touchend', () => release());
+    window.addEventListener('touchcancel', () => release());
+  }
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  window.addEventListener('blur', () => {
+    if (state === 'charging') release();
+  });
+
+  function toggleMute() {
+    muted = !muted;
+    store.set('jj.muted', muted ? '1' : '0');
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+    muteBtn.classList.toggle('off', muted);
+    if (muted) stopChargeSound();
+  }
+
+  const stopMuteProp = (e) => e.stopPropagation();
+  muteBtn.addEventListener('pointerdown', stopMuteProp);
+  muteBtn.addEventListener('mousedown', stopMuteProp);
+  muteBtn.addEventListener('touchstart', stopMuteProp, false);
+  muteBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleMute(); });
+
+  /* =========================================================
+     启动
+     ========================================================= */
+  updateControlHints();
+  resize();
+  reset(true);
+  bestEl.textContent = '最高 ' + best;
+  window.__jump = {
+    state: function () {
+      return {
+        state: state, score: score, best: best, power: power,
+        gap: next ? next.gap : 0, platforms: platforms.length,
+        overlay: overlay.classList.contains('show'),
+        overlayText: ovMain.textContent, titleText: ovTitle.textContent,
+        isTv: isTvMode(), footHint: footHint ? footHint.textContent : '',
+        canvas: { w: W, h: H }
+      };
+    },
+    press: press,
+    release: release,
+    reset: function () { reset(false); hideOverlay(); }
+  };
+  muteBtn.textContent = muted ? '🔇' : '🔊';
+  muteBtn.classList.toggle('off', muted);
+
+  if (demo) {
+    hideOverlay();
+    state = 'idle';
+    demoWait = 0.6;
+    // 调试：?demo=1&steps=N 预先快进 N 帧，便于截图检查
+    const pre = parseInt(params.get('steps') || '0', 10) || 0;
+    for (let i = 0; i < pre; i++) update(1 / 60);
+  } else {
+    showOverlay('start');
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    let dt = (now - last) / 1000;
+    last = now;
+    if (!isFinite(dt) || dt < 0) dt = 0;
+    dt = Math.min(dt, 0.05);
+    update(dt);
+    render();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

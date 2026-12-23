@@ -1209,6 +1209,7 @@
     if (path.indexOf("snake") >= 0) return "方向键控制小蛇 · OK 开始 / 重来 · 返回键退出游戏";
     if (path.indexOf("tetris") >= 0) return "← → 移动 · ↑ 旋转 · ↓ 加速 · OK 开始 / 重来 · 返回键退出";
     if (path.indexOf("mole") >= 0) return "方向键移动准星 · OK 敲地鼠 · 返回键退出游戏";
+    if (path.indexOf("jump-jump") >= 0) return "按住 OK 蓄力 · 松开起跳 · OK 开始 / 重开 · 返回键退出游戏";
     if (path.indexOf("brick") >= 0) return "← → 移动挡板 · OK 发球 / 开始 · 返回键退出游戏";
     if (path.indexOf("game2048") >= 0) return "方向键合并数字 · OK 开始 / 重来 · 返回键退出游戏";
     if (path.indexOf("memory") >= 0) return "方向键选卡片 · OK 翻牌 · 返回键退出游戏";

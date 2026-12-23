@@ -68,6 +68,7 @@
     { id: "pacman", name: "吃豆人", icon: "🟡", desc: "经典迷宫吃豆，躲开幽灵闯 12 关", path: "games/pacman/index.html" },
     { id: "tower-game", name: "盖楼大挑战", icon: "🏢", desc: "看准时机按 OK，一块块盖起摩天大楼", path: "games/tower-game/index.html" },
     { id: "doodle-jump", name: "涂鸦跳跳乐", icon: "🐸", desc: "左右移动踩平台，越跳越高", path: "games/doodle-jump/index.html" },
+    { id: "jump-jump", name: "跳一跳", icon: "🐇", desc: "按住 OK 蓄力，松开起跳，落准方块中心加分", path: "games/jump-jump/index.html" },
     { id: "brick", name: "弹球打砖块", icon: "🏓", desc: "遥控器左右移动挡板，弹球击碎砖块", path: "games/brick/index.html" },
     { id: "game2048", name: "数字叠叠乐", icon: "🔢", desc: "滑动合并数字，挑战 2048", path: "games/game2048/index.html" }
   ];
