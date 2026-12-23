@@ -421,6 +421,7 @@
 
   function renderAll(resetTop) {
     if (!state.profile || !dictReady) return;
+    stopSentenceSpeech(true);
     syncHeader();
     syncTabsAndLevels();
     renderBody();
@@ -489,6 +490,57 @@
     return out;
   }
 
+  // ---------- 整句朗读（v2.33）----------
+  var activeSentenceSpeech = null;
+  function resetSentenceBtn(btn) {
+    if (!btn) return;
+    btn.classList.remove("speaking");
+    btn.textContent = "🔊 读整句";
+    btn.setAttribute("aria-label", "朗读整句");
+  }
+  function stopSentenceSpeech(stopAudio) {
+    var cur = activeSentenceSpeech;
+    activeSentenceSpeech = null;
+    if (cur) {
+      if (cur.timer) { clearTimeout(cur.timer); cur.timer = null; }
+      resetSentenceBtn(cur.btn);
+    }
+    if (stopAudio && window.stopSpeaking) { try { window.stopSpeaking(); } catch (e) {} }
+  }
+  function speakSentenceText(text, btn) {
+    text = String(text || "").replace(/\s+/g, " ").trim();
+    if (!text) { showToast("这一句暂时没有可朗读的内容"); return; }
+    if (window.isSoundOn && !window.isSoundOn()) {
+      showToast("声音已关闭，先点右上角 🔊 打开声音哦");
+      return;
+    }
+    if (activeSentenceSpeech && activeSentenceSpeech.btn === btn) {
+      stopSentenceSpeech(true);
+      return;
+    }
+    stopSentenceSpeech(true);
+    var session = { btn: btn, text: text, timer: null };
+    activeSentenceSpeech = session;
+    btn.classList.add("speaking");
+    btn.textContent = "⏹ 停止";
+    btn.setAttribute("aria-label", "停止朗读整句");
+    function finish(success) {
+      if (activeSentenceSpeech !== session) return;
+      if (session.timer) { clearTimeout(session.timer); session.timer = null; }
+      activeSentenceSpeech = null;
+      resetSentenceBtn(btn);
+      if (!success) showToast("整句朗读暂时不可用，请检查网络或系统语音");
+    }
+    if (!window.speakEnglish) { finish(false); return; }
+    try {
+      window.speakEnglish(text, function () { finish(true); }, function () { finish(false); });
+    } catch (e) { finish(false); return; }
+    // 兜底：防止部分电视/系统 TTS 不触发 onend，按钮一直卡在“停止”
+    session.timer = setTimeout(function () {
+      if (activeSentenceSpeech === session) finish(true);
+    }, Math.max(12000, text.length * 160));
+  }
+
   // ---------- 文章阅读器 ----------
   function renderReader(body) {
     var a = getArticle(state.articleId);
@@ -512,14 +564,15 @@
     (a.paras || []).forEach(function (para) {
       html += '<div class="cet-para">';
       para.forEach(function (pair) {
-        html += '<div class="cet-sentence-block"><div class="cet-sentence">' + renderEnglishTokens(pair[0]) + '</div>';
+        html += '<div class="cet-sentence-block"><div class="cet-sentence-row"><div class="cet-sentence">' + renderEnglishTokens(pair[0]) + '</div>' +
+          '<button type="button" class="cet-sent-speak" data-action="speak-sentence" aria-label="朗读整句">🔊 读整句</button></div>';
         if (on) html += '<div class="cet-sent-zh">' + esc(pair[1]) + '</div>';
         html += '</div>';
       });
       html += '</div>';
     });
     html += '</div>';
-    html += '<div class="cet-reader-tip">💡 点击任意英文单词：听发音 + 音标 + 中文释义。四六级模块点词后约 60 秒会弹出单词小测，答对才能继续。</div>';
+    html += '<div class="cet-reader-tip">💡 点击句子右侧「🔊 读整句」：整句朗读；点击任意英文单词：听发音 + 音标 + 中文释义。四六级模块点词后约 60 秒会弹出单词小测，答对才能继续。</div>';
     html += '</article>';
     body.innerHTML = html;
   }
@@ -538,6 +591,7 @@
       : '<div class="cet-zh-line">暂无释义</div>';
     $("cetWordCtx").textContent = context ? "原句：" + context : "";
     $("cetWordModal").classList.remove("hidden");
+    stopSentenceSpeech(false);
     // 只在四六级点词触发发音时交给四六级 60 秒小测 tracker
     if (window.Cet46Quiz && window.Cet46Quiz.track) window.Cet46Quiz.track(info.key || info.w);
     if (window.speakEnglish) window.speakEnglish(info.w);
@@ -988,6 +1042,7 @@
   function leave() {
     state.opening = false;
     if (!state.loaded) return;
+    stopSentenceSpeech(false);
     closeWordModal();
     closeTransModal();
     if (window.Cet46Quiz && window.Cet46Quiz.reset) window.Cet46Quiz.reset();
@@ -1061,6 +1116,12 @@
       return;
     }
     if (action === "full-trans") { openTransModal(); return; }
+    if (action === "speak-sentence") {
+      var blk = el.closest ? el.closest(".cet-sentence-block") : null;
+      var sEl = blk ? blk.querySelector(".cet-sentence") : null;
+      speakSentenceText(sEl ? sEl.textContent : "", el);
+      return;
+    }
     if (action === "goto-tab") { switchTab(el.getAttribute("data-tab")); return; }
     if (action === "start-new") { startNewSession(); return; }
     if (action === "cancel-new") { state.newSession = null; renderAll(true); return; }
@@ -1104,7 +1165,10 @@
     if (soundBtn) soundBtn.addEventListener("click", function () {
       var sb = $("soundBtn");
       if (sb) sb.click();
-      if (window.isSoundOn && !window.isSoundOn() && window.stopSpeaking) window.stopSpeaking();
+      if (window.isSoundOn && !window.isSoundOn()) {
+        stopSentenceSpeech(false);
+        if (window.stopSpeaking) window.stopSpeaking();
+      }
       syncHeader();
     });
     ["cetLevel4", "cetLevel6"].forEach(function (id) {
@@ -1148,6 +1212,7 @@
     handleBack: handleBack,
     closeWordModal: closeWordModal,
     closeTransModal: closeTransModal,
+    resetSentenceSpeech: stopSentenceSpeech,
     isQuizAllowed: isQuizAllowed,
     refreshHeader: refreshHeader,
     lookupWord: lookupWord,

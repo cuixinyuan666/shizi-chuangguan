@@ -782,7 +782,12 @@ button.cet-dash-item:active { background: rgba(40, 71, 118, .6); }
 .cet-para { background: rgba(14, 25, 45, .72); border: 1px solid rgba(148, 178, 224, .11); border-radius: 15px; padding: 12px 12px 10px; }
 .cet-sentence-block { padding: 0 0 10px; margin-bottom: 10px; border-bottom: 1px dashed rgba(148, 178, 224, .12); }
 .cet-sentence-block:last-child { padding-bottom: 0; margin-bottom: 0; border-bottom: none; }
+.cet-sentence-row { display: flex; align-items: flex-start; gap: 8px; }
+.cet-sentence-row .cet-sentence { flex: 1 1 auto; min-width: 0; }
 .cet-sentence { font-family: Georgia, "Times New Roman", "Segoe UI", serif; font-size: 17px; line-height: 1.78; color: #eef3ff; letter-spacing: .1px; overflow-wrap: anywhere; }
+.cet-sent-speak { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 4px; border: 1px solid rgba(90, 167, 255, .3); background: rgba(90, 167, 255, .10); color: #9bc9ff; border-radius: 999px; padding: 5px 9px; margin-top: 4px; font-family: inherit; font-size: 11.5px; font-weight: 700; line-height: 1.25; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cet-sent-speak:active { background: rgba(90, 167, 255, .24); }
+.cet-sent-speak.speaking { color: #86efac; border-color: rgba(74, 222, 128, .55); background: rgba(34, 197, 94, .16); box-shadow: 0 0 0 2px rgba(34, 197, 94, .12); }
 .cet-token { color: #f2f7ff; border-bottom: 1px dashed rgba(110, 177, 255, .42); border-radius: 4px; padding: 0 1px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .cet-token:active { background: rgba(90, 167, 255, .22); color: #b9dcff; }
 .cet-sent-zh { margin-top: 4px; color: #9ab0d4; font-size: 13px; line-height: 1.65; }

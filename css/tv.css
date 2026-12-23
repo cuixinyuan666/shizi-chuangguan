@@ -511,6 +511,8 @@ body.tv-mode .cet-tool-btn { font-size: clamp(11px, .95vw, 18px); padding: clamp
 body.tv-mode .cet-article-body { gap: var(--tv-gap); }
 body.tv-mode .cet-para { padding: clamp(12px, 1.2vw, 22px); border-radius: clamp(14px, 1.2vw, 22px); }
 body.tv-mode .cet-sentence-block { padding-bottom: 10px; margin-bottom: 10px; }
+body.tv-mode .cet-sentence-row { gap: clamp(10px, .9vw, 18px); }
+body.tv-mode .cet-sent-speak { font-size: clamp(18px, 1.3vw, 27px); padding: clamp(8px, 1vh, 12px) clamp(12px, 1vw, 18px); border-radius: 14px; margin-top: 8px; }
 body.tv-mode .cet-sentence { font-size: clamp(17px, 1.55vw, 28px); line-height: 1.75; }
 body.tv-mode .cet-sent-zh { font-size: clamp(12px, 1.05vw, 20px); line-height: 1.6; }
 body.tv-mode .cet-reader-tip { font-size: clamp(11px, .9vw, 17px); padding: 10px 14px; }

@@ -684,17 +684,73 @@
     } catch (e) {}
   }
 
-  // ---------- 答题音效引擎：消消乐式连击音 + 游戏英文播报（离线内置音频） ----------
-  var ANNOUNCER_FILES = [
+  // ---------- 答题音效引擎 v2.33：扩充对错音效库（100 条离线播报 + 6 套答对音 + 4 套答错音） ----------
+  var AS_DATA = window.AnswerSoundData || {};
+  var ANNOUNCER_FILES = AS_DATA.files || [
     "unbelievable", "first_blood", "unstoppable", "legendary", "excellent",
     "amazing", "awesome", "well_done", "good_job", "nice", "perfect",
     "oops", "try_again", "keep_going", "victory", "godlike",
     "double_kill", "triple_kill", "quadra_kill", "penta_kill", "ace",
     "rampage", "killing_spree", "dominating", "mega_kill"
   ];
+  var ANNOUNCER_TEXT = {
+    zh_tai_bang: "太棒了！",
+    zh_da_dui: "答对啦，真棒！",
+    zh_hao_cong_ming: "好聪明呀！",
+    zh_wan_quan_zheng_que: "完全正确！",
+    zh_zhen_li_hai: "真厉害，继续保持！",
+    zh_wei_ni_dian_zan: "太优秀了，为你点赞！",
+    zh_piao_liang: "漂亮，这题也难不倒你！",
+    zh_you_da_dui: "你真厉害，又答对啦！",
+    zh_yue_lai_yue_hao: "非常棒，越来越好了！",
+    zh_hao_yang_de: "好样的，继续加油！",
+    zh_da_de_zhen_zhun: "答得真准，给你点赞！",
+    zh_xiao_hong_hua: "太棒了，奖励你一朵小红花！",
+    zh_mei_guan_xi: "没关系，再想想哦。",
+    zh_cha_yi_dian: "差一点点，再试一次吧。",
+    zh_bu_zhao_ji: "别着急，慢慢想一想。",
+    zh_da_cuo_mei_guan_xi: "答错啦，没关系，再试一次。",
+    zh_dong_dong_xiao_nao_dai: "再动动小脑筋，你可以的。",
+    zh_jiu_cha_yi_dian: "就差一点点，加油哦。",
+    zh_bu_yao_hui_xin: "不要灰心，再来一次吧。",
+    zh_zi_xi_kan_kan: "仔细看看题目，再想一想。",
+    zh_cuo_wu_ye_shi_xue_xi: "没关系，错误也是学习哦。",
+    zh_man_man_xiang: "慢慢想，你一定可以的。"
+  };
+  (function () {
+    var z = AS_DATA.zhTexts || {};
+    for (var k in z) { if (z.hasOwnProperty(k)) ANNOUNCER_TEXT[k] = z[k]; }
+  })();
+
+  // 答对普通池：传统英文 10 + 新增英文 35 + 新增中文鼓励 12 = 57 条
+  var CORRECT_BASE_KEYS = ["nice", "good_job", "well_done", "keep_going", "excellent", "amazing", "awesome", "perfect", "unbelievable", "victory"];
+  var CORRECT_NEW_KEYS = AS_DATA.enCorrectNew || ["bravo", "fantastic", "incredible", "outstanding", "superb", "hooray", "woohoo", "brilliant", "impressive", "way_to_go", "great_answer", "proud_of_you"];
+  var ZH_CORRECT_KEYS = AS_DATA.zhCorrect || ["zh_tai_bang", "zh_da_dui", "zh_hao_cong_ming", "zh_wan_quan_zheng_que", "zh_zhen_li_hai", "zh_wei_ni_dian_zan", "zh_piao_liang", "zh_you_da_dui", "zh_yue_lai_yue_hao", "zh_hao_yang_de", "zh_da_de_zhen_zhun", "zh_xiao_hong_hua"];
+  var ZH_WRONG_KEYS = AS_DATA.zhWrong || ["zh_mei_guan_xi", "zh_cha_yi_dian", "zh_bu_zhao_ji", "zh_da_cuo_mei_guan_xi", "zh_dong_dong_xiao_nao_dai", "zh_jiu_cha_yi_dian", "zh_bu_yao_hui_xin", "zh_zi_xi_kan_kan", "zh_cuo_wu_ye_shi_xue_xi", "zh_man_man_xiang"];
+  function unionKeys() {
+    var out = [], seen = {};
+    for (var i = 0; i < arguments.length; i++) {
+      var arr = arguments[i] || [];
+      for (var j = 0; j < arr.length; j++) {
+        var key = arr[j];
+        if (key && !seen[key]) { seen[key] = true; out.push(key); }
+      }
+    }
+    return out;
+  }
+  var CORRECT_COMMON_KEYS = unionKeys(CORRECT_BASE_KEYS, CORRECT_NEW_KEYS, ZH_CORRECT_KEYS);
+  var CORRECT_STARTER_KEYS = ["first_blood", "bravo", "fantastic", "outstanding", "superb", "hooray", "woohoo", "zh_tai_bang", "zh_da_dui", "zh_hao_cong_ming"];
+  var COMBO_ALT_KEYS = ["great_answer", "well_played", "top_marks", "brilliant", "impressive", "proud_of_you", "you_nailed_it", "spot_on", "yes_you_did_it", "zh_piao_liang", "zh_you_da_dui", "zh_wei_ni_dian_zan"];
+  var EN_WRONG_NEW_KEYS = AS_DATA.enWrongNew || ["not_quite", "almost_there", "so_close", "give_it_another_try", "dont_give_up", "think_again", "no_worries", "you_can_do_it", "nice_try", "good_effort"];
+  var WRONG_KEYS = unionKeys(["oops", "try_again", "keep_going"], EN_WRONG_NEW_KEYS, ZH_WRONG_KEYS);
+
+  // 仅预加载核心播报，其余按需加载，避免旧电视启动时创建过多音频对象
+  var PRELOAD_KEYS = ["unbelievable", "first_blood", "unstoppable", "legendary", "excellent", "amazing", "awesome", "well_done", "good_job", "nice", "perfect", "oops", "try_again", "keep_going", "victory", "bravo", "fantastic", "zh_tai_bang", "zh_da_dui", "zh_mei_guan_xi"];
   var announcerPool = {};
   var currentAnnouncer = null;
   var wrongVoiceTimer = null;
+  var lastCorrectVoiceKey = "";
+  var lastWrongVoiceKey = "";
   // 播报音频时长（毫秒，实测值），用于语文测试答对后等播报念完再自动跳下一题
   var ANNOUNCER_MS = {
     unbelievable: 1700, first_blood: 1000, unstoppable: 1100, legendary: 1750,
@@ -704,11 +760,31 @@
     double_kill: 1320, triple_kill: 1490, quadra_kill: 1400, penta_kill: 1370,
     ace: 850, rampage: 1350, killing_spree: 1230, dominating: 940, mega_kill: 1350
   };
-  function announcerMsFor(key) { return ANNOUNCER_MS[key] || 1500; }
+  (function () {
+    var m = AS_DATA.durationsMs || {};
+    for (var k in m) { if (m.hasOwnProperty(k) && m[k]) ANNOUNCER_MS[k] = m[k]; }
+  })();
+  function announcerMsFor(key) { return ANNOUNCER_MS[key] || 1800; }
+  function pickAvoid(pool, last) {
+    if (!pool || !pool.length) return "";
+    var i = Math.floor(Math.random() * pool.length);
+    if (pool.length > 1 && pool[i] === last) i = (i + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length;
+    return pool[i];
+  }
+  function pickCorrectKeyFrom(pool) {
+    var key = pickAvoid(pool, lastCorrectVoiceKey);
+    if (key) lastCorrectVoiceKey = key;
+    return key;
+  }
+  function pickWrongVoiceKey() {
+    var key = pickAvoid(WRONG_KEYS, lastWrongVoiceKey);
+    if (key) lastWrongVoiceKey = key;
+    return key;
+  }
 
   function preloadAnnouncers() {
     if (!window.Audio) return;
-    ANNOUNCER_FILES.forEach(function (k) {
+    PRELOAD_KEYS.forEach(function (k) {
       if (announcerPool[k]) return;
       try {
         var a = new Audio("assets/announcer/" + k + ".mp3");
@@ -759,41 +835,61 @@
     } catch (e) {}
   }
 
-  // 消消乐式答对连击音：音高随连对次数升高，短促清脆的分解和弦 + 高音闪光
+  // 答对连击音：6 套轮换（分解和弦 / 铃音上行 / 五声琶音 / 星光长串等），音高随连对升高
+  var CORRECT_SFX_STYLES = [
+    { notes: [0, 4, 7, 12], step: 0.055, dur: 0.25, wave: "triangle", shimmer: true, bass: false, tail: 0.24 },
+    { notes: [0, 2, 4, 7, 12], step: 0.05, dur: 0.22, wave: "sine", shimmer: true, bass: true, tail: 0.25 },
+    { notes: [0, 5, 9, 12, 17], step: 0.052, dur: 0.24, wave: "triangle", shimmer: true, bass: false, tail: 0.26 },
+    { notes: [0, 4, 9, 12, 16, 19], step: 0.046, dur: 0.2, wave: "sine", shimmer: true, bass: true, tail: 0.22 },
+    { notes: [0, 7, 12, 16], step: 0.062, dur: 0.28, wave: "sine", shimmer: false, bass: true, tail: 0.28 },
+    { notes: [0, 3, 7, 10, 12, 15, 19], step: 0.045, dur: 0.22, wave: "triangle", shimmer: true, bass: false, tail: 0.26 }
+  ];
+  var correctSfxStyleIdx = -1;
   function playCorrectSfx(combo) {
     if (!state.soundOn) return;
     ensureAudio();
     if (!audioCtx) return;
+    correctSfxStyleIdx = (correctSfxStyleIdx + 1) % CORRECT_SFX_STYLES.length;
+    var style = CORRECT_SFX_STYLES[correctSfxStyleIdx];
     var n = Math.max(0, Math.min((combo || 1) - 1, 6));
     var base = 523.25 * Math.pow(2, n / 12); // 每连对一次升半音，最高升 6 个半音
-    var pattern = [0, 4, 7, 12];
-    if ((combo || 1) >= 3) pattern.push(16);
-    pattern.forEach(function (semi, i) {
+    style.notes.forEach(function (semi, i) {
       var f = base * Math.pow(2, semi / 12);
-      sfxTone(f, i * 0.055, 0.25, i === pattern.length - 1 ? "sine" : "triangle", 0.16);
-      sfxTone(f * 2, i * 0.055, 0.14, "sine", 0.035);
+      sfxTone(f, i * style.step, style.dur, i === style.notes.length - 1 ? "sine" : style.wave, 0.16);
+      if (style.shimmer) sfxTone(f * 2, i * style.step, 0.14, "sine", 0.035);
     });
-    sfxTone(base * 4, 0.24, 0.22, "sine", 0.06 + Math.min(n, 4) * 0.015);
-    if ((combo || 1) >= 2) sfxTone(base * 1.5, 0.02, 0.3, "sine", 0.05);
+    var tailAt = (style.notes.length - 1) * style.step + 0.08;
+    sfxTone(base * 4, tailAt, style.tail, "sine", 0.06 + Math.min(n, 4) * 0.015);
+    if (style.bass || (combo || 1) >= 2) sfxTone(base * 1.5, 0.02, 0.3, "sine", 0.05);
+    if (correctSfxStyleIdx % 2 === 1) sfxTone(base * 3, tailAt + 0.09, 0.18, "sine", 0.045);
   }
 
-  // 消消乐式答错音：柔和的下滑“哇哦”两声，不刺耳
+  // 答错音：4 套柔和音型轮换（下滑两声 / 轻 boop / 双木鱼 / 软软叹气），不刺耳
+  var WRONG_SFX_STYLES = [
+    [{ f: 330, to: 237.6, off: 0, dur: 0.28, wave: "triangle", peak: 0.16 }, { f: 262, to: 188.6, off: 0.16, dur: 0.28, wave: "triangle", peak: 0.16 }],
+    [{ f: 220, to: 196, off: 0, dur: 0.2, wave: "sine", peak: 0.15 }, { f: 196, to: 174.6, off: 0.2, dur: 0.24, wave: "sine", peak: 0.14 }],
+    [{ f: 392, to: 369, off: 0, dur: 0.16, wave: "triangle", peak: 0.12 }, { f: 330, to: 311, off: 0.18, dur: 0.2, wave: "triangle", peak: 0.12 }],
+    [{ f: 294, to: 261, off: 0, dur: 0.22, wave: "sine", peak: 0.14 }, { f: 247, to: 220, off: 0.24, dur: 0.26, wave: "sine", peak: 0.12 }]
+  ];
+  var wrongSfxStyleIdx = -1;
   function playWrongSfx() {
     if (!state.soundOn) return;
     ensureAudio();
     if (!audioCtx) return;
-    [330, 262].forEach(function (f, i) {
+    wrongSfxStyleIdx = (wrongSfxStyleIdx + 1) % WRONG_SFX_STYLES.length;
+    var style = WRONG_SFX_STYLES[wrongSfxStyleIdx];
+    style.forEach(function (n) {
       try {
-        var t = audioCtx.currentTime + i * 0.16;
+        var t = audioCtx.currentTime + n.off;
         var o = audioCtx.createOscillator(), g = audioCtx.createGain();
-        o.type = "triangle";
-        o.frequency.setValueAtTime(f, t);
-        o.frequency.exponentialRampToValueAtTime(f * 0.72, t + 0.2);
+        o.type = n.wave;
+        o.frequency.setValueAtTime(n.f, t);
+        o.frequency.exponentialRampToValueAtTime(Math.max(40, n.to), t + n.dur * 0.78);
         o.connect(g); g.connect(audioCtx.destination);
         g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
-        o.start(t); o.stop(t + 0.32);
+        g.gain.exponentialRampToValueAtTime(n.peak, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + n.dur + 0.04);
+        o.start(t); o.stop(t + n.dur + 0.08);
       } catch (e) {}
     });
   }
@@ -811,35 +907,33 @@
     seq.forEach(function (f) { sfxTone(f, 0.47, 0.5, "sine", 0.07); });
   }
 
-  // 答对播报：连对里程碑必给更有气势的游戏庆祝播报；普通答对只偶尔给，不是每题都播
+  // 答对播报：普通答对从 57 条中英文混合池随机（约一半不播报，避免听觉疲劳）；连对里程碑保留游戏播报并穿插新池
   function correctAnnouncerFor(combo, firstInSession) {
     combo = combo || 1;
     if (combo === 1) {
-      if (firstInSession) return "first_blood";
-      if (Math.random() < 0.5) return null; // 普通答对约一半不播报，避免听觉疲劳
-      var pool = ["nice", "good_job", "well_done", "keep_going", "excellent", "amazing", "awesome"];
-      return pool[Math.floor(Math.random() * pool.length)];
+      if (firstInSession) return pickCorrectKeyFrom(CORRECT_STARTER_KEYS);
+      if (Math.random() < 0.52) return null;
+      return pickCorrectKeyFrom(CORRECT_COMMON_KEYS);
     }
-    if (combo === 2) return Math.random() < 0.65 ? "double_kill" : "amazing";
-    if (combo === 3) return Math.random() < 0.65 ? "triple_kill" : "unbelievable";
-    if (combo === 4) return Math.random() < 0.65 ? "quadra_kill" : "unstoppable";
-    if (combo === 5) return Math.random() < 0.65 ? "penta_kill" : "legendary";
-    var cycle = ["mega_kill", "unstoppable", "ace", "legendary", "rampage", "godlike", "dominating", "killing_spree", "unbelievable", "perfect"];
+    var milestone = { 2: "double_kill", 3: "triple_kill", 4: "quadra_kill", 5: "penta_kill" }[combo];
+    if (milestone) return Math.random() < 0.62 ? milestone : pickCorrectKeyFrom(COMBO_ALT_KEYS);
+    if (combo === 6) return Math.random() < 0.7 ? "mega_kill" : pickCorrectKeyFrom(COMBO_ALT_KEYS);
+    var cycle = ["mega_kill", "on_fire", "unstoppable", "combo_master", "ace", "superstar", "legendary", "rampage", "level_up", "godlike", "dominating", "killing_spree", "unbelievable", "champion", "perfect"];
     return cycle[(combo - 6) % cycle.length];
   }
-  function playCorrectAnnouncer(combo, firstInSession) {
+  function playCorrectAnnouncer(combo, firstInSession, forcedKey) {
     if (!state.soundOn) return;
-    playAnnouncer(correctAnnouncerFor(combo, firstInSession));
+    playAnnouncer(forcedKey || correctAnnouncerFor(combo, firstInSession));
   }
 
-  // 统一答题音效入口：correct=true 成功连击音 + 英文播报；false 失败音 + “Oops/Try Again”
+  // 统一答题音效入口：correct=true 成功连击音 + 中英文播报；false 失败音 + 31 条中英文鼓励/提示随机
   function playAnswerSound(correct, combo, opts) {
     opts = opts || {};
     if (!state.soundOn) return;
     stopAnnouncer();
     if (correct) {
       playCorrectSfx(combo);
-      if (opts.voice !== false) playCorrectAnnouncer(combo, opts.firstInSession);
+      if (opts.voice !== false) playCorrectAnnouncer(combo, opts.firstInSession, opts.correctKey);
       // v2.28：奖励音效里穿插俏皮的「还差几题就能玩」话术（多话术轮换）
       if (window.ParentGate && window.ParentGate.maybeCheer) {
         try { window.ParentGate.maybeCheer(); } catch (e) {}
@@ -847,7 +941,7 @@
     } else {
       playWrongSfx();
       if (opts.voice !== false) {
-        var key = opts.wrongKey || (Math.random() < 0.65 ? "oops" : "try_again");
+        var key = opts.wrongKey || pickWrongVoiceKey();
         wrongVoiceTimer = setTimeout(function () {
           wrongVoiceTimer = null;
           if (state.soundOn) playAnnouncer(key);
@@ -855,6 +949,23 @@
       }
     }
   }
+
+  // 暴露音效库信息供回归测试与排查
+  window.AnswerVoiceLib = {
+    files: ANNOUNCER_FILES.slice(),
+    correctPool: CORRECT_COMMON_KEYS.slice(),
+    starterPool: CORRECT_STARTER_KEYS.slice(),
+    comboAltPool: COMBO_ALT_KEYS.slice(),
+    wrongPool: WRONG_KEYS.slice(),
+    durationsMs: ANNOUNCER_MS,
+    texts: ANNOUNCER_TEXT,
+    correctSfxStyles: CORRECT_SFX_STYLES.length,
+    wrongSfxStyles: WRONG_SFX_STYLES.length,
+    pickCorrect: correctAnnouncerFor,
+    pickWrong: pickWrongVoiceKey,
+    playAnnouncer: playAnnouncer,
+    stopAnnouncer: stopAnnouncer
+  };
 
   // 闯关结算：小号角 + 英文播报
   function playVictorySound(perfect) {
@@ -874,7 +985,7 @@
   // 小朋友答对奖励：偶尔弹出「你是哪位小朋友？」→ 专属表扬语音
   // 手机端 + 电视端共用；四六级成人模块不触发
   // =========================================================
-  // 小朋友专属表扬话术：共 34 条（前 4 条使用内置录制的 mp3，其余走文字朗读/在线语音缓存）
+  // 小朋友专属表扬话术：共 34 条；恩维、安安各预录 34 条离线 mp3（共 68 条），另与 100 条对错播报库交叉选用
   var KID_PRAISE_LINES = [
     "{n}，你太棒了！",
     "{n}，你真是太厉害了！",
@@ -914,24 +1025,37 @@
   function buildKidTexts(name) {
     return KID_PRAISE_LINES.map(function (t) { return t.replace(/\{n\}/g, name); });
   }
+  function kidFileList(prefix) {
+    if (AS_DATA.kidFiles && AS_DATA.kidFiles[prefix] && AS_DATA.kidFiles[prefix].length) {
+      return AS_DATA.kidFiles[prefix].slice();
+    }
+    var arr = [];
+    for (var i = 0; i < KID_PRAISE_LINES.length; i++) arr.push(prefix + "_" + i);
+    return arr;
+  }
   var KID_PRAISE = {
     enwei: {
       key: "enwei", name: "恩维", label: "恩维小朋友",
-      files: ["enwei_0", "enwei_1", "enwei_2", "enwei_3"],
+      files: kidFileList("enwei"),
       texts: buildKidTexts("恩维")
     },
     anan: {
       key: "anan", name: "安安", label: "安安小朋友",
-      files: ["anan_0", "anan_1", "anan_2", "anan_3"],
+      files: kidFileList("anan"),
       texts: buildKidTexts("安安")
     }
   };
-  // 穿插的纯英文游戏感音效（不叠加小朋友名字）
-  var KID_ENGLISH_SFX = [
+  // 穿插的纯英文游戏感音效（不叠加小朋友名字）：传统 15 条 + 新增 35 条 = 50 条
+  var KID_ENGLISH_SFX = unionKeys([
     "unstoppable", "amazing", "awesome", "excellent", "perfect",
     "legendary", "unbelievable", "godlike", "dominating", "rampage",
     "mega_kill", "ace", "well_done", "good_job", "nice"
-  ];
+  ], AS_DATA.enCorrectNew || [
+    "bravo", "fantastic", "incredible", "outstanding", "superb", "hooray", "woohoo",
+    "brilliant", "impressive", "way_to_go", "great_answer", "proud_of_you"
+  ]);
+  // 穿插的通用中文鼓励播报（不叠加小朋友名字，避免每次都是同一句）
+  var KID_CHINESE_PRAISE = (ZH_CORRECT_KEYS || []).slice();
   var KID_CUSTOM_KEY = "shizi_kid_reward_custom_v1";
   var KID_AUDIO_DB = "shizi_kid_audio_v1";
   var KID_AUDIO_STORE = "audio";
@@ -1099,11 +1223,19 @@
   }
   var kidLastTextIdx = { enwei: -1, anan: -1 };
   var kidEnglishLast = -1;
+  var kidChineseLast = -1;
   function pickKidEnglishSfx() {
     var i = Math.floor(Math.random() * KID_ENGLISH_SFX.length);
     if (i === kidEnglishLast) i = (i + 1 + Math.floor(Math.random() * (KID_ENGLISH_SFX.length - 1))) % KID_ENGLISH_SFX.length;
     kidEnglishLast = i;
     return KID_ENGLISH_SFX[i];
+  }
+  function pickKidChinesePraise() {
+    if (!KID_CHINESE_PRAISE.length) return "";
+    var i = Math.floor(Math.random() * KID_CHINESE_PRAISE.length);
+    if (i === kidChineseLast) i = (i + 1 + Math.floor(Math.random() * (KID_CHINESE_PRAISE.length - 1))) % KID_CHINESE_PRAISE.length;
+    kidChineseLast = i;
+    return KID_CHINESE_PRAISE[i];
   }
   function pickKidVoice(kid, opts) {
     opts = opts || {};
@@ -1116,17 +1248,32 @@
         return { text: customText || (conf.name + "，你太棒了！"), audioUrl: customUrl, custom: true, english: false };
       }
     }
-    // 没选小朋友名字时也穿插纯英文音效（如 unstoppable / amazing）；手机自定义语音开启时不打断
-    if (!opts.forceKid && !customKidVoiceConfigured(kid) && Math.random() < 0.28) {
-      var key = pickKidEnglishSfx();
-      return { text: key.replace(/_/g, " "), audioUrl: "assets/announcer/" + key + ".mp3", custom: false, english: true, key: key };
+    // 交叉选用：
+    // 自动沿用已选小朋友时 → 恩维/安安预录表扬 58% + 新增通用中文鼓励 24% + 扩充英文游戏音效 18%
+    // 首次选择（forceKid）或非自动场景 → 优先使用该小朋友的预录专属表扬；未选名字的旧入口仍穿插 28% 英文音效
+    if (opts.auto && !opts.forceKid && !customKidVoiceConfigured(kid)) {
+      var roll = Math.random();
+      if (roll < 0.18) {
+        var ekey = pickKidEnglishSfx();
+        return { text: ekey.replace(/_/g, " "), audioUrl: "assets/announcer/" + ekey + ".mp3", custom: false, english: true, key: ekey, mix: "english" };
+      }
+      if (roll < 0.42) {
+        var zkey = pickKidChinesePraise();
+        if (zkey) {
+          var ztext = ANNOUNCER_TEXT[zkey] || "你真棒！";
+          return { text: ztext, audioUrl: "assets/announcer/" + zkey + ".mp3", custom: false, english: false, generic: true, key: zkey, mix: "generic_zh" };
+        }
+      }
+    } else if (!opts.forceKid && !customKidVoiceConfigured(kid) && Math.random() < 0.28) {
+      var okey = pickKidEnglishSfx();
+      return { text: okey.replace(/_/g, " "), audioUrl: "assets/announcer/" + okey + ".mp3", custom: false, english: true, key: okey, mix: "english" };
     }
     var len = conf.texts.length;
     var idx = Math.floor(Math.random() * len);
     if (idx === kidLastTextIdx[kid]) idx = (idx + 1 + Math.floor(Math.random() * (len - 1))) % len;
     kidLastTextIdx[kid] = idx;
     var audioUrl = idx < conf.files.length ? "assets/praise/" + conf.files[idx] + ".mp3" : "";
-    return { text: conf.texts[idx], audioUrl: audioUrl, custom: false, english: false };
+    return { text: conf.texts[idx], audioUrl: audioUrl, custom: false, english: false, mix: "kid", kid: kid, lineIndex: idx };
   }
   var KID_NAME_KEY = "shizi_kid_name_v1";
   var KID_AUTO_LEFT_KEY = "shizi_kid_praise_left_v1";
@@ -1365,7 +1512,15 @@
     getAutoLeft: function () { return kidAutoLeft; },
     openSettingsUI: openKidSettingsUI,
     saveSettingsUI: saveKidSettingsUI,
-    pickVoice: pickKidVoice
+    pickVoice: pickKidVoice,
+    getVoiceStats: function () {
+      return {
+        kidFiles: { enwei: KID_PRAISE.enwei.files.length, anan: KID_PRAISE.anan.files.length },
+        kidTexts: KID_PRAISE_LINES.length,
+        englishSfx: KID_ENGLISH_SFX.length,
+        chinesePraise: KID_CHINESE_PRAISE.length
+      };
+    }
   };
 
   // =========================================================

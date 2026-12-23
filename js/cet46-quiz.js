@@ -147,8 +147,9 @@
     isOpen = true;
     document.body.classList.add("cet-quiz-open");
 
-    // 弹窗期间暂停其他朗读 / 播报
+    // 弹窗期间暂停其他朗读 / 播报（含四六级文章整句朗读按钮状态复位）
     if (window.stopReadingIfAny) { try { window.stopReadingIfAny(); } catch (e) {} }
+    if (window.Cet46App && window.Cet46App.resetSentenceSpeech) { try { window.Cet46App.resetSentenceSpeech(false); } catch (e) {} }
     if (window.stopSpeaking) { try { window.stopSpeaking(); } catch (e) {} }
     if (window.stopAnnouncer) { try { window.stopAnnouncer(); } catch (e) {} }
 
@@ -219,6 +220,7 @@
 
   function continueAfterQuiz() {
     if (!isOpen || !active || !active.answered) return;
+    if (window.Cet46App && window.Cet46App.resetSentenceSpeech) { try { window.Cet46App.resetSentenceSpeech(false); } catch (e) {} }
     if (window.stopSpeaking) window.stopSpeaking();
     $("cetQuizModal").classList.add("hidden");
     document.body.classList.remove("cet-quiz-open");
