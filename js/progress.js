@@ -25,6 +25,7 @@
     if (!reward.watched) reward.watched = {};
     try { var pr = localStorage.getItem(PARENT_KEY); if (pr) parentCtl = JSON.parse(pr); } catch (e) { parentCtl = null; }
     parentCtl = normalizeParent(parentCtl);
+    saveParent(); // 规格化（含跨天清零）后立即落盘，避免旧数据残留
     try { var wb = localStorage.getItem(WRONG_KEY); if (wb) wrongBook = JSON.parse(wb) || {}; } catch (e) { wrongBook = {}; }
   }
   function saveWrongBook() { try { localStorage.setItem(WRONG_KEY, JSON.stringify(wrongBook)); } catch (e) {} }
@@ -70,6 +71,7 @@
     if (!(opts && opts.noReward)) {
       reward.totalRight++;
       saveReward();
+      addRewardRight(1);   // v2.28 家长门槛：四科统一累计答对题数
     }
   }
   function recordWrong(ch) { var d = get(ch); d.wrong++; d.last = Date.now(); d.review = 1; save(); } // 答错必进复习池，答对且达到及格线后才清除
@@ -180,7 +182,12 @@
     return Math.max(0, Math.min(180, n));
   }
   function defaultParent() {
-    return { enabled: false, videoMin: 20, gameMin: 20, date: todayKey(), videoSec: 0, gameSec: 0 };
+    return {
+      enabled: false, videoMin: 20, gameMin: 20, date: todayKey(), videoSec: 0, gameSec: 0,
+      // v2.28 家长控制：PIN + 学习解锁门槛
+      pinHash: "", pinSalt: "", gateEnabled: false, studyMin: 15, rightGoal: 20,
+      studySec: 0, rightCount: 0, lastConsumeAt: 0, tempPass: 0
+    };
   }
   function normalizeParent(obj) {
     var def = defaultParent();
@@ -191,13 +198,25 @@
       gameMin: clampMin(obj.gameMin, 20),
       date: typeof obj.date === "string" && obj.date ? obj.date : todayKey(),
       videoSec: Math.max(0, parseInt(obj.videoSec, 10) || 0),
-      gameSec: Math.max(0, parseInt(obj.gameSec, 10) || 0)
+      gameSec: Math.max(0, parseInt(obj.gameSec, 10) || 0),
+      pinHash: typeof obj.pinHash === "string" ? obj.pinHash : "",
+      pinSalt: typeof obj.pinSalt === "string" ? obj.pinSalt : "",
+      gateEnabled: obj.gateEnabled === undefined ? !!obj.pinHash : !!obj.gateEnabled,
+      studyMin: obj.studyMin === undefined ? 15 : Math.max(0, Math.min(180, parseInt(obj.studyMin, 10) || 0)),
+      rightGoal: Math.max(1, Math.min(200, parseInt(obj.rightGoal, 10) || 20)),
+      studySec: Math.max(0, parseInt(obj.studySec, 10) || 0),
+      rightCount: Math.max(0, parseInt(obj.rightCount, 10) || 0),
+      lastConsumeAt: Math.max(0, parseInt(obj.lastConsumeAt, 10) || 0),
+      tempPass: Math.max(0, Math.min(9, parseInt(obj.tempPass, 10) || 0))
     };
-    // 跨天自动清零今日用量
+    // 跨天自动清零今日用量与解锁进度（每天 0 点重新累计）
     if (out.date !== todayKey()) {
       out.date = todayKey();
       out.videoSec = 0;
       out.gameSec = 0;
+      out.studySec = 0;
+      out.rightCount = 0;
+      out.tempPass = 0;
     }
     return out;
   }
@@ -258,6 +277,115 @@
     return getTodayUsage();
   }
 
+  // ---------- v2.28 家长 PIN 与「学习解锁」门槛 ----------
+  // PIN 只存哈希（FNV-1a 加盐），本地不留明文；无账号体系、不提供找回。
+  // 规格化后原地写回，保持 parentCtl 引用稳定：
+  // 否则 consumeGate 中途调用 gateStatus() 会让局部变量指向废弃对象，清零丢失。
+  function freshParent() {
+    if (!parentCtl || typeof parentCtl !== "object") parentCtl = defaultParent();
+    var n = normalizeParent(parentCtl);
+    Object.keys(n).forEach(function (k) { parentCtl[k] = n[k]; });
+    return parentCtl;
+  }
+  function hashPin(pin, salt) {
+    var h = 2166136261, s = String(salt) + "|" + String(pin) + "|shizi-parent";
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    return h.toString(36);
+  }
+  function validPin(pin) { return /^\d{4}$/.test(String(pin || "")); }
+  function hasPin() { return !!freshParent().pinHash; }
+  function setPin(pin) {
+    var c = freshParent();
+    if (c.pinHash) return { ok: false, msg: "已设置过密码，请先验证旧密码再修改" };
+    if (!validPin(pin)) return { ok: false, msg: "请输入 4 位数字密码" };
+    c.pinSalt = String(Math.random()).slice(2, 10);
+    c.pinHash = hashPin(pin, c.pinSalt);
+    c.gateEnabled = true;   // 设 PIN 即启用解锁门槛（可在设置里关闭）
+    saveParent();
+    return { ok: true };
+  }
+  function verifyPin(pin) {
+    var c = freshParent();
+    if (!c.pinHash) return false;
+    return hashPin(pin, c.pinSalt) === c.pinHash;
+  }
+  function changePin(oldPin, newPin) {
+    if (!verifyPin(oldPin)) return { ok: false, msg: "旧密码不对哦" };
+    if (!validPin(newPin)) return { ok: false, msg: "新密码要 4 位数字" };
+    var c = freshParent();
+    c.pinSalt = String(Math.random()).slice(2, 10);
+    c.pinHash = hashPin(newPin, c.pinSalt);
+    saveParent();
+    return { ok: true };
+  }
+  function getGateSettings() {
+    var c = freshParent();
+    return { pinSet: !!c.pinHash, gateEnabled: !!c.gateEnabled, studyMin: c.studyMin, rightGoal: c.rightGoal };
+  }
+  function setGateSettings(s) {
+    var c = freshParent();
+    s = s || {};
+    if (s.gateEnabled !== undefined) c.gateEnabled = !!s.gateEnabled;
+    if (s.studyMin !== undefined) c.studyMin = Math.max(0, Math.min(180, parseInt(s.studyMin, 10) || 0));
+    if (s.rightGoal !== undefined) c.rightGoal = Math.max(1, Math.min(200, parseInt(s.rightGoal, 10) || 20));
+    saveParent();
+    return getGateSettings();
+  }
+  // 学习活跃时长：仅学习界面前台时由 ParentGate 每 30 秒心跳累加
+  function addStudySec(sec) {
+    var c = freshParent();
+    sec = Number(sec) || 0;
+    if (sec <= 0) return c.studySec;
+    c.studySec += sec;
+    saveParent();
+    return c.studySec;
+  }
+  // 累计答对题数：四科统一埋点（答错不计数，答错后重选答对也算 +1）
+  function addRewardRight(n) {
+    var c = freshParent();
+    c.rightCount += (Number(n) || 1);
+    saveParent();
+    return c.rightCount;
+  }
+  function gateStatus() {
+    var c = freshParent();
+    var active = !!c.pinHash && !!c.gateEnabled;
+    var studyMin = c.studyMin, rightGoal = c.rightGoal;
+    var studyDone = studyMin <= 0 ? false : c.studySec >= studyMin * 60;
+    var rightDone = c.rightCount >= rightGoal;
+    var unlocked = !active || c.tempPass > 0 || studyDone || rightDone;
+    var needMin = studyMin <= 0 ? 0 : Math.max(0, Math.ceil((studyMin * 60 - c.studySec) / 60));
+    var needRight = Math.max(0, rightGoal - c.rightCount);
+    var parts = [];
+    if (needMin > 0 && studyMin > 0) parts.push("再学 " + needMin + " 分钟");
+    if (needRight > 0) parts.push("再答对 " + needRight + " 题");
+    var msg = parts.length ? parts.join(" 或 ") + "，就能看视频或玩游戏啦～" : "奖励已解锁，去看视频或玩游戏吧！";
+    return {
+      active: active, unlocked: unlocked, tempPass: c.tempPass,
+      studyMin: studyMin, studySec: c.studySec, rightGoal: rightGoal, rightCount: c.rightCount,
+      needMin: needMin, needRight: needRight,
+      studyPct: studyMin <= 0 ? 1 : Math.min(1, c.studySec / (studyMin * 60)),
+      rightPct: Math.min(1, c.rightCount / rightGoal),
+      msg: msg
+    };
+  }
+  // 进入视频/游戏那一刻消耗一次许可：进度清零重新累计（中途返回不退还）
+  function consumeGate() {
+    var c = freshParent();
+    if (!c.pinHash || !c.gateEnabled) return true;
+    if (c.tempPass > 0) { c.tempPass--; saveParent(); return true; } // 家长临时放行不消耗学习进度
+    if (!gateStatus().unlocked) return false;
+    c.studySec = 0; c.rightCount = 0; c.lastConsumeAt = Date.now();
+    saveParent();
+    return true;
+  }
+  function grantTempPass() {
+    var c = freshParent();
+    c.tempPass = 1;
+    saveParent();
+    return gateStatus();
+  }
+
   // ---------- 学习记录备份 / 恢复 ----------
   var BACKUP_KEYS = [
     "shizi_progress_v2", "shizi_reward_v2", "shizi_math_answered_v1", "shizi_math_grade_v1",
@@ -296,6 +424,10 @@
     getParentSettings: getParentSettings, setParentSettings: setParentSettings,
     getTodayUsage: getTodayUsage, addUsage: addUsage,
     getRemainingSec: getRemainingSec, isLimitReached: isLimitReached, resetTodayUsage: resetTodayUsage,
+    hasPin: hasPin, setPin: setPin, verifyPin: verifyPin, changePin: changePin,
+    getGateSettings: getGateSettings, setGateSettings: setGateSettings,
+    addStudySec: addStudySec, addRewardRight: addRewardRight,
+    gateStatus: gateStatus, consumeGate: consumeGate, grantTempPass: grantTempPass,
     exportBackup: exportBackup, importBackup: importBackup,
     recordWrongQuestion: recordWrongQuestion, clearWrongQuestion: clearWrongQuestion,
     getWrongBook: getWrongBook, wrongBookCount: wrongBookCount

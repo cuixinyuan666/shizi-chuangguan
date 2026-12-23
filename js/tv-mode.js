@@ -1205,8 +1205,9 @@
     if (id === "tvGoCet46") { var c = $("homeGoCet46"); if (c) c.click(); return; }
     if (id === "tvGoReview") { var r = $("homeReviewBtn"); if (r) r.click(); return; }
     if (id === "tvGoWrongBook") { var w = $("homeWrongBookBtn"); if (w) w.click(); return; }
-    if (id === "tvGoVideo") { var v = $("debugVideoBtn"); if (v) v.click(); return; }
-    if (id === "tvGoGame") { var gm = $("debugGameBtn"); if (gm) gm.click(); return; }
+    // v2.28：删除调试入口后改走受控入口，统一过家长许可门禁
+    if (id === "tvGoVideo") { if (window.requestReward) window.requestReward("video"); return; }
+    if (id === "tvGoGame") { if (window.requestReward) window.requestReward("game"); return; }
   }
   function updateTvHomeStats() {
     var stats = $("homeStats");
@@ -1280,6 +1281,12 @@
 
   doc.addEventListener("keydown", function (e) {
     if (!isTV()) return;
+    // 家长 PIN 弹窗打开时让出遥控器：数字键由弹窗自己接收，返回键关闭弹窗
+    if (window.ParentGate && window.ParentGate.isPinOpen && window.ParentGate.isPinOpen()) {
+      var pinKey = normalizeKey(e);
+      if (isBackKey(pinKey)) { e.preventDefault(); try { if (window.__appBack) window.__appBack(); } catch (err) {} }
+      return;
+    }
     var rawKey = normalizeKey(e);
     var key = rawKey;
     if (e.key === " " || e.key === "Spacebar") key = "Space";

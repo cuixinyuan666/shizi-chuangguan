@@ -389,6 +389,7 @@
       fb.textContent = "✅ 答对啦！" + (combo >= 2 ? " 连对 " + combo + " 题！" : "");
       fb.className = "math-feedback good";
       if (window.playAnswerSound) window.playAnswerSound(true, combo, { firstInSession: sessionCorrect === 1 });
+      if (window.ParentGate && window.ParentGate.onRight) window.ParentGate.onRight();
       if (window.maybeKidReward) {
         try { window.maybeKidReward(combo, { firstInSession: sessionCorrect === 1 }); } catch (e) {}
       }

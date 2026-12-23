@@ -304,7 +304,6 @@ html, body {
 .home-card .big-btn { display: block; width: 100%; min-width: 0; }
 .big-margin { margin-top: 12px; }
 .version-tag { font-size: 12px; color: var(--muted); margin: 14px 0 0; }
-.debug-entry { margin-top: 16px; padding: 12px; background: var(--explain-bg); border-radius: 14px; border: 2px dashed var(--opt-border); }
 .theme-switch { display: flex; gap: 8px; margin: 8px 0 18px; }
 .theme-btn { flex: 1; border: 2px solid var(--opt-border); background: var(--card); color: var(--ink); font-weight: 800; font-size: 14px; padding: 10px 4px; border-radius: 12px; cursor: pointer; }
 .theme-btn.sel { background: var(--primary); color: #fff; border-color: var(--primary); }
@@ -334,9 +333,6 @@ html, body {
 /* 统一进度条 */
 .progress-bar { height: 12px; background: var(--chip-bg); border-radius: 99px; overflow: hidden; }
 .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-d)); border-radius: 99px; transition: width .3s ease; }
-.debug-label { font-size: 13px; font-weight: 800; color: var(--primary-d); margin: 0 0 10px; }
-.debug-btn { display: inline-block; border: none; background: var(--primary); color: #fff; font-size: 14px; font-weight: 800; padding: 10px 14px; border-radius: 10px; margin: 0 4px; cursor: pointer; }
-.debug-btn:active { transform: scale(.96); }
 .big-btn.ghost { background: var(--card); color: var(--primary-d); border: 2px solid var(--primary); box-shadow: none; }
 
 /* 统计 */
@@ -1028,3 +1024,41 @@ button.cet-dash-item:active { background: rgba(40, 71, 118, .6); }
 .kid-voice-title { font-size: 14px; font-weight: 800; color: #7a4a0a; margin-bottom: 7px; }
 .kid-audio-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .kid-audio-name { flex: 1 1 100%; font-size: 12px; color: #8a6a44; line-height: 1.45; word-break: break-all; }
+
+
+/* ============ v2.28 家长控制：PIN、学习门槛、奖励进度条 ============ */
+.gate-home-tip { font-size: 13px; font-weight: 800; color: var(--primary-d); background: var(--chip-bg); border-radius: 12px; padding: 9px 12px; margin: 12px 0 0; line-height: 1.5; }
+.gate-home-tip:empty { display: none; }
+.gate-setting-progress { font-size: 13px; font-weight: 700; color: #2568a8; background: #fff; border: 1px solid #cfe3ff; border-radius: 10px; padding: 9px 10px; margin: 8px 0 10px; line-height: 1.5; }
+.gate-setting-progress.gate-unlocked { color: #1d7a4c; border-color: #a8e0c0; background: #f2fff7; }
+.gate-box .small-btn { margin: 0 6px 8px 0; }
+
+/* 答题界面：题目上方的双进度条 */
+.gate-progress-box { margin: 0 0 12px; padding: 10px 12px; border-radius: 14px; background: var(--chip-bg); border: 2px solid var(--opt-border); box-sizing: border-box; }
+.gate-progress-box.gate-unlocked { border-color: var(--accent); }
+.gate-pg-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.gate-pg-title { font-size: 12.5px; font-weight: 800; color: var(--primary-d); white-space: nowrap; }
+.gate-pg-hint { font-size: 11.5px; color: var(--muted); text-align: right; line-height: 1.35; }
+.gate-pg-row { display: flex; align-items: center; gap: 8px; margin-top: 7px; font-size: 12px; }
+.gate-pg-label { width: 44px; flex: 0 0 auto; font-weight: 700; color: var(--ink); }
+.gate-pg-track { flex: 1; height: 9px; background: var(--card); border: 1px solid var(--opt-border); border-radius: 99px; overflow: hidden; }
+.gate-pg-track i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-d)); border-radius: 99px; transition: width .45s ease; }
+.gate-pg-row b { min-width: 60px; text-align: right; font-size: 11.5px; color: var(--primary-d); }
+
+/* PIN 弹窗 */
+.pin-card { max-width: 370px; text-align: center; }
+.pin-desc { font-size: 14px; font-weight: 700; color: var(--ink); margin: 0 0 12px; }
+.pin-dots { display: flex; justify-content: center; gap: 14px; margin: 14px 0 10px; }
+.pin-dots i { width: 17px; height: 17px; border-radius: 50%; border: 2px solid var(--opt-border); background: var(--card); }
+.pin-dots i.on { background: var(--primary); border-color: var(--primary); }
+.pin-input { display: block; width: 156px; margin: 0 auto; font-size: 25px; font-weight: 800; letter-spacing: 16px; text-align: center; padding: 7px 0 7px 16px; border: 2px solid var(--opt-border); border-radius: 12px; outline: none; background: var(--card); color: var(--ink); }
+.pin-input:focus { border-color: var(--primary); }
+.pin-err { min-height: 20px; font-size: 13px; font-weight: 800; color: #d34836; margin: 8px 0 2px; }
+.pin-actions { display: flex; gap: 10px; justify-content: center; margin: 6px 0 10px; }
+.pin-actions .big-btn { flex: 1; }
+.pin-actions .small-btn { flex: 1; }
+
+/* 门禁提示条 */
+.gate-toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 100000; background: rgba(18,26,48,.94); color: #ffe2b0; padding: 12px 18px; border-radius: 14px; font-weight: 800; font-size: 14px; text-align: center; max-width: 88vw; line-height: 1.5; box-shadow: 0 8px 24px rgba(0,0,0,.28); }
+.tv-gate-tip { font-size: 13px; font-weight: 800; color: var(--primary-d); text-align: center; margin: 10px 0 0; }
+.tv-util-sub { display: block; font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.3; }

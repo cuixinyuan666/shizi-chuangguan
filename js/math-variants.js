@@ -84,7 +84,241 @@
 
   // ---------- 题型模板 ----------
   // match 返回参数对象（并用原题答案校验，确保题型判断正确）；gen 生成变体题
+  // 生成"文字型选项"的变体题（分数比大小等，选项不是纯数字）
+  function makeQText(src, key, stem, opts, answer, explain) {
+    seq++;
+    return {
+      id: "vr-" + key + "-" + seq + "-" + rnd(100000),
+      grade: src.grade, topic: src.topic, type: "choice",
+      stem: toSegs(stem), options: opts.map(function (o) { return toSegs(o); }),
+      answer: answer, explain: toSegs(explain),
+      __isVariant: true, __pattern: key, __fromId: src.id
+    };
+  }
+  var NX_ITEMS = [["颗糖", "颗"], ["个苹果", "个"], ["朵花", "朵"], ["支铅笔", "支"], ["本书", "本"], ["个气球", "个"], ["只小鸟", "只"]];
+  function nxName(k) { var n = pick(NAMES, k + rnd(NAMES.length)); return { name: n, pron: PRONOUN[n] || "他" }; }
+  function nxItem(k) { return pick(NX_ITEMS, k + rnd(NX_ITEMS.length)); }
+  function nxOtherName(n, k) { return pickOther(NAMES, n, k + rnd(NAMES.length)); }
+
   var TEMPLATES = [
+    // ===== 新增 8 类题型（v2.28 题库扩容配套）=====
+    // 比多比少：小明有8颗糖，小红比小明多3颗，小红有几颗糖？
+    {
+      key: "nx-biduo",
+      match: function (t, q, a) {
+        if (t.indexOf("比") < 0 || !/(多|少)\d/.test(t)) return null;
+        var m = t.match(/有(\d+)([颗个朵支本只])/), d = t.match(/(多|少)(\d+)([颗个朵支本只])/);
+        if (!m || !d || a === null) return null;
+        var base = parseInt(m[1], 10), delta = parseInt(d[2], 10), more = d[1] === "多";
+        var ans = more ? base + delta : base - delta;
+        return ans === a ? { base: base, delta: delta, more: more, u: m[2] } : null;
+      },
+      gen: function (p, k, src) {
+        var a = randInt(4, 18), d = randInt(1, 6), more = k % 2 === 0;
+        if (!more && a - d < 1) more = true;
+        var b = more ? a + d : a - d;
+        var n1 = nxName(k), n2 = nxOtherName(n1.name, k + 1), it = nxItem(k), u = it[1], obj = it[0].slice(1);
+        var s = n1.name + "有" + a + u + obj + "，" + n2 + "比" + n1.name + (more ? "多" : "少") + d + u + "，" + n2 + "有几" + u + obj + "？";
+        return makeQ(src, "nx-biduo", s, { ans: b, unit: u },
+          "想一想：谁比谁多、谁比谁少，多了就加上，少了就减掉，再数一数吧。");
+      }
+    },
+    // 找规律：2、5、8、11、14，下一个数是几？
+    {
+      key: "nx-guilv",
+      match: function (t, q, a) {
+        if (!/找规律|按规律|每次多|一串数字/.test(t)) return null;
+        var ns = numsIn(t), seqs = ns.slice(0, 5);
+        if (seqs.length < 5 || a === null) return null;
+        var d = seqs[1] - seqs[0];
+        if (d <= 0) return null;
+        for (var i = 1; i < 5; i++) if (seqs[i] - seqs[i - 1] !== d) return null;
+        return (a === seqs[4] + d) ? { start: seqs[0], d: d } : null;
+      },
+      gen: function (p, k, src) {
+        var s = randInt(1, 9), d = randInt(2, 6), arr = [], i;
+        for (i = 0; i < 5; i++) arr.push(s + i * d);
+        var ans = s + 5 * d;
+        var styles = [
+          "找规律填数：" + arr.join("、") + "、？，下一个数是几？",
+          "按规律数数：" + arr.join("、") + "，接下来应该是几？",
+          "一串数字" + arr.join("、") + "，它们每次多" + d + "，后面一个数是几？"
+        ];
+        return makeQ(src, "nx-guilv", pick(styles, k + rnd(3)), { ans: ans, unit: "" },
+          "先看相邻两个数差多少，找到每次增加的规律，再往后数一个。");
+      }
+    },
+    // 人民币：元角换算 / 购物找零 / 合价
+    {
+      key: "nx-money",
+      match: function (t, q, a) {
+        if (!/几角|等于几角|一共是几角|应找回几角|一共要几角/.test(t)) return null;
+        if (a === null) return null;
+        var ns = numsIn(t), style;
+        if (/等于几角/.test(t)) style = 0;
+        else if (/一共是几角/.test(t)) style = 1;
+        else if (/应找回几角/.test(t)) style = 2;
+        else if (/一共要几角/.test(t)) style = 3;
+        else return null;
+        var ok = false;
+        if (style === 0) ok = (a === ns[0] * 10);
+        if (style === 1) ok = (a === ns[0] * 10 + ns[1]);
+        if (style === 2) ok = (a === ns[1] - ns[0]);
+        if (style === 3) ok = (a === ns[0] + ns[1]);
+        return ok ? { style: style } : null;
+      },
+      gen: function (p, k, src) {
+        var style = (k + randInt(0, 3)) % 4, ans, s;
+        if (style === 0) { var y = randInt(1, 9); ans = y * 10; s = y + "元等于几角？"; }
+        else if (style === 1) { var y1 = randInt(1, 6), j = randInt(1, 9); ans = y1 * 10 + j; s = y1 + "元" + j + "角一共是几角？"; }
+        else if (style === 2) { var pay = randInt(2, 9) * 10, cost = randInt(5, pay - 1); ans = pay - cost; s = "买文具用了" + cost + "角，付了" + pay + "角，应找回几角？"; }
+        else { var a1 = randInt(2, 9), b1 = randInt(2, 9); ans = a1 + b1; s = "一支铅笔" + a1 + "角，一块橡皮" + b1 + "角，一共要几角？"; }
+        return makeQ(src, "nx-money", s, { ans: ans, unit: "角" },
+          "记住1元等于10角；付的钱减花掉的钱是找回的钱，合起来算用加法。");
+      }
+    },
+    // 钟表经过时间
+    {
+      key: "nx-clock",
+      match: function (t, q, a) {
+        var ns = numsIn(t), style;
+        if (/经过了几小时/.test(t)) style = 0;
+        else if (/经过了几大格/.test(t)) style = 1;
+        else if (/一共经过了几分钟|经过了几分钟/.test(t)) style = 2;
+        else return null;
+        if (a === null || ns.length < 2) return null;
+        var ok = style === 2 ? (a === ns[1]) : (a === ns[1] - ns[0]);
+        return ok ? { style: style } : null;
+      },
+      gen: function (p, k, src) {
+        var style = (k + randInt(0, 2)) % 3, ans, s, unit;
+        if (style === 0) { var a = randInt(1, 9), d = randInt(1, 5); ans = d; unit = "小时"; s = "从" + a + "时到" + (a + d) + "时，经过了几小时？"; }
+        else if (style === 1) { var a2 = randInt(0, 9), d2 = randInt(1, 5); ans = d2; unit = "大格"; s = "分针从数字" + a2 + "走到数字" + (a2 + d2) + "，经过了几大格？"; }
+        else { var a3 = randInt(1, 20), d3 = randInt(5, 30); ans = d3; unit = "分"; s = "做作业从" + a3 + "分开始，做了" + d3 + "分钟，一共经过了几分钟？"; }
+        return makeQ(src, "nx-clock", s, { ans: ans, unit: unit },
+          "用结束的时刻减去开始的时刻，就是经过的时间；做了多久就是经过多久。");
+      }
+    },
+    // 图形计数
+    {
+      key: "nx-shape",
+      match: function (t, q, a) {
+        if (a === null) return null;
+        var ns = numsIn(t), style;
+        if (/一共有几个图形/.test(t)) style = 0;
+        else if (/一共有几条边/.test(t)) style = 1;
+        else if (/还剩几个图形/.test(t)) style = 2;
+        else if (/一共用了几个小方块/.test(t)) style = 3;
+        else return null;
+        var ok = false;
+        if (style === 0) ok = a === ns[0] + ns[1];
+        if (style === 1) ok = a === ns[0] * 4;
+        if (style === 2) ok = a === ns[0] - ns[1];
+        if (style === 3) ok = a === ns[0] * ns[0];
+        return ok ? { style: style } : null;
+      },
+      gen: function (p, k, src) {
+        var style = (k + randInt(0, 3)) % 4, ans, s, unit = "个";
+        var shapes = ["正方形", "三角形", "圆形", "长方形"];
+        if (style === 0) { var a = randInt(2, 9), b = randInt(2, 9); ans = a + b; s = "一排摆了" + a + "个" + pick(shapes, k) + "和" + b + "个" + pick(shapes, k + 1) + "，一共有几个图形？"; }
+        else if (style === 1) { var n = randInt(2, 9); ans = n * 4; unit = "条"; s = n + "个正方形一共有几条边？"; }
+        else if (style === 2) { var a2 = randInt(3, 12), d = randInt(1, a2 - 1); ans = a2 - d; s = "盒子里有" + a2 + "个图形，拿走" + d + "个，还剩几个图形？"; }
+        else { var m = randInt(2, 6); ans = m * m; s = "每行摆" + m + "个小方块，摆了" + m + "行，一共用了几个小方块？"; }
+        return makeQ(src, "nx-shape", s, { ans: ans, unit: unit },
+          "数图形时先分清要数哪一类；合起来用加法，去掉用减法，排成方阵用乘法。");
+      }
+    },
+    // 两步应用题
+    {
+      key: "nx-twostep",
+      match: function (t, q, a) {
+        if (!/又买来|先放上|吃了\d+天|借走/.test(t) || a === null) return null;
+        var ns = numsIn(t);
+        if (ns.length < 3) return null;
+        var ok = /又买来/.test(t) ? a === ns[0] - ns[1] + ns[2]
+          : /借走/.test(t) ? a === ns[0] + ns[1] - ns[2]
+          : a === ns[0] - ns[1] * ns[2];
+        return ok ? { style: /又买来/.test(t) ? 0 : (/借走/.test(t) ? 1 : 2) } : null;
+      },
+      gen: function (p, k, src) {
+        var style = (k + randInt(0, 2)) % 3, ans, s, n = nxName(k), it = nxItem(k), u = it[1], obj = it[0].slice(1);
+        var a = randInt(8, 25), d = randInt(1, 6), c = randInt(1, 8);
+        if (style === 0) { ans = a - d + c; s = n.name + "原有" + a + u + obj + "，用了" + d + u + "，又买来" + c + u + "，现在有几" + u + obj + "？"; }
+        else if (style === 1) { ans = a + c - d; s = "书架上有" + a + "本书，先放上" + c + "本，又借走" + d + "本，现在有几本书？"; }
+        else { var g = randInt(2, 4); d = Math.max(1, Math.min(d, Math.floor((a - 1) / g))); ans = a - d * g; s = "有" + a + u + obj + "，每天吃" + d + u + "，吃了" + g + "天，还剩几" + u + obj + "？"; }
+        return makeQ(src, "nx-twostep", s, { ans: ans, unit: u },
+          "这种题要分两步：先算第一步剩下或一共有多少，再算第二步，别急着一次算完。");
+      }
+    },
+    // 倍数
+    {
+      key: "nx-beishu",
+      match: function (t, q, a) {
+        if (!/倍/.test(t) || a === null) return null;
+        var ns = numsIn(t);
+        if (!ns.length) return null;
+        var m = t.match(/(\d+)的(\d+)倍是几/);
+        if (m) return (a === (+m[1]) * (+m[2])) ? { style: 0 } : null;
+        m = t.match(/(\d+)是(\d+)的几倍/);
+        if (m) return (a === (+m[1]) / (+m[2])) ? { style: 2 } : null;
+        if (/是[^\d，]+的\d+倍/.test(t) || /的\d+倍/.test(t)) {
+          var mm = t.match(/有(\d+)/), dd = t.match(/的(\d+)倍/);
+          if (mm && dd) return (a === (+mm[1]) * (+dd[1])) ? { style: 1 } : null;
+        }
+        return null;
+      },
+      gen: function (p, k, src) {
+        var style = (k + randInt(0, 2)) % 3, ans, s, unit = "";
+        if (style === 0) { var a = randInt(2, 9), b = randInt(2, 5); ans = a * b; s = a + "的" + b + "倍是几？"; }
+        else if (style === 1) {
+          var n1 = nxName(k), n2 = nxOtherName(n1.name, k + 1), it = nxItem(k), u = it[1], obj = it[0].slice(1);
+          var a2 = randInt(2, 9), b2 = randInt(2, 4); ans = a2 * b2; unit = u;
+          s = n1.name + "有" + a2 + u + obj + "，" + n2 + "的" + obj + "是" + n1.name + "的" + b2 + "倍，" + n2 + "有几" + u + obj + "？";
+        } else { var a3 = randInt(2, 9), b3 = a3 * randInt(2, 5); ans = b3 / a3; unit = "倍"; s = b3 + "是" + a3 + "的几倍？"; }
+        return makeQ(src, "nx-beishu", s, { ans: ans, unit: unit },
+          "求一个数的几倍用乘法；问大数是小数的几倍，就想大数里面装着几个小数。");
+      }
+    },
+    // 分数比较与简单分数应用（文字选项）
+    {
+      key: "nx-fraction",
+      match: function (t, q, a) {
+        if (/哪个分数更大/.test(t)) {
+          var m = t.match(/1\/(\d+)和1\/(\d+)/);
+          if (!m) return null;
+          var small = Math.min(+m[1], +m[2]);
+          return (String(q.answer) === "1/" + small) ? { style: 0 } : null;
+        }
+        if (/一共吃了几份/.test(t)) {
+          var ns = numsIn(t);
+          return (ansNum(q) === ns[1] + ns[2]) ? { style: 1 } : null;
+        }
+        if (/还剩几段/.test(t)) {
+          var ns2 = numsIn(t);
+          return (ansNum(q) === ns2[0] - ns2[1]) ? { style: 2 } : null;
+        }
+        return null;
+      },
+      gen: function (p, k, src) {
+        var style = (k + randInt(0, 2)) % 3, s, ans, opts;
+        if (style === 0) {
+          var a = randInt(2, 9), b = randInt(2, 9);
+          if (a === b) b = a === 9 ? 8 : a + 1;
+          var small = Math.min(a, b);
+          ans = "1/" + small;
+          opts = ["1/" + a, "1/" + b, "一样大", "无法比较"];
+          s = "比一比：1/" + a + "和1/" + b + "，哪个分数更大？";
+          return makeQText(src, "nx-fraction", s, opts, ans,
+            "分子相同都是1时，分母越小，每一份反而越大。");
+        }
+        if (style === 1) { var d = randInt(3, 9), x = randInt(1, d - 1), y = randInt(1, d - x); ans = (x + y) + "份"; s = "一块蛋糕分成" + d + "份，先吃了" + x + "份，又吃了" + y + "份，一共吃了几份？"; }
+        else { var d2 = randInt(4, 12), x2 = randInt(1, d2 - 1); ans = (d2 - x2) + "段"; s = "把一根绳子平均分成" + d2 + "段，用掉" + x2 + "段，还剩几段？"; }
+        var n = parseInt(String(ans).match(/\d+/)[0], 10), unit = /份/.test(ans) ? "份" : "段";
+        var o = buildNumOptions(n, unit);
+        return makeQText(src, "nx-fraction", s, o.options.map(optText), o.answer,
+          "几份合起来用加法，从总段数里去掉用掉的部分用减法。");
+      }
+    },
     // 「小猫排第2，它前面有几个人」/「小明排第9，他前面有几人」/「考试第12名，前面有几人」
     {
       key: "rank-front",

@@ -72,6 +72,7 @@
       if (window.Progress && window.Progress.recordRightQuestion) window.Progress.recordRightQuestion("english:" + q.answer, "英语");
       $("enQuizNextBtn").classList.remove("hidden");
       if (window.playAnswerSound) window.playAnswerSound(true);
+      if (window.ParentGate && window.ParentGate.onRight) window.ParentGate.onRight();
       if (window.maybeKidReward) {
         try { window.maybeKidReward(1, {}); } catch (e) {}
       }

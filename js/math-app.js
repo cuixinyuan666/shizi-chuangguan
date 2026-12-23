@@ -532,6 +532,7 @@
       if (window.playAnswerSound) {
         window.playAnswerSound(true, combo, { firstInSession: sessionCorrect === 1 });
       }
+      if (window.ParentGate && window.ParentGate.onRight) window.ParentGate.onRight();
       if (window.maybeKidReward) {
         try { window.maybeKidReward(combo, { firstInSession: sessionCorrect === 1 }); } catch (e) {}
       }

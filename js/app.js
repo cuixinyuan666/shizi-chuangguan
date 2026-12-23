@@ -193,6 +193,9 @@
         if (el) el.classList.toggle("active", id === navId);
       });
     }
+    if (window.ParentGate && window.ParentGate.onScreenChange) {
+      try { window.ParentGate.onScreenChange(name); } catch (e) {}
+    }
   }
 
   // ---------- 工具 ----------
@@ -831,6 +834,10 @@
     if (correct) {
       playCorrectSfx(combo);
       if (opts.voice !== false) playCorrectAnnouncer(combo, opts.firstInSession);
+      // v2.28：奖励音效里穿插俏皮的「还差几题就能玩」话术（多话术轮换）
+      if (window.ParentGate && window.ParentGate.maybeCheer) {
+        try { window.ParentGate.maybeCheer(); } catch (e) {}
+      }
     } else {
       playWrongSfx();
       if (opts.voice !== false) {
@@ -1696,21 +1703,25 @@
     if (!window.Progress || !window.Progress.getRemainingSec) return;
     var rv = window.Progress.getRemainingSec("video");
     var rg = window.Progress.getRemainingSec("game");
+    var gateMsg = (window.ParentGate && window.ParentGate.gateMessage) ? window.ParentGate.gateMessage() : "";
     function apply(btnId, subId, rem) {
       var btn = $(btnId), sub = $(subId);
       if (sub && sub.dataset.base) {
         var suffix = "";
         if (rem !== null) suffix = rem <= 0 ? " · 今日时长已用完" : " · 今日还剩 " + Math.max(1, Math.ceil(rem / 60)) + " 分钟";
+        if (gateMsg) suffix += " · " + gateMsg;
         sub.textContent = sub.dataset.base + suffix;
       }
       if (btn) {
-        btn.disabled = rem !== null && rem <= 0;
-        btn.classList.toggle("limit-off", rem !== null && rem <= 0);
+        var off = (rem !== null && rem <= 0) || !!gateMsg;
+        btn.disabled = off;
+        btn.classList.toggle("limit-off", off);
       }
     }
     apply("rewardVideoBtn", "rewardVideoSub", rv);
     apply("rewardGameBtn", "rewardGameSub", rg);
     var tip = $("rewardLimitTip"), msgs = [];
+    if (gateMsg) msgs.push("🔒 " + gateMsg);
     if (rv !== null) msgs.push(rv <= 0 ? "今日视频时长已用完，明天再来～" : "今日视频还剩 " + Math.max(1, Math.ceil(rv / 60)) + " 分钟");
     if (rg !== null) msgs.push(rg <= 0 ? "今日游戏时长已用完，明天再来～" : "今日游戏还剩 " + Math.max(1, Math.ceil(rg / 60)) + " 分钟");
     if (tip) {
@@ -1768,6 +1779,11 @@
 
   function playReward() {
     if (window.Progress && window.Progress.isLimitReached && window.Progress.isLimitReached("video")) {
+      showRewardChoice();
+      return;
+    }
+    // 家长控制：学习达标才允许进入，一进入即消耗一次许可
+    if (window.ParentGate && window.ParentGate.enter && !window.ParentGate.enter("video")) {
       showRewardChoice();
       return;
     }
@@ -2000,6 +2016,11 @@
       showRewardChoice();
       return;
     }
+    // 家长控制：学习达标才允许进入，一进入即消耗一次许可
+    if (window.ParentGate && window.ParentGate.enter && !window.ParentGate.enter("game")) {
+      showRewardChoice();
+      return;
+    }
     $("rewardChoice").classList.add("hidden");
     $("rewardVideoWrap").classList.add("hidden");
     unloadGameFrame();
@@ -2109,7 +2130,7 @@
   // =========================================================
   // 设置
   // =========================================================
-  function openSettings() {
+  function openSettingsUnlocked() {
     if (window.KidReward && window.KidReward.openSettingsUI) { try { window.KidReward.openSettingsUI(); } catch (e) {} }
     // 默认池留空；固定选了某一支或自定义地址时显示出来，方便家长修改
     $("videoUrlInput").value = (!isTvEdition() && isCustomRewardUrl(state.rewardSrc)) ? state.rewardSrc : "";
@@ -2123,6 +2144,14 @@
       if ($("parentGameMin")) $("parentGameMin").value = ps.gameMin;
       refreshParentUsageUI();
     }
+    // 回填学习解锁门槛
+    if (window.Progress && window.Progress.getGateSettings) {
+      var gs = window.Progress.getGateSettings();
+      if ($("gateEnabled")) $("gateEnabled").checked = !!gs.gateEnabled;
+      if ($("gateStudyMin")) $("gateStudyMin").value = gs.studyMin;
+      if ($("gateRightGoal")) $("gateRightGoal").value = gs.rightGoal;
+      refreshGateProgress();
+    }
     // 主题按钮高亮
     var curTheme = window.Theme && window.Theme.get();
     document.querySelectorAll(".theme-btn").forEach(function (b) {
@@ -2130,6 +2159,17 @@
     });
     $("settingsModal").classList.remove("hidden");
   }
+  function refreshGateProgress() {
+    var el = $("gateProgress");
+    if (!el || !window.Progress || !window.Progress.gateStatus) return;
+    var st = window.Progress.gateStatus();
+    el.textContent = st.active
+      ? "今日进度：学习 " + Math.floor(st.studySec / 60) + "/" + st.studyMin + " 分钟 · 答对 " + st.rightCount + "/" + st.rightGoal + " 题" +
+        (st.unlocked ? " · ✅ 已解锁一次奖励" : " · " + st.msg)
+      : "尚未启用学习门槛；设置家长密码后自动开启。";
+    el.classList.toggle("gate-unlocked", !!st.unlocked);
+  }
+  window.__openSettingsUnlocked = openSettingsUnlocked;
   function closeSettings() { $("settingsModal").classList.add("hidden"); }
   function saveSettings() {
     if (window.KidReward && window.KidReward.saveSettingsUI) { try { window.KidReward.saveSettingsUI(); } catch (e) {} }
@@ -2148,6 +2188,14 @@
         gameMin: $("parentGameMin") ? $("parentGameMin").value : 20
       });
     }
+    if (window.Progress && window.Progress.setGateSettings) {
+      window.Progress.setGateSettings({
+        gateEnabled: !!($("gateEnabled") && $("gateEnabled").checked),
+        studyMin: $("gateStudyMin") ? $("gateStudyMin").value : 15,
+        rightGoal: $("gateRightGoal") ? $("gateRightGoal").value : 20
+      });
+    }
+    if (window.ParentGate) window.ParentGate.refresh();
     closeSettings();
   }
 
@@ -2167,6 +2215,10 @@
   }
   window.__appBack = function () {
     try {
+      // 家长 PIN 弹窗优先关闭
+      if (window.ParentGate && window.ParentGate.isPinOpen && window.ParentGate.isPinOpen()) {
+        window.ParentGate.closePin(); return true;
+      }
       // 小朋友奖励选择弹窗必须先选一位小朋友，按返回键不关闭
       if (isVisibleEl("kidRewardModal")) return true;
       if (isVisibleEl("settingsModal")) { closeSettings(); return true; }
@@ -2343,22 +2395,6 @@
     });
     $("summaryBackBtn").addEventListener("click", function () { renderHome(); showScreen("home"); });
     $("rewardNextBtn").addEventListener("click", afterReward);
-    // 调试入口：直接看视频 / 玩游戏（不经过答题）
-    $("debugVideoBtn").addEventListener("click", function () {
-      state.rewardReturn = null;
-      state.reason = "调试模式 · 直接看视频";
-      window.Progress.markRewardPending();
-      showRewardChoice();
-      playReward();
-    });
-    $("debugGameBtn").addEventListener("click", function () {
-      state.rewardReturn = null;
-      state.reason = "调试模式 · 直接玩游戏";
-      window.Progress.markRewardPending();
-      showRewardChoice();
-      openGameCenter();
-    });
-
     $("rewardHomeBtn").addEventListener("click", leaveRewardToHome);
     $("gameCenterHomeBtn").addEventListener("click", function () {
       stopUsageTicker();
@@ -2393,7 +2429,10 @@
       this.setAttribute("aria-label", state.soundOn ? "声音开" : "声音关");
       if (!state.soundOn) stopSpeaking();
     });
-    $("settingsBtn").addEventListener("click", openSettings);
+    $("settingsBtn").addEventListener("click", function () {
+      if (window.ParentGate && window.ParentGate.openSettings) window.ParentGate.openSettings();
+      else openSettingsUnlocked();
+    });
     $("settingsCancel").addEventListener("click", closeSettings);
     $("settingsSave").addEventListener("click", saveSettings);
     // 主题切换
@@ -2411,6 +2450,21 @@
       var btn = this;
       btn.textContent = "已重置今日已用时间 ✓";
       setTimeout(function () { btn.textContent = "↺ 重置今日已用时间"; }, 1500);
+    });
+    var gatePinBtn = $("gateChangePinBtn");
+    if (gatePinBtn) gatePinBtn.addEventListener("click", function () {
+      if (window.ParentGate) window.ParentGate.openPin("change");
+    });
+    var gatePassBtn = $("gateTempPassBtn");
+    if (gatePassBtn) gatePassBtn.addEventListener("click", function () {
+      if (!window.Progress || !window.Progress.grantTempPass) return;
+      window.Progress.grantTempPass();
+      if (window.ParentGate) { window.ParentGate.refresh(); window.ParentGate.toast("已临时放行一次，可以去看视频或玩游戏啦"); }
+      refreshGateProgress();
+      updateRewardLimitUI();
+      var btn = this;
+      btn.textContent = "✅ 已放行一次";
+      setTimeout(function () { btn.textContent = "🎫 临时放行一次（不消耗学习进度）"; }, 1800);
     });
     var rwBtn = $("resetWatchedBtn");
     if (rwBtn) rwBtn.addEventListener("click", function () {
@@ -2434,6 +2488,7 @@
     // 弹窗无障碍：Esc 关闭弹窗，点击遮罩关闭弹窗
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") return;
+      if (window.ParentGate && window.ParentGate.isPinOpen && window.ParentGate.isPinOpen()) { window.ParentGate.closePin(); return; }
       if (!$("popupCharScreen").classList.contains("hidden")) closeCharPopup();
       else if (!$("settingsModal").classList.contains("hidden")) closeSettings();
     });
@@ -2512,6 +2567,14 @@
   window.showEnglishScreen = function () { showScreen("english"); };
   window.showGeneralScreen = function () { showScreen("general"); };
   window.showScreen = showScreen;
+  // TV 首页「奖励视频 / 小游戏」受控入口（先过家长许可门禁）
+  window.requestReward = function (kind) {
+    state.rewardReturn = null;
+    state.reason = kind === "game" ? "学习达标 · 一起玩游戏吧" : "学习达标 · 一起看视频吧";
+    window.Progress.markRewardPending();
+    showRewardChoice();
+    if (kind === "game") openGameCenter(); else playReward();
+  };
   window.__appTapSfx = tapSfx;
   // 暴露给 TV 遥控器边界切题
   window.ChineseQuiz = { next: advanceQuiz, prev: prevQuiz };
