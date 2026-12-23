@@ -12,7 +12,7 @@
   --bad: #ff5d6c;
   --bad-d: #e8414f;
   --ink: #3a2e25;
-  --muted: #9b8a7b;
+  --muted: #6f5f53;
   --shadow: 0 10px 24px rgba(255, 138, 61, 0.18);
   --radius: 22px;
   --opt-border: #ffd9b8;
@@ -33,7 +33,7 @@ body[data-theme="eye"] {
   --bad: #c97b6b;
   --bad-d: #a85c4d;
   --ink: #3a4230;
-  --muted: #7c8a6d;
+  --muted: #5a6b4e;
   --shadow: 0 10px 24px rgba(90, 120, 70, 0.15);
   --opt-border: #b8cca0;
   --chip-bg: #dce8c8;
@@ -53,7 +53,7 @@ body[data-theme="night"] {
   --bad: #ff7385;
   --bad-d: #ff94a3;
   --ink: #e8e6f0;
-  --muted: #9a98ad;
+  --muted: #b7b5c8;
   --shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
   --opt-border: #45455e;
   --chip-bg: #35354a;
@@ -1074,3 +1074,28 @@ button.cet-dash-item:active { background: rgba(40, 71, 118, .6); }
 .gate-reward-actions .big-btn, .gate-reward-actions .small-btn { width: 100%; margin: 0; padding: 13px 16px; font-size: 17px; font-weight: 900; box-sizing: border-box; }
 .gate-reward-actions .small-btn { border: 2px solid var(--opt-border); }
 .gate-reward-card .field-tip { text-align: left; margin: 8px 0 0; }
+
+
+/* ============ v2.30 手机端 UI 规则强化（ui-mobile skill：44px 触控目标 / 对比度 / 可见按压态 / 4px 间距） ============ */
+.icon-btn { width: 48px; height: 48px; min-width: 48px; min-height: 48px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; }
+.small-btn, .back-btn, .preset-btn, .term-btn, .ghost-btn, .theme-btn { min-height: 44px; }
+.small-btn { padding: 10px 14px; border-radius: 14px; }
+.back-btn { padding: 10px 15px; border-radius: 14px; }
+.preset-btn { padding: 10px 14px; border-radius: 12px; }
+.term-btn { padding: 10px 16px; border-radius: 12px; }
+.theme-btn { min-height: 48px; font-size: 15px; padding: 12px 6px; border-radius: 14px; }
+.popup-close { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; }
+.wr-del { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border-radius: 12px; }
+.en-line-speak { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+.nav-btn { min-height: 52px; font-size: 12px; padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); }
+.nav-ico { font-size: 20px; }
+.game-card { min-height: 72px; padding: 12px 13px; border-radius: 18px; }
+.game-card:active { transform: scale(.985); background: rgba(255,255,255,.22); }
+.reward-option { min-height: 70px; }
+.game-count-tip { font-size: 13px; color: #e3d8f7; }
+/* 可见按压反馈：所有主要可点击元素统一缩放 + 亮度变化，避免触屏无响应感 */
+.big-btn:active, .small-btn:active, .back-btn:active, .preset-btn:active, .term-btn:active, .ghost-btn:active, .theme-btn:active, .review-chip:active, .subject-entry:active, .tool-card:active, .en-line:active, .gen-fact:active { transform: scale(.97); filter: brightness(.96); }
+/* 焦点可见（键盘/开关控制，手机外接键盘或辅助设备） */
+button:focus-visible, .big-btn:focus-visible, .small-btn:focus-visible, .back-btn:focus-visible, .ghost-btn:focus-visible, a:focus-visible { outline: 3px solid var(--primary-d); outline-offset: 2px; }
+/* 输入区最小高度，避免老人/儿童手指误触 */
+.text-input, .math-fill-input, .parent-row input { min-height: 44px; }

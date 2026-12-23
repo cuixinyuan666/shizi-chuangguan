@@ -11,7 +11,7 @@ body{margin:0;font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:
 .head h1{font-size:20px;color:#f5701c;margin:0}
 .score{font-size:15px;font-weight:800;color:#2fa857}
 .menu{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.gbtn{border:3px solid #ffd9b8;background:#fff;border-radius:18px;padding:20px 10px;text-align:center;cursor:pointer;box-shadow:0 6px 14px rgba(255,138,61,.12)}
+.gbtn{display:block;width:100%;font-family:inherit;color:inherit;border:3px solid #ffd9b8;background:#fff;border-radius:18px;padding:20px 10px;text-align:center;cursor:pointer;box-shadow:0 6px 14px rgba(255,138,61,.12)}
 .gbtn:active{transform:scale(.96)}
 .gbtn .gi{font-size:38px}
 .gbtn .gn{font-size:16px;font-weight:800;color:#f5701c;margin-top:6px}
@@ -37,10 +37,10 @@ body{margin:0;font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:
 <body>
 <div class="head"><h1>🎮 趣味数学游戏</h1><span class="score" id="score">⭐ 0 分</span></div>
 <div id="menu" class="menu">
-  <div class="gbtn" onclick="startGame('compare')"><div class="gi">⚖️</div><div class="gn">比大小</div><div class="gd">选出更大的数</div></div>
-  <div class="gbtn" onclick="startGame('add')"><div class="gi">➕</div><div class="gn">加法快算</div><div class="gd">算出正确答案</div></div>
-  <div class="gbtn" onclick="startGame('count')"><div class="gi">🔢</div><div class="gn">数一数</div><div class="gd">数图形选数量</div></div>
-  <div class="gbtn" onclick="startGame('odd')"><div class="gi">🔍</div><div class="gn">找不同</div><div class="gd">找出不一样的</div></div>
+  <button type="button" class="gbtn" onclick="startGame('compare')"><div class="gi">⚖️</div><div class="gn">比大小</div><div class="gd">选出更大的数</div></button>
+  <button type="button" class="gbtn" onclick="startGame('add')"><div class="gi">➕</div><div class="gn">加法快算</div><div class="gd">算出正确答案</div></button>
+  <button type="button" class="gbtn" onclick="startGame('count')"><div class="gi">🔢</div><div class="gn">数一数</div><div class="gd">数图形选数量</div></button>
+  <button type="button" class="gbtn" onclick="startGame('odd')"><div class="gi">🔍</div><div class="gn">找不同</div><div class="gd">找出不一样的</div></button>
 </div>
 <div id="gameArea" class="game">
   <div style="margin-bottom:12px"><button class="back" onclick="backMenu()">‹ 返回</button></div>

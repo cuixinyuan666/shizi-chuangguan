@@ -4303,6 +4303,184 @@ body.tv-mode .gate-reward-card .field-tip {
   text-align: left;
   margin: 8px 0 0;
 }
+body.tv-mode .icon-btn {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+body.tv-mode .small-btn {
+  min-height: 44px;
+}
+body.tv-mode .back-btn {
+  min-height: 44px;
+}
+body.tv-mode .preset-btn {
+  min-height: 44px;
+}
+body.tv-mode .term-btn {
+  min-height: 44px;
+}
+body.tv-mode .ghost-btn {
+  min-height: 44px;
+}
+body.tv-mode .theme-btn {
+  min-height: 44px;
+}
+body.tv-mode .small-btn {
+  padding: 10px 14px;
+  border-radius: 14px;
+}
+body.tv-mode .back-btn {
+  padding: 10px 15px;
+  border-radius: 14px;
+}
+body.tv-mode .preset-btn {
+  padding: 10px 14px;
+  border-radius: 12px;
+}
+body.tv-mode .term-btn {
+  padding: 10px 16px;
+  border-radius: 12px;
+}
+body.tv-mode .theme-btn {
+  min-height: 48px;
+  font-size: 15px;
+  padding: 12px 6px;
+  border-radius: 14px;
+}
+body.tv-mode .popup-close {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+}
+body.tv-mode .wr-del {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 12px;
+}
+body.tv-mode .en-line-speak {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+}
+body.tv-mode .nav-btn {
+  min-height: 52px;
+  font-size: 12px;
+  padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+}
+body.tv-mode .nav-ico {
+  font-size: 20px;
+}
+body.tv-mode .game-card {
+  min-height: 72px;
+  padding: 12px 13px;
+  border-radius: 18px;
+}
+body.tv-mode .game-card:active {
+  transform: scale(.985);
+  background: rgba(255,255,255,.22);
+}
+body.tv-mode .reward-option {
+  min-height: 70px;
+}
+body.tv-mode .game-count-tip {
+  font-size: 13px;
+  color: #e3d8f7;
+}
+body.tv-mode .big-btn:active {
+  transform: scale(.97);
+  filter: brightness(.96);
+}
+body.tv-mode .small-btn:active {
+  transform: scale(.97);
+  filter: brightness(.96);
+}
+body.tv-mode .back-btn:active {
+  transform: scale(.97);
+  filter: brightness(.96);
+}
+body.tv-mode .preset-btn:active {
+  transform: scale(.97);
+  filter: brightness(.96);
+}
+body.tv-mode .term-btn:active {
+  transform: scale(.97);
+  filter: brightness(.96);
+}
+body.tv-mode .ghost-btn:active {
+  transform: scale(.97);
+  filter: brightness(.96);
+}
+body.tv-mode .theme-btn:active {
+  transform: scale(.97);
+  filter: brightness(.96);
+}
+body.tv-mode .review-chip:active {
+  transform: scale(.97);
+  filter: brightness(.96);
+}
+body.tv-mode .subject-entry:active {
+  transform: scale(.97);
+  filter: brightness(.96);
+}
+body.tv-mode .tool-card:active {
+  transform: scale(.97);
+  filter: brightness(.96);
+}
+body.tv-mode .en-line:active {
+  transform: scale(.97);
+  filter: brightness(.96);
+}
+body.tv-mode .gen-fact:active {
+  transform: scale(.97);
+  filter: brightness(.96);
+}
+body.tv-mode button:focus-visible {
+  outline: 3px solid var(--primary-d);
+  outline-offset: 2px;
+}
+body.tv-mode .big-btn:focus-visible {
+  outline: 3px solid var(--primary-d);
+  outline-offset: 2px;
+}
+body.tv-mode .small-btn:focus-visible {
+  outline: 3px solid var(--primary-d);
+  outline-offset: 2px;
+}
+body.tv-mode .back-btn:focus-visible {
+  outline: 3px solid var(--primary-d);
+  outline-offset: 2px;
+}
+body.tv-mode .ghost-btn:focus-visible {
+  outline: 3px solid var(--primary-d);
+  outline-offset: 2px;
+}
+body.tv-mode a:focus-visible {
+  outline: 3px solid var(--primary-d);
+  outline-offset: 2px;
+}
+body.tv-mode .text-input {
+  min-height: 44px;
+}
+body.tv-mode .math-fill-input {
+  min-height: 44px;
+}
+body.tv-mode .parent-row input {
+  min-height: 44px;
+}
 body.tv-mode {
   --tv-pad: 30.72px;
   --tv-gap: 16px;
@@ -7013,6 +7191,89 @@ body.tv-mode .pin-key.tv-focus {
 }
 body.tv-mode .pin-actions {
   margin: 4px 0 6px;
+}
+body.tv-mode .tv-tile {
+  transition: none !important;
+}
+body.tv-mode .tv-util-btn {
+  transition: none !important;
+}
+body.tv-mode .game-card {
+  transition: none !important;
+}
+body.tv-mode .lesson-card {
+  transition: none !important;
+}
+body.tv-mode .topic-card {
+  transition: none !important;
+}
+body.tv-mode .reward-option {
+  transition: none !important;
+}
+body.tv-mode .tool-card {
+  transition: none !important;
+}
+body.tv-mode .subject-entry {
+  transition: none !important;
+}
+body.tv-mode button {
+  transition: none !important;
+}
+body.tv-mode .tv-tile-text b {
+  font-size: 32.64px;
+}
+body.tv-mode .tv-tile-text small {
+  font-size: 21px;
+}
+body.tv-mode .tv-home-stats {
+  font-size: 24px;
+}
+body.tv-mode .game-card {
+  min-height: 66px;
+}
+body.tv-mode .gc-text b {
+  font-size: 19.2px;
+}
+body.tv-mode .gc-text small {
+  font-size: 13px;
+}
+body.tv-mode .gc-text em {
+  font-size: 12px;
+}
+body.tv-mode .game-card:focus {
+  background: #fff8ee !important;
+  border-color: #ff9d2e !important;
+  color: #4a2508 !important;
+  box-shadow: 0 0 0 4px #fff, 0 0 0 9px #ff9d2e, 0 0 30px rgba(255, 157, 46, .7) !important;
+  transform: scale(1.02);
+  z-index: 5;
+}
+body.tv-mode .game-card:focus .gc-icon {
+  background: #ffe7c4;
+}
+body.tv-mode .game-card:focus .gc-text small {
+  color: #6e4b26 !important;
+}
+body.tv-mode .game-card:focus .gc-text em {
+  color: #197a45 !important;
+}
+body.tv-mode .game-card:focus .gc-arrow {
+  color: #d96a10 !important;
+}
+body.tv-mode .modal-card button:focus {
+  box-shadow: 0 0 0 3px #fff, 0 0 0 7px #ff8a3d, 0 0 22px rgba(255, 138, 61, .55) !important;
+}
+body.tv-mode .gate-box button:focus {
+  box-shadow: 0 0 0 3px #fff, 0 0 0 7px #ff8a3d, 0 0 22px rgba(255, 138, 61, .55) !important;
+}
+body.tv-mode .settings-card button:focus {
+  box-shadow: 0 0 0 3px #fff, 0 0 0 7px #ff8a3d, 0 0 22px rgba(255, 138, 61, .55) !important;
+}
+body.tv-mode button {
+  min-height: 44px;
+}
+body.tv-mode .game-card button {
+  min-height: 0;
 }
 
 /* 首页：float 实现左主卡 + 右三块 + 底部四六级通栏 */

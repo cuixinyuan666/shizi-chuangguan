@@ -309,6 +309,34 @@ function updateResult(index) {
 }
 
 
+// 窗口/电视注入样式尺寸变化时重算部件尺寸，避免画面裁切或滑块错位
+var __layoutResizeTimer = null;
+window.addEventListener('resize', function () {
+    if (!currentSet) return;
+    clearTimeout(__layoutResizeTimer);
+    __layoutResizeTimer = setTimeout(function () {
+        var rb = document.querySelector('.radical-box');
+        var sv = document.querySelector('.slider-viewport');
+        var sl = document.querySelector('.slider');
+        if (!rb || !sv || !sl) return;
+        var idx = currentIndex;
+        sliderEl = sl;
+        calculateDimensions(rb, sv, sl);
+        if (idx > 0 && currentSet && idx < currentSet.items.length) {
+            currentIndex = idx;
+            currentTranslate = (1 - idx) * itemSize;
+            prevTranslate = currentTranslate;
+            setSliderPosition();
+            updateResult(idx);
+        }
+        var units = sl.querySelectorAll('.char-unit');
+        for (var i = 0; i < units.length; i++) {
+            if (i === currentIndex) units[i].classList.add('tv-selected');
+            else units[i].classList.remove('tv-selected');
+        }
+    }, 80);
+});
+
 // TV 遥控器：接收父级电视导航层派发的部件切换事件
 document.addEventListener('tv-select', function (e) {
     if (!currentSet || !sliderEl) return;

@@ -63,7 +63,9 @@
     { id: "tetris", name: "俄罗斯方块", icon: "🧱", desc: "全屏触控，大按钮轻松摆放", path: "games/tetris/index.html" },
     { id: "mole", name: "欢乐打地鼠", icon: "🐹", desc: "眼疾手快，45 秒敲地鼠挑战", path: "games/mole/index.html", resume: false },
     { id: "memory", name: "记忆翻牌", icon: "🃏", desc: "翻开卡片找相同，锻炼记忆力", path: "games/memory/index.html" },
-    { id: "brick", name: "弹球打砖块", icon: "🏓", desc: "拖动挡板弹球，击碎彩色砖块", path: "games/brick/index.html" },
+    { id: "connect-four", name: "四子棋", icon: "🔴", desc: "红黄轮流落子，连成四子获胜", path: "games/connect-four/index.html" },
+    { id: "sokoban", name: "推箱子", icon: "📦", desc: "100 关经典益智，把箱子推到目标点", path: "games/sokoban/index.html" },
+    { id: "brick", name: "弹球打砖块", icon: "🏓", desc: "遥控器左右移动挡板，弹球击碎砖块", path: "games/brick/index.html" },
     { id: "game2048", name: "数字叠叠乐", icon: "🔢", desc: "滑动合并数字，挑战 2048", path: "games/game2048/index.html" }
   ];
 

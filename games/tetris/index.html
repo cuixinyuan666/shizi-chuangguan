@@ -667,7 +667,7 @@
     else if (k === 'ArrowUp' || k === 'x' || k === 'X') { e.preventDefault(); rotate(); }
     else if (k === ' ') { e.preventDefault(); if (state === 'ready') startGame(); else if (state === 'playing') hardDrop(); else if (state === 'paused') resumeGame(); }
     else if (k === 'p' || k === 'P') { e.preventDefault(); if (state === 'playing' || state === 'paused') togglePause(); else if (state === 'ready') startGame(); }
-    else if (k === 'Enter') { e.preventDefault(); if (state === 'over') restart(); else if (state === 'ready') startGame(); }
+    else if (k === 'Enter') { e.preventDefault(); if (state === 'over') restart(); else if (state === 'ready') startGame(); else if (state === 'paused') resumeGame(); else if (state === 'playing') hardDrop(); }
   });
 
   pauseBtn.addEventListener('click', function () {

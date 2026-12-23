@@ -93,9 +93,10 @@
       // 高亮正确项
       Array.prototype.forEach.call($('opts').children,function(b){if(b.textContent===current.answer)b.classList.add('correct');});
     }
-    // 锁定其他
-    Array.prototype.forEach.call($('opts').children,function(b){if(b!==btn)b.style.pointerEvents='none';});
+    // 锁定所有选项并禁用，避免遥控器焦点停在旧选项
+    Array.prototype.forEach.call($('opts').children,function(b){b.disabled=true;});
     $('nextBtn').style.display='block';
+    $('nextBtn').disabled=false;
   }
   window.startGame=startGame;
   window.backMenu=backMenu;

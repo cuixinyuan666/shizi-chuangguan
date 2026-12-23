@@ -1187,3 +1187,44 @@ body.tv-mode .pin-key:focus, body.tv-mode .pin-key.tv-focus {
   outline-offset: 2px;
 }
 body.tv-mode .pin-actions { margin: 4px 0 6px; }
+
+
+/* ============ v2.30 电视端 UI 规则强化（tv-remote-ui skill：焦点快照不做动画 / 高对比反色焦点 / 更大字距） ============ */
+body.tv-mode .tv-tile,
+body.tv-mode .tv-util-btn,
+body.tv-mode .game-card,
+body.tv-mode .lesson-card,
+body.tv-mode .topic-card,
+body.tv-mode .reward-option,
+body.tv-mode .tool-card,
+body.tv-mode .subject-entry,
+body.tv-mode button { transition: none !important; }
+body.tv-mode .tv-tile-text b { font-size: clamp(32px, 2.55vw, 50px); }
+body.tv-mode .tv-tile-text small { font-size: clamp(21px, 1.5vw, 30px); }
+body.tv-mode .tv-home-stats { font-size: clamp(24px, 1.7vw, 34px); }
+/* 游戏中心：聚焦卡片反色高对比（白底深字），三列网格与 44px+ 目标 */
+body.tv-mode .game-card { min-height: clamp(66px, 8.6vh, 104px); }
+body.tv-mode .gc-text b { font-size: clamp(19px, 1.5vw, 29px); }
+body.tv-mode .gc-text small { font-size: clamp(13px, 1vw, 19px); }
+body.tv-mode .gc-text em { font-size: clamp(12px, .9vw, 17px); }
+body.tv-mode .game-card:focus {
+  background: #fff8ee !important;
+  border-color: #ff9d2e !important;
+  color: #4a2508 !important;
+  box-shadow: 0 0 0 4px #fff, 0 0 0 9px #ff9d2e, 0 0 30px rgba(255, 157, 46, .7) !important;
+  transform: scale(1.02);
+  z-index: 5;
+}
+body.tv-mode .game-card:focus .gc-icon { background: #ffe7c4; }
+body.tv-mode .game-card:focus .gc-text small { color: #6e4b26 !important; }
+body.tv-mode .game-card:focus .gc-text em { color: #197a45 !important; }
+body.tv-mode .game-card:focus .gc-arrow { color: #d96a10 !important; }
+/* 弹窗与设置：遥控器焦点白边在浅色弹窗上也清晰可见 */
+body.tv-mode .modal-card button:focus,
+body.tv-mode .gate-box button:focus,
+body.tv-mode .settings-card button:focus {
+  box-shadow: 0 0 0 3px #fff, 0 0 0 7px #ff8a3d, 0 0 22px rgba(255, 138, 61, .55) !important;
+}
+/* 触控目标下限 44px：电视上也保证按钮有足够点击/聚焦面积 */
+body.tv-mode button { min-height: clamp(44px, 5.4vh, 76px); }
+body.tv-mode .game-card button { min-height: 0; }

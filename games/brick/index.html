@@ -120,7 +120,11 @@
   var ovEmoji = $('ovEmoji'), ovTitle = $('ovTitle'), ovDesc = $('ovDesc'), ovScore = $('ovScore');
   var ovBtn = $('ovBtn'), ovRestart = $('ovRestart'), hintEl = $('hint');
 
-  var W = 360, H = 640, dpr = 1;
+  function isTVMode() {
+    try { return !!(window.__TV_MODE__ || (window.parent && window.parent.__TV_MODE__)); } catch (e) { return false; }
+  }
+  var TV = isTVMode();
+  var W = 360, H = 640, dpr = 1, gridCols = 0;
   var state = 'ready'; // ready | playing | paused | levelclear | over
   var level = 1, score = 0, lives = 3, best = 0;
   var bricks = [], particles = [];
@@ -154,7 +158,9 @@
     scoreEl.textContent = score;
     livesEl.textContent = lives;
     levelEl.textContent = level;
-    hintEl.innerHTML = '👆 拖动屏幕移动挡板 · 点屏幕发球 · 最高 <b>' + best + '</b> 分';
+    hintEl.innerHTML = TV
+      ? '遥控器 ← → 移动挡板 · OK 发球 · 最高 <b>' + best + '</b> 分'
+      : '👆 拖动屏幕移动挡板 · 点屏幕发球 · 最高 <b>' + best + '</b> 分';
   }
   function saveBest() {
     if (score > best) best = score;
@@ -172,6 +178,21 @@
   }
   function clearSave() { try { localStorage.removeItem(KEY_SAVE); } catch (e) {} }
 
+  function gridColsForWidth(w) {
+    if (w >= 1080) return 10;
+    if (w >= 760) return 8;
+    return 6;
+  }
+  function applyPaddleSize() {
+    var wide = W >= 760;
+    paddle.w = wide ? clamp(W * 0.16, 150, 240) : clamp(W * 0.25, 66, 128);
+    paddle.h = wide ? 18 : 14;
+    // 电视模式底部有父页面固定的遥控器提示条，挡板要预留安全区，不能被提示条挡住
+    var bottomInset = TV ? Math.max(44, H * 0.085) : 0;
+    paddle.y = H - (wide ? 42 : 34) - bottomInset;
+    paddle.x = clamp(paddle.x, paddle.w / 2, W - paddle.w / 2);
+    paddle.targetX = clamp(paddle.targetX, paddle.w / 2, W - paddle.w / 2);
+  }
   function resize() {
     var rect = stage.getBoundingClientRect();
     var nw = Math.max(240, Math.round(rect.width)), nh = Math.max(320, Math.round(rect.height));
@@ -180,12 +201,10 @@
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    paddle.w = clamp(W * 0.25, 66, 128);
-    paddle.h = 14;
-    paddle.y = H - 34;
-    paddle.x = clamp(paddle.x, paddle.w / 2, W - paddle.w / 2);
-    ball.r = clamp(W * 0.026, 8, 11);
-    layoutBricks();
+    applyPaddleSize();
+    ball.r = W >= 760 ? clamp(W * 0.012, 12, 16) : clamp(W * 0.026, 8, 11);
+    if (bricks.length && gridCols !== gridColsForWidth(W)) buildBricks();
+    else layoutBricks();
     if (ball.attached) resetBallAttached();
     else { ball.x = clamp(ball.x, ball.r, W - ball.r); ball.y = clamp(ball.y, ball.r, H - ball.r); }
     if (particles.length) particles = [];
@@ -193,8 +212,9 @@
 
   function buildBricks() {
     bricks = [];
-    var cols = 6;
-    var rows = Math.min(6, 4 + Math.floor((level - 1) / 2));
+    var cols = gridColsForWidth(W);
+    gridCols = cols;
+    var rows = Math.min(7, (W >= 760 ? 5 : 4) + Math.floor((level - 1) / 2));
     for (var r = 0; r < rows; r++) {
       for (var c = 0; c < cols; c++) {
         if (level > 1 && (r + c + level) % 7 === 0) continue;
@@ -210,12 +230,12 @@
   }
   function layoutBricks() {
     if (!bricks.length) return;
-    var margin = clamp(W * 0.045, 10, 22);
-    var gap = clamp(W * 0.018, 5, 8);
-    var cols = 6;
+    var margin = clamp(W * 0.03, 10, 28);
+    var gap = clamp(W * 0.012, 5, 12);
+    var cols = bricks[0].cols || gridCols || gridColsForWidth(W);
     var bw = (W - margin * 2 - gap * (cols - 1)) / cols;
-    var bh = clamp(W * 0.064, 19, 28);
-    var top = 16;
+    var bh = W >= 760 ? clamp(H * 0.058, 24, 38) : clamp(W * 0.064, 19, 28);
+    var top = W >= 760 ? 18 : 16;
     bricks.forEach(function (b) {
       b.w = bw; b.h = bh;
       b.x = margin + b.col * (bw + gap);
@@ -229,9 +249,7 @@
     lives = keepLives;
     particles = [];
     buildBricks();
-    paddle.w = clamp(W * 0.25, 66, 128);
-    paddle.h = 14;
-    paddle.y = H - 34;
+    applyPaddleSize();
     paddle.x = W / 2; paddle.targetX = W / 2;
     resetBallAttached();
     updateHud();
@@ -245,13 +263,14 @@
   function launchBall() {
     if (state !== 'playing' || !ball.attached) return;
     ball.attached = false;
-    var speed = clamp(H * 0.5, 280, 380) * (1 + (level - 1) * 0.07);
-    speed = Math.min(speed, 470);
+    var baseSpeed = W >= 760 ? clamp(H * 0.68, 360, 500) : clamp(H * 0.5, 280, 380);
+    var speed = baseSpeed * (1 + (level - 1) * 0.07);
+    speed = Math.min(speed, W >= 760 ? 560 : 470);
     var ang = -Math.PI / 2 + (Math.random() * 0.5 - 0.25);
     ball.vx = Math.cos(ang) * speed;
     ball.vy = Math.sin(ang) * speed;
     tone(520, 0, 0.06, 'triangle', 0.1);
-    hintEl.textContent = '👆 拖动屏幕移动挡板 · 别让小球掉下去';
+    hintEl.textContent = TV ? '遥控器 ← → 移动挡板 · 别让小球掉下去' : '👆 拖动屏幕移动挡板 · 别让小球掉下去';
   }
   function boom(x, y, color, count) {
     for (var i = 0; i < count; i++) {
@@ -267,10 +286,10 @@
   }
 
   function update(dt) {
-    // 挡板键盘控制
+    // 挡板键盘/遥控器控制：点按一次就会立刻跨一步，长按持续移动
     if (keyLeft || keyRight) {
       var dx = (keyRight ? 1 : 0) - (keyLeft ? 1 : 0);
-      paddle.targetX = clamp(paddle.targetX + dx * W * 1.15 * dt, paddle.w / 2, W - paddle.w / 2);
+      paddle.targetX = clamp(paddle.targetX + dx * W * 0.9 * dt, paddle.w / 2, W - paddle.w / 2);
     }
     paddle.x += (paddle.targetX - paddle.x) * Math.min(1, dt * 22);
     paddle.x = clamp(paddle.x, paddle.w / 2, W - paddle.w / 2);
@@ -368,7 +387,7 @@
     if (lives <= 0) { updateHud(); gameOver(); return; }
     resetBallAttached();
     updateHud();
-    showToast('还剩 ' + lives + ' 条命，点屏幕发球！', 1500);
+    showToast('还剩 ' + lives + ' 条命，' + (TV ? '按 OK 发球！' : '点屏幕发球！'), 1500);
   }
 
   function levelClear() {
@@ -421,7 +440,7 @@
     setupLevel(1, 0, 3);
     particles = [];
     toast = null;
-    showToast('第 1 关 · 点击屏幕发球！', 1500);
+    showToast('第 1 关 · ' + (TV ? '按 OK 发球！' : '点击屏幕发球！'), 1500);
     lastTs = 0;
     tone(520, 0, 0.07, 'triangle', 0.09);
   }
@@ -532,20 +551,20 @@
       ctx.restore();
     }
     // 发球提示 / toast
+    var canvasFs = Math.round(clamp(H * 0.032, 13, 22));
     if (state === 'playing' && ball.attached) {
-      ctx.fillStyle = 'rgba(255,255,255,.82)';
-      ctx.font = '700 13px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,.86)';
+      ctx.font = '700 ' + canvasFs + 'px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('👆 点屏幕发球', W / 2, paddle.y - 34);
+      ctx.fillText(TV ? '按 OK 发球' : '👆 点屏幕发球', W / 2, paddle.y - canvasFs * 2.1);
     }
     if (toast && performance.now() < toast.until) {
       var alpha = Math.min(1, (toast.until - performance.now()) / 350);
       ctx.globalAlpha = Math.max(0, alpha);
-      var tw = Math.min(W - 32, ctx.measureText(toast.text).width + 34);
-      ctx.font = '800 14px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
+      ctx.font = '800 ' + canvasFs + 'px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
       var txtW = ctx.measureText(toast.text).width;
-      roundRect(W / 2 - txtW / 2 - 16, H * 0.2 - 15, txtW + 32, 32, 16);
-      ctx.fillStyle = 'rgba(10,18,44,.82)'; ctx.fill();
+      roundRect(W / 2 - txtW / 2 - 18, H * 0.2 - canvasFs, txtW + 36, canvasFs * 2.1, 16);
+      ctx.fillStyle = 'rgba(10,18,44,.84)'; ctx.fill();
       ctx.fillStyle = '#ffe9b3'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(toast.text, W / 2, H * 0.2 + 1);
       ctx.textBaseline = 'alphabetic';
@@ -598,9 +617,23 @@
   stage.addEventListener('pointerup', endDrag);
   stage.addEventListener('pointercancel', endDrag);
 
+  function stepPaddle(dir, step) {
+    paddle.targetX = clamp(paddle.targetX + dir * step, paddle.w / 2, W - paddle.w / 2);
+    if (state === 'playing' && ball.attached) {
+      paddle.x = paddle.targetX;
+      ball.x = paddle.x;
+      ball.y = paddle.y - paddle.h / 2 - ball.r - 1;
+    }
+  }
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { keyLeft = true; e.preventDefault(); }
-    else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { keyRight = true; e.preventDefault(); }
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+      if (state === 'playing' && !e.repeat) stepPaddle(-1, W * 0.065);
+      keyLeft = true; e.preventDefault();
+    }
+    else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+      if (state === 'playing' && !e.repeat) stepPaddle(1, W * 0.065);
+      keyRight = true; e.preventDefault();
+    }
     else if (e.key === ' ' || e.key === 'Enter') {
       e.preventDefault();
       if (state === 'playing') launchBall();
@@ -616,6 +649,7 @@
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keyLeft = false;
     if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keyRight = false;
   });
+  window.addEventListener('blur', function () { keyLeft = false; keyRight = false; dragging = false; });
 
   $('pauseBtn').addEventListener('click', togglePause);
   $('restartBtn').addEventListener('click', startNewGame);
@@ -654,10 +688,14 @@
     setupLevel(1, 0, 3);
     state = 'ready';
   }
+  if (TV) {
+    ovDesc.innerHTML = '遥控器 ← → 移动挡板，把小球弹回去击碎砖块！<br>按 OK 发球，别让小球掉下去哦～';
+  }
   overlay.classList.remove('hidden');
   requestAnimationFrame(loop);
 
   window.__brick = {
+    getPaddle: function () { return { x: paddle.x, targetX: paddle.targetX, w: paddle.w, y: paddle.y }; },
     getState: function () { return { state: state, level: level, score: score, lives: lives, attached: ball.attached, bricksLeft: bricks.filter(function (b) { return b.alive; }).length }; },
     launch: launchBall,
     finishLevel: levelClear,

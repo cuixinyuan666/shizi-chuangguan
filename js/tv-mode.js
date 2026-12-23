@@ -895,12 +895,12 @@
       ".tv-game .tv-back-btn { position: fixed; left: 1.6vw; top: 1.4vh; z-index: 99999; border: 0; border-radius: 1.4vh; padding: 1.2vh 2vw; font-size: 2vh; font-weight: 800; color: #fff; background: rgba(10,14,34,.78); cursor: pointer; }",
       // 顶部状态栏 / 按钮：从 12~14px、38~42px 放大到电视比例
       ".tv-game .hud { min-height: 8vh !important; gap: 1.2vh !important; padding: 1.2vh 1.6vw .8vh !important; }",
-      ".tv-game .chip { font-size: 2.1vh !important; padding: 1.3vh 2vh !important; }",
-      ".tv-game .chip b { font-size: 3vh !important; min-width: 3vh !important; }",
-      ".tv-game .icon-btn { width: 5.6vh !important; height: 5.6vh !important; font-size: 2.8vh !important; border-radius: 1.6vh !important; }",
+      ".tv-game .chip { font-size: 2.5vh !important; padding: 1.4vh 2.2vh !important; }",
+      ".tv-game .chip b { font-size: 3.4vh !important; min-width: 3.4vh !important; }",
+      ".tv-game .icon-btn { width: 6vh !important; height: 6vh !important; font-size: 3vh !important; border-radius: 1.8vh !important; }",
       ".tv-game .nextbox { font-size: 1.9vh !important; padding: 1vh 1.2vw !important; }",
       ".tv-game .nextbox canvas { width: 7vh !important; height: 7vh !important; }",
-      ".tv-game .hint { font-size: 2vh !important; padding: 1vh 2vw 1.6vh !important; }",
+      ".tv-game .hint { display: none !important; }",
       ".tv-game .pad-btn { min-height: 8vh !important; border-radius: 2vh !important; font-size: 3.4vh !important; }",
       ".tv-game .pad-btn b { font-size: 3.6vh !important; }",
       ".tv-game .pad-btn small { font-size: 1.8vh !important; }",
@@ -916,15 +916,92 @@
       ".tv-game .overlay .card .big-score b { font-size: 4.4vh !important; }",
       ".tv-game .btn { font-size: 3vh !important; min-height: 7vh !important; padding: 1.8vh 2.4vh !important; border-radius: 2.2vh !important; }",
       ".tv-game .btn.secondary { font-size: 2.4vh !important; min-height: 6vh !important; }",
-      // 棋盘：430~700px 上限 → 86vh（1080p 下约 928px），显式 height 兜底老 WebView 无 aspect-ratio
-      ".tv-game .board-wrap { width: 86vh !important; height: 86vh !important; max-width: 92vw !important; max-height: 92vw !important; }",
+      // 棋盘：430~700px 上限 → 78vh，给顶部 HUD 与底部遥控提示留出安全边距（不再压出舞台）
+      ".tv-game .board-wrap { width: 78vh !important; height: 78vh !important; max-width: 92vw !important; max-height: 92vw !important; }",
       ".tv-game .board { gap: 1.4vh !important; padding: 1.6vh !important; border-radius: 4vh !important; }",
       ".tv-game .board-wrap .face, .tv-game .front, .tv-game .back { font-size: 8vh !important; }",
       ".tv-game .tile-face { font-size: 4.6vh !important; }",
       ".tv-game .mole { font-size: 10vh !important; }",
       ".tv-game .gb-cell { border-radius: 1.6vh !important; }",
       ".tv-game .tile-face { border-radius: 1.6vh !important; }",
-      ".tv-game .hole { border-radius: 2.6vh !important; }"
+      ".tv-game .hole { border-radius: 2.6vh !important; }",
+      // 汉字抽抽乐：原版 600x803 在 676px 高的电视 iframe 里底部被裁切，压缩纵向留白并放大结果区
+      ".tv-game .title-container { margin-bottom: .8vh !important; gap: 1.4vh !important; }",
+      ".tv-game .title-container h1 { font-size: 5.2vh !important; line-height: 1.15 !important; margin: 0 !important; }",
+      ".tv-game .title-decoration { width: 4vh !important; }",
+      ".tv-game .controls { margin-bottom: 1.2vh !important; gap: 1.2vh !important; }",
+      ".tv-game .controls select, .tv-game .controls button { font-size: 2.6vh !important; padding: .9vh 2vh !important; min-height: 5.4vh !important; }",
+      ".tv-game .game-container { gap: 1.2vh !important; }",
+      ".tv-game .viewport-frame { padding: 1.2vh !important; border-width: .7vh !important; border-radius: 1.8vh !important; }",
+      ".tv-game .character { font-size: 4.2rem !important; }",
+      ".tv-game .pinyin { font-size: 1.4rem !important; }",
+      ".tv-game .layout-lr .pinyin { height: 3vh !important; line-height: 3vh !important; }",
+      ".tv-game .layout-ud .pinyin { width: 7vh !important; padding-right: 1vh !important; }",
+      ".tv-game .result-area { margin-top: 1vh !important; padding: 1.2vh 2.4vh !important; }",
+      ".tv-game .result-title { margin-bottom: .6vh !important; font-size: 2.2vh !important; }",
+      ".tv-game .result-content { gap: 2vh !important; }",
+      ".tv-game .big-char { font-size: 4.2rem !important; }",
+      ".tv-game .big-pinyin { font-size: 1.4rem !important; margin-bottom: .4vh !important; }",
+      ".tv-game .part-char { font-size: 3.2rem !important; }",
+      ".tv-game .part-pinyin { font-size: 1.2rem !important; }",
+      ".tv-game .result-equals, .tv-game .result-plus { font-size: 2.8rem !important; }",
+      // 趣味数学：菜单与答题页原本铺满超宽扁卡片、字 12~16px，电视上重排为居中大字号
+      ".tv-game body:has(.gbtn) { padding: 2vh 4vw !important; }",
+      ".tv-game .head { max-width: 118vh !important; margin: 0 auto 1.6vh !important; align-items: center !important; }",
+      ".tv-game .head h1 { font-size: 4.4vh !important; }",
+      ".tv-game .score { font-size: 3vh !important; }",
+      ".tv-game .menu { max-width: 118vh !important; margin: 0 auto !important; gap: 2vh 2.4vw !important; }",
+      ".tv-game .gbtn { padding: 3.2vh 2vh !important; border-radius: 2.6vh !important; border-width: .5vh !important; font-family: inherit; }",
+      ".tv-game .gbtn .gi { font-size: 7.4vh !important; }",
+      ".tv-game .gbtn .gn { font-size: 3.6vh !important; margin-top: 1vh !important; }",
+      ".tv-game .gbtn .gd { font-size: 2.3vh !important; margin-top: .6vh !important; color: #7b6a5c !important; }",
+      ".tv-game .game.active { max-width: 118vh !important; margin: 0 auto !important; }",
+      ".tv-game .game .back { font-size: 2.4vh !important; padding: 1.2vh 2.4vh !important; border-radius: 1.6vh !important; min-height: 5.4vh !important; }",
+      ".tv-game .qcard { padding: 2.6vh 2vw !important; border-radius: 2.8vh !important; margin-bottom: 1.8vh !important; }",
+      ".tv-game .qtitle { font-size: 2.8vh !important; margin-bottom: 1.2vh !important; }",
+      ".tv-game .qmain { font-size: 8vh !important; line-height: 1.3 !important; }",
+      ".tv-game .shapes { gap: 1.6vh !important; padding: 1.2vh !important; }",
+      ".tv-game .shape { font-size: 7vh !important; }",
+      ".tv-game .opts { gap: 2vh 2.4vw !important; }",
+      ".tv-game .opt { min-height: 13vh !important; font-size: 5.2vh !important; padding: 2vh 1vw !important; border-radius: 2.6vh !important; border-width: .5vh !important; }",
+      ".tv-game .fb { font-size: 3.4vh !important; min-height: 4.4vh !important; margin: 1.4vh 0 !important; }",
+      ".tv-game .big-btn.next { width: 100% !important; min-height: 8vh !important; padding: 1.8vh 3vh !important; font-size: 3.4vh !important; border-radius: 2.2vh !important; }",
+      // 识字小达人：背景字格与开始按钮同步放大，避免电视上字太小
+      ".tv-game .btn-top, .tv-game .go-top { font-size: 2.4vh !important; padding: 1vh 2vh !important; min-height: 5.2vh !important; }",
+      ".tv-game .play-button, .tv-game .game-button, .tv-game .action-button { font-size: 3.4vh !important; padding: 1.8vh 3vh !important; border-radius: 2.2vh !important; }",
+      // 新开源游戏：四子棋 / 推箱子 电视大字与焦点态
+      ".tv-game .cf4-app { padding: 1.2vh 2vw 1vh !important; }",
+      ".tv-game .cf4-head { max-width: 112vh !important; margin-bottom: 3.4vh !important; }",
+      ".tv-game .cf4-turn { font-size: 4.2vh !important; padding: 1.1vh 2.2vh !important; gap: 1.4vh !important; }",
+      ".tv-game .cf4-dot { width: 3.8vh !important; height: 3.8vh !important; }",
+      ".tv-game .cf4-score { font-size: 3.1vh !important; }",
+      ".tv-game .cf4-tip { display: none !important; }",
+      ".tv-game .cf4-board { width: 78vh !important; height: 67vh !important; max-width: 92vw !important; max-height: 67vh !important; padding: 1.8vh !important; border-radius: 3.4vh !important; gap: 1.2vh !important; }",
+      ".tv-game .cf4-col { border-radius: 2vh !important; }",
+      ".tv-game .cf4-col::before { font-size: 3vh !important; top: -3.4vh !important; }",
+      ".tv-game .cf4-col.selected { box-shadow: 0 0 0 .5vh #fff, 0 0 0 1vh #ff9d2e, 0 0 3vh rgba(255,157,46,.7) !important; }",
+      ".tv-game .cf4-result { border-radius: 3.4vh !important; }",
+      ".tv-game .cf4-card { width: 60vh !important; max-width: 86vw !important; padding: 4vh 3.4vh 3.4vh !important; border-radius: 4vh !important; }",
+      ".tv-game .cf4-card .emoji { font-size: 7vh !important; }",
+      ".tv-game .cf4-card h2 { font-size: 4.4vh !important; }",
+      ".tv-game .cf4-card p { font-size: 2.5vh !important; }",
+      ".tv-game .cf4-btn { font-size: 3vh !important; min-height: 7vh !important; padding: 1.8vh 2.4vh !important; border-radius: 2.2vh !important; }",
+      ".tv-game .cf4-btn:focus { box-shadow: 0 0 0 6px #fff, 0 0 0 12px #ff9d2e, 0 0 32px rgba(255,157,46,.7) !important; }",
+      ".tv-game .sk-app { padding: 1.2vh 2vw 1vh !important; }",
+      ".tv-game .sk-head { max-width: 120vh !important; margin-bottom: 1.4vh !important; }",
+      ".tv-game .sk-title { font-size: 4.4vh !important; }",
+      ".tv-game .sk-chip { font-size: 2.4vh !important; padding: 1vh 2vh !important; }",
+      ".tv-game .sk-chip b { font-size: 2.8vh !important; }",
+      ".tv-game .sk-pad { display: none !important; }",
+      ".tv-game .sk-stage { padding-bottom: 3.2vh !important; }",
+      ".tv-game .sk-toast { font-size: 2.4vh !important; padding: 1.2vh 2.6vh !important; top: 3% !important; }",
+      ".tv-game .sk-overlay { border-radius: 3vh !important; }",
+      ".tv-game .sk-card { width: 60vh !important; max-width: 86vw !important; padding: 4vh 3.4vh 3.4vh !important; border-radius: 4vh !important; }",
+      ".tv-game .sk-card .emoji { font-size: 7vh !important; }",
+      ".tv-game .sk-card h2 { font-size: 4.4vh !important; }",
+      ".tv-game .sk-card p { font-size: 2.4vh !important; }",
+      ".tv-game .sk-card .sk-go { font-size: 3vh !important; min-height: 7vh !important; padding: 1.8vh 2.4vh !important; border-radius: 2.2vh !important; }",
+      ".tv-game .sk-card .sk-go:focus { box-shadow: 0 0 0 6px #fff, 0 0 0 12px #ff9d2e, 0 0 32px rgba(255,157,46,.7) !important; }"
     ].join("\n");
     (cdoc.head || cdoc.documentElement).appendChild(st);
   }
@@ -946,11 +1023,11 @@
   function installGenericIframeNav(win, cdoc) {
     if (cdoc.__tvGenericNav) return;
     cdoc.__tvGenericNav = true;
-    var SELECTOR = "button, select, input, [onclick], [role=button], .gbtn, .opt, .hanzi-item, .card, .play-button, .game-button, .action-button, .btn, .back, .nav-btn, .btn-top, .go-top, .instructions, .big-char, .pinyin";
+    var SELECTOR = "button, select, input, [onclick], [role=button], .gbtn, .opt, .hanzi-item, .card, .play-button, .game-button, .action-button, .btn, .back, .nav-btn, .btn-top, .go-top, .instructions, .big-char, .pinyin, .cf4-col";
     var activeFocus = null;
     var timer = null;
     var pendingMainUntil = 0;
-    var MAIN_SEL = ".board-wrap .card, .option-button, .hanzi-item:not(.locked), .opt, .gbtn, .play-button, .game-button, .action-button";
+    var MAIN_SEL = ".board-wrap .card, .option-button, .hanzi-item:not(.locked), .opt, .gbtn, .play-button, .game-button, .action-button, .big-btn";
     function isChrome(el) {
       return !!(el && el.matches && el.matches(".btn-top, .go-top, .audio-img, .icon-btn, #restartBtn, #pauseBtn, .back"));
     }
@@ -1135,8 +1212,10 @@
     if (path.indexOf("brick") >= 0) return "← → 移动挡板 · OK 发球 / 开始 · 返回键退出游戏";
     if (path.indexOf("game2048") >= 0) return "方向键合并数字 · OK 开始 / 重来 · 返回键退出游戏";
     if (path.indexOf("memory") >= 0) return "方向键选卡片 · OK 翻牌 · 返回键退出游戏";
-    if (path.indexOf("math-games") >= 0) return "方向键选答案 · OK 确认 · 返回键退出游戏";
+    if (path.indexOf("math-games") >= 0) return "方向键选答案 · OK 确认 / 下一题 · 返回键退出游戏";
     if (path.indexOf("hanzi-study") >= 0) return "方向键切换 · OK 确认 · 返回键退出游戏";
+    if (path.indexOf("connect-four") >= 0) return "← → 选列 · OK 落子 / 再来一局 · 返回键退出游戏";
+    if (path.indexOf("sokoban") >= 0) return "方向键移动小人 · OK 开始 / 重玩本关 · 过关后按 OK 下一关";
     return "方向键移动 · OK 确认 · 返回键退出游戏";
   }
   function installTvGameHints(win, cdoc, path) {
@@ -1449,7 +1528,7 @@
   doc.addEventListener("keyup", function (e) {
     if (isGameActive()) {
       var k = normalizeKey(e);
-      if (k === "ArrowUp" || k === "ArrowDown" || k === "ArrowLeft" || k === "ArrowRight" || k === "Enter" || k === "Space") {
+      if (k === "ArrowUp" || k === "ArrowDown" || k === "ArrowLeft" || k === "ArrowRight" || k === "Enter" || k === "Space" || k === " ") {
         forwardKeyToGame(e, "keyup");
       }
     }
