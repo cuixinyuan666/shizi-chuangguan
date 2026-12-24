@@ -71,11 +71,13 @@
       $("enQuizFeedback").className = "math-feedback good";
       if (window.Progress && window.Progress.recordRightQuestion) window.Progress.recordRightQuestion("english:" + q.answer, "英语");
       $("enQuizNextBtn").classList.remove("hidden");
-      if (window.playAnswerSound) window.playAnswerSound(true);
+      if (window.playAnswerSound) window.playAnswerSound(true, 1, { voice: false });
       if (window.ParentGate && window.ParentGate.onRight) window.ParentGate.onRight();
+      var kidRewardShown = false;
       if (window.maybeKidReward) {
-        try { window.maybeKidReward(1, {}); } catch (e) {}
+        try { kidRewardShown = window.maybeKidReward(1, {}); } catch (e) {}
       }
+      if (!kidRewardShown && window.playCorrectVoice) window.playCorrectVoice(1, false);
     } else {
       btn.classList.add("wrong");
       $("enQuizFeedback").textContent = "再想想哦～";

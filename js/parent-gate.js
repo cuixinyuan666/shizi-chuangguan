@@ -92,6 +92,8 @@
     setTimeout(function () {
       if (!window.speak || !soundEnabled()) return;
       if (window.KidReward && window.KidReward.isBusy && window.KidReward.isBusy()) return;
+      if (!isLearningNow()) return;
+      if (window.isAnswerVoiceBusy && window.isAnswerVoiceBusy()) return;
       try { window.speak(text); } catch (e) {}
     }, 1350);
   }

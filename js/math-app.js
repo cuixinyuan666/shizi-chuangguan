@@ -530,12 +530,14 @@
       fb.textContent = "✅ 答对啦！" + (combo >= 2 ? " 连对 " + combo + " 题！" : "") + extra;
       fb.className = "math-feedback good";
       if (window.playAnswerSound) {
-        window.playAnswerSound(true, combo, { firstInSession: sessionCorrect === 1 });
+        window.playAnswerSound(true, combo, { voice: false, firstInSession: sessionCorrect === 1 });
       }
       if (window.ParentGate && window.ParentGate.onRight) window.ParentGate.onRight();
+      var kidRewardShown = false;
       if (window.maybeKidReward) {
-        try { window.maybeKidReward(combo, { firstInSession: sessionCorrect === 1 }); } catch (e) {}
+        try { kidRewardShown = window.maybeKidReward(combo, { firstInSession: sessionCorrect === 1 }); } catch (e) {}
       }
+      if (!kidRewardShown && window.playCorrectVoice) window.playCorrectVoice(combo, sessionCorrect === 1);
     } else {
       combo = 0;
       missed[currentQ.id] = true;

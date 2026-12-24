@@ -218,11 +218,13 @@
       $("mixedExplain").classList.remove("hidden");
       renderSegments($("mixedExplainText"), q.explain, true);
       $("mixedNextBtn").classList.remove("hidden");
-      if (window.playAnswerSound) window.playAnswerSound(true);
+      if (window.playAnswerSound) window.playAnswerSound(true, 1, { voice: false });
       if (window.ParentGate && window.ParentGate.onRight) window.ParentGate.onRight();
+      var kidRewardShown = false;
       if (window.maybeKidReward) {
-        try { window.maybeKidReward(1, {}); } catch (e) {}
+        try { kidRewardShown = window.maybeKidReward(1, {}); } catch (e) {}
       }
+      if (!kidRewardShown && window.playCorrectVoice) window.playCorrectVoice(1, false);
     } else {
       // 答错：不给提示、乱序重选、记错题本
       settled = false;
