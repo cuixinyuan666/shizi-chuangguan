@@ -2,9 +2,10 @@
    家长控制门禁（v2.29）
    1) 4 位数字 PIN 保护整个设置弹窗（哈希存储，首次设置 / 验证 / 修改）；电视端自带遥控器数字键盘
    2) 学习解锁门槛：学习活跃时长 或 累计答对题数，满足任一即解锁一次奖励机会
-   3) 达标后弹出「立即使用 / 存起来以后用」窗口；存下来的奖励让下次视频/游戏时长 +5 分钟
-   4) 答题界面「奖励进度条」+ 首页/TV 首页提示
-   5) 奖励音效穿插 ≥24 种俏皮话术
+   3) 达标后自动弹出视频/游戏选择页；仅在点击「自动存储额度」时存入存钱罐（下次时长 +5 分钟/份）
+   4) 未达标、存储成功、时长用完等场景统一用语音 + 提示弹窗反馈
+   5) 答题界面「奖励进度条」+ 首页/TV 首页提示
+   6) 奖励音效穿插 ≥24 种俏皮话术
    ========================================================= */
 (function () {
   "use strict";
@@ -107,6 +108,7 @@
     if (document.hidden || document.visibilityState === "hidden") return false;
     if ($("pinModal") && !$("pinModal").classList.contains("hidden")) return false;
     if ($("gateRewardModal") && !$("gateRewardModal").classList.contains("hidden")) return false;
+    if ($("gateNoticeModal") && !$("gateNoticeModal").classList.contains("hidden")) return false;
     if ($("reward-screen") && $("reward-screen").classList.contains("active")) return false;
     if ($("settingsModal") && !$("settingsModal").classList.contains("hidden")) return false;
     if (window.KidReward && window.KidReward.isBusy && window.KidReward.isBusy()) return false;
@@ -161,7 +163,7 @@
     var st = P.gateStatus();
     var name = activeScreen();
     mountBox(QUIZ_SCREENS.indexOf(name) >= 0 ? name : "");
-    setTxt("gatePgHint", st.active ? (st.unlocked ? "奖励到账！请选择立即使用或存起来" : st.msg) : "认真学习就有奖励哦");
+    setTxt("gatePgHint", st.active ? (st.unlocked ? "奖励到账！请选择视频/游戏，或点击「自动存储额度」" : st.msg) : "认真学习就有奖励哦");
     var a = $("gatePgStudy"), b = $("gatePgRight");
     if (a) a.style.width = pct(st.studyPct);
     if (b) b.style.width = pct(st.rightPct);
@@ -171,7 +173,7 @@
     // 首页进度提示
     var home = $("gateHomeTip");
     if (home) {
-      var homeTxt = st.active ? (st.unlocked ? "🎁 奖励已解锁，请在弹出的窗口里选择使用或存起来" : "👨‍👩‍👧 " + st.msg) : "";
+      var homeTxt = st.active ? (st.unlocked ? "🎁 奖励已解锁，快选择视频/游戏，或点击「自动存储额度」" : "👨‍👩‍👧 " + st.msg) : "";
       var bs = bankSummary(st);
       if (bs && st.active) homeTxt += (homeTxt ? " · " : "") + bs;
       home.textContent = homeTxt;
@@ -179,7 +181,7 @@
     // TV 首页提示（不再提供直接进入视频/游戏的按钮，达标后由弹窗选择）
     var tvStat = $("tvGateTip");
     if (tvStat) {
-      var tvTxt = st.active ? (st.unlocked ? "🎁 奖励已解锁，请在弹出的窗口里选择使用或存起来" : "👨‍👩‍👧 " + st.msg) : "";
+      var tvTxt = st.active ? (st.unlocked ? "🎁 奖励已解锁，快选择视频/游戏，或点击「自动存储额度」" : "👨‍👩‍👧 " + st.msg) : "";
       var bs2 = bankSummary(st);
       if (bs2) tvTxt += (tvTxt ? " · " : "") + bs2;
       tvStat.textContent = tvTxt;
@@ -189,7 +191,8 @@
   function onScreenChange(name) { mountBox(QUIZ_SCREENS.indexOf(name) >= 0 ? name : ""); refresh(); }
   function onRight() {
     if (P && P.addRewardRight) P.addRewardRight(1);
-    refresh();
+    // 延后一帧刷新：先让小朋友表扬弹窗同步打开，避免奖励选择页与表扬弹窗叠在一起
+    setTimeout(function () { refresh(); }, 0);
   }
 
   // ---------- v2.29 奖励确认弹窗：立即使用 / 存起来以后用 ----------
@@ -217,13 +220,17 @@
       '<div id="gateRewardBank" class="gate-reward-bank"></div>' +
       '<div class="gate-reward-actions">' +
       '<button id="gateRewardNow" class="big-btn small" type="button">🎬 立即使用</button>' +
-      '<button id="gateRewardSave" class="small-btn" type="button">📦 存起来以后用</button>' +
+      '<button id="gateRewardSave" class="small-btn" type="button">📦 自动存储额度</button>' +
       '</div>' +
-      '<p id="gateRewardTip" class="field-tip">存起来后，下次进入视频或游戏时，本次可用时长 +5 分钟/份（可累计，跨天保留）。</p>' +
+      '<p id="gateRewardTip" class="field-tip">只有点击「自动存储额度」才会存入存钱罐；下次进入视频或游戏时，本次可用时长 +5 分钟/份（可累计，跨天保留）。</p>' +
       '</div>';
     document.body.appendChild(d);
     $("gateRewardNow").addEventListener("click", useRewardNow);
     $("gateRewardSave").addEventListener("click", saveRewardForLater);
+  }
+  function speakGateText(text) {
+    if (!text || !soundEnabled() || !window.speak) return;
+    try { window.speak(text); } catch (e) {}
   }
   function showRewardDialog(opts) {
     ensureNodes();
@@ -238,14 +245,15 @@
     e.desc.textContent = opts.reason || "学习达标啦，获得 1 次奖励机会！";
     if (e.bank) e.bank.textContent = st.banked > 0
       ? "🎁 奖励存钱罐：已存 " + st.banked + " 份 · 下次视频/游戏可用时长 +" + st.bankBonusMin + " 分钟/份"
-      : "🎁 奖励存钱罐：暂无（存起来可留到下次用）";
+      : "🎁 奖励存钱罐：暂无（点击「自动存储额度」可留到下次用）";
     var canSave = opts.canSave !== false;
     if (e.save) e.save.classList.toggle("hidden", !canSave);
     if (e.tip) e.tip.textContent = canSave
-      ? "选「立即使用」会进入视频/游戏选择页；选「存起来以后用」则下次进入视频/游戏时，本次可用时长 +" + st.bankBonusMin + " 分钟（可累计，跨天保留）。"
-      : "本次为家长临时放行，仅限这一次使用，不能存起来。";
+      ? "选「立即使用」会进入视频/游戏选择页；只有点击「自动存储额度」才会存储，下次进入视频/游戏时可用时长 +" + st.bankBonusMin + " 分钟/份（可累计，跨天保留）。"
+      : "本次为家长临时放行，仅限这一次使用，不能存储额度。";
     e.modal.classList.remove("hidden");
     rewardPromptOpen = true;
+    if (opts.speak !== false) speakGateText(e.title.textContent + "。" + e.desc.textContent);
     setTimeout(function () {
       var first = $("gateRewardNow") || $("gateRewardModal");
       if (first) { try { first.focus(); } catch (err) {} }
@@ -268,13 +276,13 @@
   }
   function saveRewardForLater() {
     if (!rewardPromptOpen) return;
-    if (!P || !P.bankGate) { toast("暂时不能存奖励哦"); return; }
+    if (!P || !P.bankGate) { notice("暂时不能存储额度哦", { title: "存储额度失败", emoji: "📦" }); return; }
     var r = P.bankGate();
-    if (!r || !r.ok) { toast((r && r.msg) || "暂时不能存奖励哦"); return; }
+    if (!r || !r.ok) { notice((r && r.msg) || "暂时不能存储额度哦", { title: "存储额度未成功", emoji: "📦" }); return; }
     var cb = rewardPromptCbs.save;
     rewardPromptCbs.now = null; rewardPromptCbs.save = null;
     closeRewardDialog();
-    toast("已存起来啦！存钱罐共 " + r.banked + " 份，下次视频/游戏时长 +" + r.bonusMin + " 分钟");
+    notice("已自动存储额度 1 份，当前共 " + r.banked + " 份；下次进入视频或游戏时，可用时长 +" + r.bonusMin + " 分钟/份。", { title: "自动存储额度成功", emoji: "📦" });
     if (cb) { try { cb(); } catch (e) {} }
     refresh();
     if (window.__tvRefreshSoon) window.__tvRefreshSoon(30);
@@ -288,26 +296,65 @@
   }
   function isBlockingForRewardPopup() {
     if ($("reward-screen") && $("reward-screen").classList.contains("active")) return true;
-    if (anyVisible(["pinModal", "settingsModal", "kidRewardModal", "popupCharScreen", "mathCharModal", "englishWordModal", "generalCharModal", "cetQuizModal", "cetWordModal", "cetTransModal", "gateRewardModal"])) return true;
+    if (anyVisible(["pinModal", "settingsModal", "kidRewardModal", "popupCharScreen", "mathCharModal", "englishWordModal", "generalCharModal", "cetQuizModal", "cetWordModal", "cetTransModal", "gateRewardModal", "gateNoticeModal"])) return true;
     if (window.KidReward && window.KidReward.isBusy && window.KidReward.isBusy()) return true;
     return false;
+  }
+  function hasPendingReward() {
+    var st = P && P.gateStatus ? P.gateStatus() : null;
+    return !!(st && st.active && (st.progressUnlocked || st.tempPass > 0));
   }
   function maybeAutoOffer() {
     if (rewardPromptOpen) return;
     if (!P || !P.gateStatus) return;
     var st = P.gateStatus();
     if (!st.active) return;
-    if (!st.progressUnlocked && !(st.tempPass > 0)) return;
+    if (!hasPendingReward()) return;
     if (isBlockingForRewardPopup()) return;
+    var title, reason, canSave = !!st.progressUnlocked;
     if (st.progressUnlocked) {
       var bits = [];
       if (st.studyDone) bits.push("学习满 " + st.studyMin + " 分钟");
       if (st.rightDone) bits.push("累计答对 " + st.rightCount + " 题");
-      var reason = (bits.length ? "太棒啦！" + bits.join("、") + "，" : "太棒啦！") + "获得 1 次奖励机会！";
-      showRewardDialog({ title: "奖励到账啦！", reason: reason, canSave: true });
+      title = "奖励到账啦！";
+      reason = (bits.length ? "太棒啦！" + bits.join("、") + "，" : "太棒啦！") + "获得 1 次奖励机会！";
     } else {
-      showRewardDialog({ title: "家长临时放行一次", reason: "家长已临时放行一次，本次可以直接使用奖励～", canSave: false });
+      title = "家长临时放行一次";
+      reason = "家长已临时放行一次，本次可以直接使用奖励～";
     }
+    // 达标后直接自动弹出「视频 / 游戏」选择页；选择页里的「自动存储额度」才触发存储
+    rewardPromptOpen = true;
+    var opened = false;
+    if (typeof window.__openGateRewardChoice === "function") {
+      try { opened = window.__openGateRewardChoice({ title: title, reason: reason, canSave: canSave, temp: !st.progressUnlocked }) !== false; }
+      catch (e) { opened = false; }
+    }
+    if (!opened) {
+      rewardPromptOpen = false;
+      showRewardDialog({ title: title, reason: reason, canSave: canSave });
+      return;
+    }
+    speakGateText(st.progressUnlocked
+      ? "太棒啦！学习达标啦，获得一次奖励机会，快选择视频或者游戏，也可以点击自动存储额度存起来以后用！"
+      : "家长已临时放行一次，快选择视频或者游戏吧！");
+  }
+  function saveQuotaFromReward() {
+    if (!P || !P.bankGate) {
+      notice("暂时不能存储额度哦", { title: "存储额度失败", emoji: "📦" });
+      return { ok: false, msg: "暂时不能存储额度哦" };
+    }
+    var r;
+    try { r = P.bankGate(); }
+    catch (e) { r = { ok: false, msg: "暂时不能存储额度哦" }; }
+    if (!r || !r.ok) {
+      notice((r && r.msg) || "暂时不能存储额度哦", { title: "存储额度未成功", emoji: "📦" });
+      return { ok: false, msg: r && r.msg };
+    }
+    rewardPromptOpen = false;
+    notice("已自动存储额度 1 份，当前共 " + r.banked + " 份；下次进入视频或游戏时，可用时长 +" + r.bonusMin + " 分钟/份。", { title: "自动存储额度成功", emoji: "📦" });
+    refresh();
+    if (window.__tvRefreshSoon) window.__tvRefreshSoon(30);
+    return { ok: true, banked: r.banked, bonusMin: r.bonusMin };
   }
   function offerReward(reason, opts) {
     ensureNodes();
@@ -317,7 +364,7 @@
       return false;
     }
     var st = P.gateStatus();
-    if (st.active && !st.unlocked) { toast(st.msg); return false; }
+    if (st.active && !st.unlocked) { notice(st.msg, { title: "奖励还没解锁", emoji: "📚" }); return false; }
     var canSave = !(opts.canSave === false);
     if (st.active && st.tempPass > 0 && !st.progressUnlocked) canSave = false;
     var isTemp = st.active && st.tempPass > 0 && !st.progressUnlocked;
@@ -333,13 +380,60 @@
   function isRewardDialogOpen() { var m = $("gateRewardModal"); return !!(m && !m.classList.contains("hidden")); }
   function isBusy() {
     if (rewardPromptOpen) return true;
-    var st = P && P.gateStatus ? P.gateStatus() : null;
-    return !!(st && st.active && (st.progressUnlocked || st.tempPass > 0));
+    return hasPendingReward();
   }
 
-  // ---------- 提示条（未达门槛时的统一文案）----------
+  // ---------- 统一语音提示弹窗（未达标、存储成功、时长用完等）----------
+  var noticeOpen = false;
+  function buildNoticeModal() {
+    if ($("gateNoticeModal")) return;
+    var d = document.createElement("div");
+    d.id = "gateNoticeModal";
+    d.className = "modal gate-notice-modal hidden";
+    d.setAttribute("role", "dialog");
+    d.setAttribute("aria-modal", "true");
+    d.setAttribute("aria-labelledby", "gateNoticeTitle");
+    d.innerHTML =
+      '<div class="modal-card gate-notice-card">' +
+      '<div id="gateNoticeEmoji" class="gate-reward-emoji">🔔</div>' +
+      '<h3 id="gateNoticeTitle">提示</h3>' +
+      '<p id="gateNoticeMsg" class="gate-notice-msg"></p>' +
+      '<div class="gate-reward-actions"><button id="gateNoticeOk" class="big-btn small" type="button">知道啦</button></div>' +
+      '</div>';
+    document.body.appendChild(d);
+    $("gateNoticeOk").addEventListener("click", closeNotice);
+  }
+  function isNoticeOpen() { var m = $("gateNoticeModal"); return !!(m && !m.classList.contains("hidden")); }
+  function closeNotice() {
+    var m = $("gateNoticeModal");
+    if (m) m.classList.add("hidden");
+    noticeOpen = false;
+    if (window.__tvRefreshSoon) window.__tvRefreshSoon(30);
+  }
+  function notice(msg, opts) {
+    ensureNodes();
+    buildNoticeModal();
+    opts = opts || {};
+    var title = opts.title || "提示";
+    $("gateNoticeTitle").textContent = title;
+    var emo = $("gateNoticeEmoji");
+    if (emo) emo.textContent = opts.emoji || "🔔";
+    $("gateNoticeMsg").textContent = msg || "";
+    $("gateNoticeModal").classList.remove("hidden");
+    noticeOpen = true;
+    setTimeout(function () {
+      var b = $("gateNoticeOk");
+      if (b) { try { b.focus(); } catch (e) {} }
+    }, 50);
+    if (opts.speak !== false) speakGateText(opts.speech || (title + "。" + (msg || "")));
+    if (window.__tvRefreshSoon) window.__tvRefreshSoon(30);
+    return true;
+  }
+
+  // ---------- 提示条（次要场景的轻量提示）----------
   var toastTimer = null;
-  function toast(msg) {
+  function toast(msg, opts) {
+    opts = opts || {};
     var el = $("gateToast");
     if (!el) {
       el = document.createElement("div");
@@ -347,21 +441,23 @@
       el.className = "gate-toast hidden";
       document.body.appendChild(el);
     }
-    el.textContent = "🔒 " + msg;
+    var icon = opts.icon === undefined ? "🔒 " : opts.icon;
+    el.textContent = icon + msg;
     el.classList.remove("hidden");
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { el.classList.add("hidden"); }, 3600);
-    try { if (window.speak) window.speak(msg); } catch (e) {}
+    if (opts.speak !== false) { try { if (window.speak) window.speak(msg); } catch (e) {} }
   }
 
   // ---------- 门禁：进入视频 / 游戏即消耗一次许可 ----------
   function enter(kind) {
     if (!P || !P.consumeGate) return true;
     var ok = P.consumeGate(kind);
+    if (ok) rewardPromptOpen = false;
     refresh();
     if (!ok) {
       var st = P.gateStatus();
-      toast(st.msg);
+      notice(st.msg, { title: "奖励还没解锁", emoji: "📚" });
       return false;
     }
     return true;
@@ -583,6 +679,8 @@
     init: init, refresh: refresh, onScreenChange: onScreenChange, onRight: onRight,
     enter: enter, gateMessage: gateMessage, toast: toast,
     offerReward: offerReward, isOpen: isRewardDialogOpen, isBusy: isBusy,
+    notice: notice, closeNotice: closeNotice, isNoticeOpen: isNoticeOpen,
+    hasPendingReward: hasPendingReward, saveQuotaFromReward: saveQuotaFromReward,
     openSettings: openSettings, openPin: openPin, closePin: closePin, isPinOpen: isPinOpen,
     maybeCheer: maybeCheer, cheerText: cheerText, CHEERS: CHEERS,
     tick: tick, isLearningNow: isLearningNow

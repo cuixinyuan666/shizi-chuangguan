@@ -4386,6 +4386,31 @@ body.tv-mode .gate-reward-card .field-tip {
   text-align: left;
   margin: 8px 0 0;
 }
+body.tv-mode .gate-notice-modal {
+  z-index: 140;
+}
+body.tv-mode .gate-notice-card {
+  max-width: 430px;
+  text-align: center;
+}
+body.tv-mode .gate-notice-msg {
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--ink);
+  margin: 8px 0 16px;
+  font-weight: 800;
+  white-space: pre-line;
+}
+body.tv-mode .gate-notice-card .gate-reward-actions .big-btn {
+  font-size: 18px;
+}
+body.tv-mode .reward-save-option {
+  border-color: rgba(255, 209, 102, .58);
+  background: linear-gradient(135deg, rgba(255, 209, 102, .24), rgba(255, 175, 77, .1));
+}
+body.tv-mode .reward-save-option .ro-icon {
+  background: rgba(255, 209, 102, .26);
+}
 body.tv-mode .icon-btn {
   width: 48px;
   height: 48px;
@@ -7264,6 +7289,27 @@ body.tv-mode .gate-reward-actions .small-btn {
 }
 body.tv-mode .gate-reward-card .field-tip {
   font-size: 14px;
+}
+body.tv-mode .gate-notice-modal {
+  z-index: 145;
+  padding: 3vh 4vw;
+}
+body.tv-mode .gate-notice-card {
+  max-width: 844.8px;
+  padding: 28px 42px;
+}
+body.tv-mode .gate-notice-card h3 {
+  font-size: 28.16px;
+  margin: 2px 0 8px;
+}
+body.tv-mode .gate-notice-msg {
+  font-size: 18.56px;
+  line-height: 1.6;
+  margin: 8px 0 18px;
+}
+body.tv-mode .gate-notice-card .gate-reward-actions .big-btn {
+  font-size: 20px;
+  padding: 14px 22px;
 }
 body.tv-mode .pin-card {
   max-width: 700px;

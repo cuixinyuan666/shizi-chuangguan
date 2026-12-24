@@ -1166,6 +1166,11 @@ body.tv-mode .gate-reward-actions { gap: 16px; }
 body.tv-mode .gate-reward-actions .big-btn,
 body.tv-mode .gate-reward-actions .small-btn { font-size: clamp(19px, 1.5vw, 30px); padding: 14px 22px; }
 body.tv-mode .gate-reward-card .field-tip { font-size: clamp(14px, 1vw, 19px); }
+body.tv-mode .gate-notice-modal { z-index: 145; padding: 3vh 4vw; }
+body.tv-mode .gate-notice-card { max-width: min(66vw, 880px); padding: 28px 42px; }
+body.tv-mode .gate-notice-card h3 { font-size: clamp(28px, 2.2vw, 42px); margin: 2px 0 8px; }
+body.tv-mode .gate-notice-msg { font-size: clamp(18px, 1.45vw, 28px); line-height: 1.6; margin: 8px 0 18px; }
+body.tv-mode .gate-notice-card .gate-reward-actions .big-btn { font-size: clamp(20px, 1.55vw, 30px); padding: 14px 22px; }
 body.tv-mode .pin-card { max-width: 700px; padding: 22px 36px; }
 body.tv-mode .pin-dots { margin: 16px 0 12px; }
 body.tv-mode .pin-keypad {

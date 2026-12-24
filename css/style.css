@@ -1085,6 +1085,12 @@ button.cet-dash-item:active { background: rgba(40, 71, 118, .6); }
 .gate-reward-actions .big-btn, .gate-reward-actions .small-btn { width: 100%; margin: 0; padding: 13px 16px; font-size: 17px; font-weight: 900; box-sizing: border-box; }
 .gate-reward-actions .small-btn { border: 2px solid var(--opt-border); }
 .gate-reward-card .field-tip { text-align: left; margin: 8px 0 0; }
+.gate-notice-modal { z-index: 140; }
+.gate-notice-card { max-width: 430px; text-align: center; }
+.gate-notice-msg { font-size: 16px; line-height: 1.65; color: var(--ink); margin: 8px 0 16px; font-weight: 800; white-space: pre-line; }
+.gate-notice-card .gate-reward-actions .big-btn { font-size: 18px; }
+.reward-save-option { border-color: rgba(255, 209, 102, .58); background: linear-gradient(135deg, rgba(255, 209, 102, .24), rgba(255, 175, 77, .1)); }
+.reward-save-option .ro-icon { background: rgba(255, 209, 102, .26); }
 
 
 /* ============ v2.30 手机端 UI 规则强化（ui-mobile skill：44px 触控目标 / 对比度 / 可见按压态 / 4px 间距） ============ */

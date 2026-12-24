@@ -345,6 +345,12 @@
     saveParent();
     return getGateSettings();
   }
+  // 计数变化后延后一帧通知家长门槛：达标即刻弹出视频/游戏选择页（若表扬弹窗正在显示会自动等它结束）
+  function notifyGateSoon() {
+    setTimeout(function () {
+      if (window.ParentGate && window.ParentGate.refresh) { try { window.ParentGate.refresh(); } catch (e) {} }
+    }, 0);
+  }
   // 学习活跃时长：仅学习界面前台时由 ParentGate 每 30 秒心跳累加
   function addStudySec(sec) {
     var c = freshParent();
@@ -352,6 +358,7 @@
     if (sec <= 0) return c.studySec;
     c.studySec += sec;
     saveParent();
+    notifyGateSoon();
     return c.studySec;
   }
   // 累计答对题数：四科统一埋点（答错不计数，答错后重选答对也算 +1）
@@ -359,6 +366,7 @@
     var c = freshParent();
     c.rightCount += (Number(n) || 1);
     saveParent();
+    notifyGateSoon();
     return c.rightCount;
   }
   function gateStatus() {

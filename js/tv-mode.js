@@ -16,7 +16,7 @@
   ].join(",");
   var EXTRA_SELECTOR = ".hz, .m-hz, .mw-char, .en-word, .cet-token, .review-chip, .rr-ch";
   var OVERLAY_IDS = [
-    "kidRewardModal", "gateRewardModal", "pinModal", "cetQuizModal", "settingsModal", "cetWordModal", "cetTransModal",
+    "kidRewardModal", "gateRewardModal", "gateNoticeModal", "pinModal", "cetQuizModal", "settingsModal", "cetWordModal", "cetTransModal",
     "popupCharScreen", "mathCharModal", "englishWordModal", "generalCharModal"
   ];
 
@@ -248,6 +248,7 @@
       el = (lastKid === "anan" ? $("kidRewardAnan") : $("kidRewardEnwei")) || overlayEl.querySelector(".kid-reward-btn");
     }
     else if (id === "gateRewardModal") el = $("gateRewardNow") || $("gateRewardSave");
+    else if (id === "gateNoticeModal") el = $("gateNoticeOk");
     else if (id === "pinModal") el = $("pinKey1") || overlayEl.querySelector(".pin-key");
     else if (id === "settingsModal") el = overlayEl.querySelector(".theme-btn") || overlayEl.querySelector("button, input");
     if (el && cands.indexOf(el) >= 0) return el;
@@ -678,6 +679,26 @@
       var pTarget = tvPinNav(active, direction);
       if (pTarget && visible(pTarget) && !disabled(pTarget)) focusEl(pTarget);
       return; // 焦点留在 PIN 数字键盘和操作按钮内
+    }
+    if (!overlay && getScreenKey() === "reward-screen" && visible($("rewardChoice"))) {
+      var rHome = $("rewardHomeBtn"), rVideo = $("rewardVideoBtn"), rGame = $("rewardGameBtn"), rSave = $("rewardSaveQuotaBtn");
+      var saveVis = !!(rSave && visible(rSave) && !disabled(rSave));
+      var rTarget = null;
+      if (direction === "down") {
+        if (active === rHome) rTarget = rVideo;
+        else if (active === rVideo) rTarget = rGame;
+        else if (active === rGame) rTarget = saveVis ? rSave : null;
+      } else if (direction === "up") {
+        if (active === rSave) rTarget = rGame;
+        else if (active === rGame) rTarget = rVideo;
+        else if (active === rVideo) rTarget = rHome;
+      } else if (direction === "right") {
+        if (active === rHome) rTarget = rVideo;
+      } else if (direction === "left") {
+        if (active === rVideo) rTarget = rHome;
+      }
+      if (rTarget && visible(rTarget) && !disabled(rTarget)) { focusEl(rTarget); return; }
+      if ((direction === "down" || direction === "up") && (active === rVideo || active === rGame || active === rSave) && !rTarget) return; // 已在卡片顶部/底部，不跳到底部导航
     }
     if (!overlay && getScreenKey() === "home-screen" && active.id && (TV_HOME_NAV[active.id] || HOME_NAV[active.id])) {
       var homeMap = TV_HOME_NAV[active.id] || HOME_NAV[active.id];

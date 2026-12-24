@@ -43,7 +43,7 @@
         <button id="homeGoGeneral" class="subject-entry"><span class="se-icon">🌍</span><b>常识 · 认识世界</b><small>科学 · 社会 · 方位 · 安全</small></button>
       </div>
       <p id="gateHomeTip" class="gate-home-tip"></p>
-      <p class="version-tag">v2.34.0 · 手机版 + Android TV 遥控器横屏版（兼容 Android 6+ 老电视）</p>
+      <p class="version-tag">v2.35.0 · 手机版 + Android TV 遥控器横屏版（兼容 Android 6+ 老电视）</p>
     </div>
     <div class="review-card">
       <h3 id="reviewTitle">📌 复习建议</h3>
@@ -430,6 +430,11 @@
           <span class="ro-text"><b>玩趣味游戏</b><small id="rewardGameSub">11 款全屏小游戏：打地鼠、翻牌、四子棋等</small></span>
           <span class="ro-arrow">›</span>
         </button>
+        <button id="rewardSaveQuotaBtn" class="reward-option reward-save-option hidden">
+          <span class="ro-icon">📦</span>
+          <span class="ro-text"><b>自动存储额度</b><small>存起来以后用 · 下次视频/游戏 +5 分钟/份（已存 0 份）</small></span>
+          <span class="ro-arrow">›</span>
+        </button>
         <p id="rewardLimitTip" class="reward-limit-tip hidden"></p>
         <p class="reward-note">没看完/没玩完也没关系，下次奖励会接着来～</p>
       </div>
@@ -611,7 +616,7 @@
       <label class="parent-check"><input id="gateEnabled" type="checkbox" /> 开启「学习达标才能看视频 / 玩游戏」</label>
       <div class="parent-row"><span>学习满</span><span><input id="gateStudyMin" type="number" min="0" max="180" step="5" inputmode="numeric" /> 分钟</span></div>
       <div class="parent-row"><span>或累计答对</span><span><input id="gateRightGoal" type="number" min="1" max="200" step="1" inputmode="numeric" /> 题</span></div>
-      <p class="field-tip">满足任意一个就解锁一次奖励机会；一进入视频或游戏即消耗，学习时长与答对题数重新累计。0 分钟表示只看答对题数。每天 0 点清零。</p>
+      <p class="field-tip">满足任意一个就解锁一次奖励机会，随后自动弹出视频/游戏选择页；只有点击「自动存储额度」才会存入存钱罐。一进入视频或游戏即消耗，学习时长与答对题数重新累计。0 分钟表示只看答对题数。每天 0 点清零。</p>
       <div id="gateProgress" class="gate-setting-progress"></div>
       <button id="gateChangePinBtn" class="small-btn" type="button">🔑 修改家长密码</button>
       <button id="gateTempPassBtn" class="small-btn" type="button">🎫 临时放行一次（不消耗学习进度）</button>

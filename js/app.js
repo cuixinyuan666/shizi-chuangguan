@@ -1788,6 +1788,10 @@
       if (window.maybeKidReward) {
         try { kidRewardShown = window.maybeKidReward(comboNow, { firstInSession: firstInSession }); } catch (e) { kidRewardShown = false; }
       }
+      // 答对计数可能刚好达标：下一帧刷新家长门槛；若表扬弹窗正在显示，会自动等它结束后再弹出奖励选择页
+      setTimeout(function () {
+        if (window.ParentGate && window.ParentGate.refresh) { try { window.ParentGate.refresh(); } catch (e) {} }
+      }, 0);
       var answeredIdx = state.quizIdx;
       var voiceKey = correctAnnouncerFor(comboNow, firstInSession);
       var voiceStarted = false;
@@ -1898,11 +1902,11 @@
     var miss = total - state.quizFirstTry;
     if (eligible) {
       $("summaryTitle").textContent = allFirst ? "全部一次答对，太厉害啦！" : "累计答对解锁奖励啦！";
-      $("summaryText").textContent = "本轮一次答对 " + state.quizFirstTry + " / " + total + " 个字。请在弹出的窗口里选择立即使用奖励，或存起来以后再用～";
+      $("summaryText").textContent = "本轮一次答对 " + state.quizFirstTry + " / " + total + " 个字。请在弹出的窗口里选择立即使用奖励，或点击「自动存储额度」存起来以后再用～";
     } else {
       $("summaryTitle").textContent = state.quizFirstTry >= total - 2 ? "这一轮很棒！" : "再接再厉！";
       $("summaryText").textContent = gateActive
-        ? "本轮一次答对 " + state.quizFirstTry + " / " + total + " 个字。学习奖励进度见题目上方进度条，达标后会自动弹出奖励窗口～"
+        ? "本轮一次答对 " + state.quizFirstTry + " / " + total + " 个字。学习奖励进度见题目上方进度条，达标后会自动弹出视频/游戏选择页，点「自动存储额度」就能存起来～"
         : "本轮一次答对 " + state.quizFirstTry + " / " + total + " 个字，" +
           "累计奖励进度 " + rp.right + "/" + rp.goal +
           (miss > 0 ? "。有 " + miss + " 个字进了复习池，下次优先练它们～" : "。全对就能立刻看奖励！");
@@ -1969,6 +1973,11 @@
       }
     }, 1000);
   }
+  function showLimitNotice(kind) {
+    var msg = kind === "video" ? "今天的视频时间到啦，先休息一下，明天再来吧！" : "今天的游戏时间到啦，先休息一下，明天再来吧！";
+    if (window.ParentGate && window.ParentGate.notice) window.ParentGate.notice(msg, { title: "今日时长已用完", emoji: "⏰" });
+    else if (window.speak) window.speak(msg);
+  }
   function onParentLimitReached(kind) {
     stopUsageTicker();
     if (kind === "video") {
@@ -1980,7 +1989,7 @@
       $("gameCenterWrap").classList.add("hidden");
     }
     showRewardChoice();
-    if (window.speak) window.speak(kind === "video" ? "今天的视频时间到啦" : "今天的游戏时间到啦");
+    showLimitNotice(kind);
   }
   function updateRewardLimitUI() {
     if (!window.Progress || !window.Progress.getRemainingSec) return;
@@ -2016,12 +2025,46 @@
     }
   }
 
-  // 奖励选择面板：只能由奖励确认弹窗「立即使用」进入；已经在奖励页内返回/切换时不重复拦截
-  function showRewardChoice() {
+  function currentScreenName() {
+    var el = document.querySelector(".screen.active");
+    return el ? String(el.id || "").replace(/-screen$/, "") : state.screen;
+  }
+  function restoreAfterGateReward(prev) {
+    stopUsageTicker();
+    if (window.__rewardCleanup) { window.__rewardCleanup(); window.__rewardCleanup = null; }
+    unloadGameFrame();
+    prev = prev || "home";
+    if (prev === "home" || prev === "reward") { renderHome(); showScreen("home"); }
+    else if (prev === "quiz") {
+      showScreen("quiz");
+      if (state.quizResolved && window.ChineseQuiz && window.ChineseQuiz.next) {
+        try { window.ChineseQuiz.next(); } catch (e) {}
+      }
+    }
+    else if (prev === "review") { renderReview(); showScreen("review"); }
+    else if (prev === "list") { renderList(); showScreen("list"); }
+    else { showScreen(prev); }
+    if (window.ParentGate && window.ParentGate.refresh) { try { window.ParentGate.refresh(); } catch (e) {} }
+  }
+  // 奖励选择面板：达标后可直接自动进入；「自动存储额度」是唯一存储入口
+  function showRewardChoice(opts) {
+    opts = opts || {};
     var inRewardFlow = state.screen === "reward";
     if (!inRewardFlow && window.ParentGate && window.ParentGate.gateMessage && window.ParentGate.gateMessage()) {
-      window.ParentGate.toast(window.ParentGate.gateMessage());
-      return;
+      var gmsg = window.ParentGate.gateMessage();
+      if (window.ParentGate.notice) window.ParentGate.notice(gmsg, { title: "奖励还没解锁", emoji: "📚" });
+      else window.ParentGate.toast(gmsg);
+      return false;
+    }
+    var fromGate = opts.fromGate === true;
+    if (!inRewardFlow) {
+      if (fromGate) {
+        state.gateRewardPrevScreen = currentScreenName();
+        state.gateRewardCanSave = opts.canSave !== false;
+      } else {
+        state.gateRewardPrevScreen = null;
+        state.gateRewardCanSave = false;
+      }
     }
     stopUsageTicker();
     showScreen("reward");
@@ -2032,7 +2075,7 @@
     $("rewardLoading").classList.add("hidden");
     $("rewardFallback").classList.add("hidden");
     $("rewardNextBtn").classList.add("hidden");
-    $("rewardReason").textContent = state.reason || "你真棒！";
+    $("rewardReason").textContent = opts.reason || state.reason || "你真棒！";
     // 视频续播提示
     var lastVid = lastVideoUrl();
     var vp = lastVid ? window.Progress.getVideoProgress(lastVid) : null;
@@ -2047,9 +2090,45 @@
     // 游戏进度提示
     var gp = window.Progress.getGameProgress("hanzi-slider");
     $("rewardGameSub").dataset.base = gp ? "上次玩过，接着玩" : "全屏小游戏：贪吃蛇、俄罗斯方块等";
+    // 自动存储额度：只在达标自动弹出的选择页显示，点击才真正落库
+    var saveBtn = $("rewardSaveQuotaBtn");
+    var pendingReward = !window.ParentGate || !window.ParentGate.hasPendingReward || window.ParentGate.hasPendingReward();
+    var canSave = state.gateRewardCanSave === true && pendingReward && opts.canSave !== false;
+    if (saveBtn) {
+      saveBtn.classList.toggle("hidden", !canSave);
+      saveBtn.dataset.busy = "";
+      var gs = window.Progress && window.Progress.gateStatus ? window.Progress.gateStatus() : null;
+      var banked = gs ? gs.banked : 0, bonus = gs ? gs.bankBonusMin : 5, maxBank = 9;
+      var full = canSave && banked >= maxBank;
+      saveBtn.disabled = full;
+      var sub = saveBtn.querySelector(".ro-text small");
+      if (sub) sub.textContent = full
+        ? "存钱罐已存满 " + maxBank + " 份，先用掉一份吧"
+        : "存起来以后用 · 下次视频/游戏 +" + bonus + " 分钟/份（已存 " + banked + " 份）";
+    }
     updateRewardLimitUI();
+    if (window.__tvRefreshSoon) window.__tvRefreshSoon(40);
+    return true;
   }
-
+  function saveQuotaFromScreen() {
+    var btn = $("rewardSaveQuotaBtn");
+    if (btn && btn.dataset.busy === "1") return;
+    if (!window.ParentGate || !window.ParentGate.saveQuotaFromReward) return;
+    if (btn) { btn.dataset.busy = "1"; btn.disabled = true; }
+    var res = window.ParentGate.saveQuotaFromReward();
+    if (!res || !res.ok) {
+      if (btn) { btn.dataset.busy = ""; btn.disabled = false; }
+      return;
+    }
+    var prev = state.gateRewardPrevScreen || "home";
+    state.gateRewardPrevScreen = null;
+    restoreAfterGateReward(prev);
+  }
+  window.__openGateRewardChoice = function (opts) {
+    opts = opts || {};
+    state.reason = opts.reason || state.reason || "学习达标啦！";
+    return showRewardChoice({ fromGate: true, canSave: opts.canSave !== false, reason: state.reason });
+  };
   window.__showRewardChoice = showRewardChoice;
 
   function fmtTime(sec) {
@@ -2073,6 +2152,7 @@
   function playReward() {
     if (window.Progress && window.Progress.isLimitReached && window.Progress.isLimitReached("video")) {
       showRewardChoice();
+      showLimitNotice("video");
       return;
     }
     // 家长控制：学习达标才允许进入，一进入即消耗一次许可
@@ -2308,6 +2388,7 @@
     stopUsageTicker();
     if (!skip && window.Progress && window.Progress.isLimitReached && window.Progress.isLimitReached("game")) {
       showRewardChoice();
+      showLimitNotice("game");
       return;
     }
     // 家长控制：学习达标才允许进入，一进入即消耗一次许可；从游戏返回游戏列表不重复消耗
@@ -2347,6 +2428,7 @@
     stopUsageTicker();
     if (window.Progress && window.Progress.isLimitReached && window.Progress.isLimitReached("game")) {
       showRewardChoice();
+      showLimitNotice("game");
       return;
     }
     $("gameCenterWrap").classList.add("hidden");
@@ -2373,6 +2455,13 @@
       var cb = state.rewardReturn;
       state.rewardReturn = null;
       try { cb(); } catch (e) {}
+      return;
+    }
+    // 达标后自动弹出的奖励：用完回到进入奖励前的学习界面，不误跳语文测试
+    if (state.gateRewardPrevScreen) {
+      var prev = state.gateRewardPrevScreen;
+      state.gateRewardPrevScreen = null;
+      restoreAfterGateReward(prev);
       return;
     }
     // 全对后自动开启下一轮（同类型）；复习池已清空则回首页，避免再弹“没有复习记录”
@@ -2473,7 +2562,10 @@
     el.classList.toggle("gate-unlocked", !!st.unlocked);
   }
   window.__openSettingsUnlocked = openSettingsUnlocked;
-  function closeSettings() { $("settingsModal").classList.add("hidden"); }
+  function closeSettings() {
+    $("settingsModal").classList.add("hidden");
+    if (window.ParentGate && window.ParentGate.refresh) { try { window.ParentGate.refresh(); } catch (e) {} }
+  }
   function saveSettings() {
     if (window.KidReward && window.KidReward.saveSettingsUI) { try { window.KidReward.saveSettingsUI(); } catch (e) {} }
     var v = $("videoUrlInput").value.trim();
@@ -2498,11 +2590,17 @@
         rightGoal: $("gateRightGoal") ? $("gateRightGoal").value : 20
       });
     }
-    if (window.ParentGate) window.ParentGate.refresh();
     closeSettings();
   }
 
   function leaveRewardToHome() {
+    if (window.ParentGate && window.ParentGate.hasPendingReward && window.ParentGate.hasPendingReward()) {
+      if (window.ParentGate.notice) {
+        window.ParentGate.notice("请先选择视频或游戏；如果想留到以后用，请点击「自动存储额度」保存奖励。", { title: "先选择奖励吧", emoji: "🎁" });
+      }
+      return;
+    }
+    state.gateRewardPrevScreen = null;
     stopUsageTicker();
     if (window.__rewardCleanup) { window.__rewardCleanup(); window.__rewardCleanup = null; }
     unloadGameFrame();
@@ -2518,6 +2616,10 @@
   }
   window.__appBack = function () {
     try {
+      // 语音提示弹窗（未达标 / 存储成功 / 时长用完等）可先按返回关闭
+      if (window.ParentGate && window.ParentGate.isNoticeOpen && window.ParentGate.isNoticeOpen()) {
+        window.ParentGate.closeNotice(); return true;
+      }
       // 家长 PIN 弹窗优先关闭
       if (window.ParentGate && window.ParentGate.isPinOpen && window.ParentGate.isPinOpen()) {
         window.ParentGate.closePin(); return true;
@@ -2705,12 +2807,15 @@
       stopUsageTicker();
       unloadGameFrame();
       $("gameCenterWrap").classList.add("hidden");
+      state.gateRewardPrevScreen = null;
+      state.gateRewardCanSave = false;
       window.Progress.clearRewardPending();
       if (state.rewardReturn) { state.rewardReturn = null; renderHome(); showScreen("home"); return; }
       renderHome(); showScreen("home");
     });
     $("rewardVideoBtn").addEventListener("click", playReward);
     $("rewardGameBtn").addEventListener("click", function () { openGameCenter(); });
+    if ($("rewardSaveQuotaBtn")) $("rewardSaveQuotaBtn").addEventListener("click", saveQuotaFromScreen);
     $("gameCenterBackBtn").addEventListener("click", function () {
       $("gameCenterWrap").classList.add("hidden");
       showRewardChoice();
@@ -2764,7 +2869,7 @@
     if (gatePassBtn) gatePassBtn.addEventListener("click", function () {
       if (!window.Progress || !window.Progress.grantTempPass) return;
       window.Progress.grantTempPass();
-      if (window.ParentGate) { window.ParentGate.refresh(); window.ParentGate.toast("已临时放行一次，可以去看视频或玩游戏啦"); }
+      if (window.ParentGate) { window.ParentGate.refresh(); window.ParentGate.toast("已临时放行一次，可以去看视频或玩游戏啦", { icon: "🎫 " }); }
       refreshGateProgress();
       updateRewardLimitUI();
       var btn = this;
@@ -2872,7 +2977,7 @@
   window.showEnglishScreen = function () { showScreen("english"); };
   window.showGeneralScreen = function () { showScreen("general"); };
   window.showScreen = showScreen;
-  // 兼容旧调用：不再提供直接进入视频/游戏的入口，一律先走「立即使用 / 存起来」奖励确认弹窗
+  // 兼容旧调用：不再提供直接进入视频/游戏的入口；达标自动弹选择页，其他场景语音弹提示
   window.requestReward = function () {
     if (window.ParentGate && window.ParentGate.offerReward) return window.ParentGate.offerReward("学习奖励");
     return false;
