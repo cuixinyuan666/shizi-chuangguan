@@ -466,6 +466,24 @@
   // 阅读类文字（英语单词、四六级文章词、语文汉字、数学题干汉字）：左右键严格按行文顺序移动
   function moveReadingToken(active, direction, scope) {
     if (!isReadingToken(active)) return false;
+    var cetSent = active.closest ? active.closest(".cet-sentence") : null;
+    if (cetSent) {
+      // 四六级文章：左右键只在本句的单词间移动；到本句最后一个词再按→，把焦点交给同句「读整句」按钮，
+      // 这样电视遥控器可以直接从点词读到整句朗读，不会一下跳到下一句开头。
+      var sentTokens = Array.prototype.slice.call(cetSent.querySelectorAll(".cet-token")).filter(function (t) {
+        return t === active || (t.offsetWidth > 0 && t.offsetHeight > 0 && getComputedStyle(t).visibility !== "hidden");
+      });
+      var sIdx = sentTokens.indexOf(active);
+      if (direction === "right") {
+        if (sIdx >= 0 && sIdx < sentTokens.length - 1) { focusEl(sentTokens[sIdx + 1]); return true; }
+        var row = active.closest(".cet-sentence-row");
+        var speakBtn = row ? row.querySelector(".cet-sent-speak") : null;
+        if (speakBtn && visible(speakBtn) && !disabled(speakBtn)) focusEl(speakBtn);
+        return true;
+      }
+      if (sIdx > 0) { focusEl(sentTokens[sIdx - 1]); return true; }
+      return true;
+    }
     // 数学/常识/综合题干和解析各自成组，左右移动到本段末尾就停住，不会串到另一段
     var group = null;
     if (active.closest) {

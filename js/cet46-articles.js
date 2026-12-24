@@ -1,4 +1,6 @@
-/* 四六级原创双语精读文章（24 篇：CET-4 12 篇，CET-6 12 篇）
+/* 四六级原创双语精读文章（32 篇：CET-4 16 篇，CET-6 16 篇；其中 8 篇为长篇文章）
+   精读短文 24 篇 + 长篇精读 8 篇（c4-13~c4-16、c6-13~c6-16）。
+   长篇文章按整段英文 + 逐句中文存储，阅读器自动按标点识别句子范围并支持整句朗读。
    每篇含逐句中文翻译，阅读时点任意英文单词可听发音、看音标与中文释义。 */
 window.CET_ARTICLES = [
   {
@@ -664,6 +666,582 @@ window.CET_ARTICLES = [
         ["Its real value lies in education, community building, and modest local food production when carefully designed.", "它的真正价值在于教育、社区建设，以及经过精心设计时的适度本地食物生产。"],
         ["A realistic policy supports small successful projects rather than promising a green revolution from every rooftop.", "务实的政策会支持小而成功的项目，而不是承诺每座屋顶都带来一场绿色革命。"]
       ]
+    ]
+  },
+  {
+    "id": "c4-13",
+    "level": "cet4",
+    "long": true,
+    "topic": "阅读与思维",
+    "icon": "📚",
+    "title": "The Quiet Power of Deep Reading",
+    "titleZh": "深度阅读的安静力量",
+    "desc": "长篇精读 · 在碎片化时代重新学会连续、专注地读完一本书",
+    "paras": [
+      {
+        "text": "In a world filled with short videos and endless notifications, reading a long article or a whole book has become surprisingly difficult. Many people can scan hundreds of messages in minutes, yet they struggle to follow a single argument for more than a few paragraphs. Deep reading begins when we slow down enough to hear an author's voice instead of merely collecting information. It requires curiosity, patience, and the willingness to stay with an idea even when it becomes uncomfortable. This quiet activity looks passive from the outside, but it is one of the most active exercises our minds can perform.",
+        "zh": [
+          "在这个充满短视频和无尽通知的世界里，读完一篇长文或一整本书竟然变得出奇困难。",
+          "许多人几分钟内能扫过数百条消息，却很难连续几个段落跟上同一个论证。",
+          "当我们慢下来，开始聆听作者的声音而不仅仅是收集信息时，深度阅读便开始了。",
+          "它需要好奇心、耐心，以及即使观点令人不适也愿意继续思考的意愿。",
+          "这种安静的活动从外面看似乎被动，却是我们的大脑能进行的最主动的练习之一。"
+        ]
+      },
+      {
+        "text": "Scientists who study attention describe deep reading as a workout for working memory. As our eyes move across a page, we hold earlier sentences in mind while adding new details to them. We notice how an example supports a claim, where an argument weakens, and what the writer leaves unsaid. This process builds a mental map of the text, allowing us to remember not just facts but also the connections between them. Such connections are exactly what we need when we solve complex problems or make careful decisions in real life.",
+        "zh": [
+          "研究注意力的科学家把深度阅读描述为对工作记忆的一次锻炼。",
+          "当目光扫过页面时，我们一边记住前面的句子，一边不断加入新的细节。",
+          "我们会注意到例子如何支撑论点、论证在哪里变弱，以及作者没有明说的内容。",
+          "这个过程会在头脑中构建文本地图，使我们不仅记住事实，也记住事实之间的联系。",
+          "当我们在现实生活中解决复杂问题或做出审慎决定时，正需要这样的联系。"
+        ]
+      },
+      {
+        "text": "Deep reading does not happen by accident in a noisy room, so we need to design a friendly environment for it. Putting the phone in another room is more effective than placing it face down on the desk. A fixed time, such as thirty minutes before breakfast, helps the brain expect and welcome the habit. Some readers prefer paper books because their pages create boundaries that screens rarely provide. Writing a few notes after each chapter also turns passive reading into a conversation with the author.",
+        "zh": [
+          "在嘈杂的房间里，深度阅读不会自然发生，因此我们需要为它设计一个友好的环境。",
+          "把手机放到另一个房间，比把它屏幕朝下放在桌上更有效。",
+          "固定一个时间，比如早餐前三十分钟，能帮助大脑期待并接受这个习惯。",
+          "有些读者更喜欢纸质书，因为书页创造了屏幕很少提供的边界感。",
+          "每读完一章写几句笔记，还能把被动阅读变成与作者的对话。"
+        ]
+      },
+      {
+        "text": "Even with good habits, the first weeks can feel slow and frustrating. Our minds wander toward unfinished tasks, and we may feel a strong urge to check for new messages. The goal is not to punish ourselves for losing focus but to notice the drift and return gently. Starting with fifteen minutes a day is usually more sustainable than promising to read for two hours. Over time, those small periods of concentration become stronger, and difficult texts begin to open up.",
+        "zh": [
+          "即使有好习惯，最初几周仍可能让人觉得缓慢而沮丧。",
+          "思绪会飘向未完成的任务，我们可能还会强烈地想查看新消息。",
+          "目标不是因走神而惩罚自己，而是察觉注意力漂移后温和地返回。",
+          "每天从十五分钟开始，通常比承诺读两小时更可持续。",
+          "久而久之，这些短暂的专注时段会变得更强，难懂的文本也开始变得清晰。"
+        ]
+      },
+      {
+        "text": "Choosing what to read matters as much as how we read, especially when platforms reward excitement over depth. Long essays, serious novels, and well-researched reports offer experiences that short posts simply cannot replace. We can still use digital tools to discover new writers, save passages, and share ideas with friends. Libraries and reading groups add another advantage: they give us people with whom we can test our understanding. A weekly discussion often reveals an angle we missed and makes the effort of reading feel worthwhile.",
+        "zh": [
+          "选择读什么与怎么读同样重要，尤其当平台奖励刺激而非深度时。",
+          "长篇文章、严肃小说和深入调研的报道，提供了短帖无法替代的体验。",
+          "我们仍可以用数字工具发现新作者、保存段落并与朋友分享想法。",
+          "图书馆和读书会带来另一个好处：它们提供可以一起检验理解的人。",
+          "每周一次的讨论常常揭示我们忽略的角度，让阅读的努力显得值得。"
+        ]
+      },
+      {
+        "text": "Deep reading is therefore not a luxury reserved for scholars, nor is it a nostalgic rejection of modern life. It is a practical skill for anyone who wants to think clearly, write better, and resist manipulation by loud opinions. In a workplace that asks for quick answers, the person who can pause and examine evidence becomes more valuable. In a democracy, careful readers are better able to distinguish honest reporting from clever persuasion. Tonight, instead of scrolling through one more feed, choose a single chapter and give it your full attention.",
+        "zh": [
+          "因此，深度阅读既不是学者专属的奢侈，也不是对现代生活的怀旧式拒绝。",
+          "它是任何想清晰思考、更好写作、抵抗喧嚣观点操纵的人都需要的实用技能。",
+          "在一个要求快速答案的职场里，能停下来审视证据的人变得更有价值。",
+          "在民主社会中，细心的读者更能分辨诚实报道和巧妙说服。",
+          "今晚，不要再刷下一条信息流，选一章内容，把全部注意力交给它。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c4-14",
+    "level": "cet4",
+    "long": true,
+    "topic": "环境与城市",
+    "icon": "🌇",
+    "title": "How Cities Are Learning to Live with Heat",
+    "titleZh": "城市如何学会与高温共处",
+    "desc": "长篇精读 · 极端高温下的城市设计、公共健康与社区行动",
+    "paras": [
+      {
+        "text": "Summer heat used to be a minor inconvenience in many temperate cities, but it has become a serious public health threat. Records show that heat waves are lasting longer, occurring more often, and arriving earlier than they did a century ago. Cities are especially vulnerable because concrete and asphalt absorb sunlight during the day and release it slowly at night. This effect, known as the urban heat island, can make a city center several degrees warmer than nearby countryside. Mayors now understand that air conditioning alone cannot solve a problem that is shaped by streets, buildings, and trees.",
+        "zh": [
+          "过去在许多温带城市，夏季高温只是小麻烦，如今却已成为严重的公共健康威胁。",
+          "记录显示，热浪比一个世纪前持续更久、出现更频繁，也来得更早。",
+          "城市尤其脆弱，因为混凝土和沥青白天吸收阳光，夜晚又缓慢释放热量。",
+          "这种被称为城市热岛效应的现象，可能使市中心比附近乡村高出好几度。",
+          "市长们如今明白，仅靠空调无法解决一个由街道、建筑和树木共同塑造的问题。"
+        ]
+      },
+      {
+        "text": "One of the simplest defenses is to plant more trees along streets where people actually walk. A mature tree provides shade while cooling the air through water released from its leaves. However, not every neighborhood has equal access to green space, and poorer districts often have the fewest trees. City planners are therefore mapping heat risk block by block to identify where planting will help the most. They also protect existing trees, because cutting down an old tree destroys decades of cooling in a single afternoon.",
+        "zh": [
+          "最简单的防御措施之一，是在人们真正行走的街道旁种植更多树木。",
+          "一棵成熟的树能提供阴凉，同时通过叶片释放水分来冷却空气。",
+          "然而，并非每个社区都能平等享有绿地，较贫困的地区往往树木最少。",
+          "因此，城市规划者正逐街区绘制高温风险地图，找出种树最有效的位置。",
+          "他们也保护现有树木，因为砍掉一棵老树会在一个下午毁掉几十年的降温成果。"
+        ]
+      },
+      {
+        "text": "Buildings can also be redesigned to keep heat outside, starting with roofs and windows. Painting dark roofs with reflective materials lowers indoor temperatures and reduces the demand for electricity. Light-colored pavements and permeable surfaces allow rainwater to sink into the ground instead of rushing away. Simple awnings over windows protect families from afternoon sun without consuming any energy at all. These measures are most useful when they are combined, because a single change rarely solves the whole problem.",
+        "zh": [
+          "建筑也可以重新设计以阻挡热量，从屋顶和窗户开始。",
+          "用反射材料粉刷深色屋顶能降低室内温度，并减少用电需求。",
+          "浅色路面和透水铺装能让雨水渗入地下，而不是迅速流走。",
+          "窗户上简单的遮阳篷无需消耗任何能源，就能保护家庭免受午后阳光照射。",
+          "这些措施结合起来最有效，因为单一改变很少能解决整个问题。"
+        ]
+      },
+      {
+        "text": "During an extreme heat wave, information becomes as important as infrastructure. Early warning systems can alert residents before dangerous temperatures arrive, giving them time to prepare. Community centers open cooling rooms where elderly people and homeless residents can rest in safety. Volunteers check on isolated neighbors, while local clinics watch for signs of heat stroke. Trust matters here, because a warning that nobody believes is almost as useless as no warning at all.",
+        "zh": [
+          "在极端热浪期间，信息变得与基础设施同样重要。",
+          "预警系统能在危险高温到来前提醒居民，给他们准备时间。",
+          "社区中心开设纳凉室，让老人和无家可归者能够安全休息。",
+          "志愿者上门查看独居邻居，当地诊所则留意中暑迹象。",
+          "信任在此至关重要，因为无人相信的警告几乎和没有警告一样无用。"
+        ]
+      },
+      {
+        "text": "Heat also exposes deep inequalities that ordinary days tend to hide. Outdoor workers, delivery riders, and street vendors cannot simply stay home when the temperature climbs. Rules that guarantee water breaks and shaded resting areas protect their health and their ability to earn a living. Schools with poorly ventilated classrooms may need to change schedules rather than force children to sit in misery. Public housing must also be upgraded, since the people least able to pay are often trapped in the hottest rooms.",
+        "zh": [
+          "高温还暴露了平常日子往往掩盖的深层不平等。",
+          "户外工人、外卖骑手和街头小贩在气温升高时无法轻易待在家里。",
+          "保障饮水休息和阴凉休息区的规则，既保护他们的健康，也保护他们谋生的能力。",
+          "通风不良的学校可能需要调整作息，而不是强迫孩子忍受痛苦。",
+          "公共住房也必须升级，因为最无力承担费用的人往往困在最热的房间里。"
+        ]
+      },
+      {
+        "text": "No city will become cool overnight, and there is no single technology that can cancel the effects of climate change. Yet heat planning shows that adaptation is not a distant theory but a series of concrete choices. Every new tree, reflective roof, warning system, and shaded bus stop improves daily life long before the next crisis. The cities that act early will suffer fewer deaths, lose fewer working hours, and earn the trust of their residents. In the end, living with heat is less about defeating nature than about becoming a smarter and fairer city.",
+        "zh": [
+          "没有城市能一夜之间变凉，也没有哪项技术能抵消气候变化的影响。",
+          "然而，高温规划表明适应并非遥远理论，而是一系列具体选择。",
+          "每一棵新树、每一个反射屋顶、每一套预警系统、每一个带遮阴的公交站，都会在下一次危机之前很久就改善日常生活。",
+          "及早行动的城市将减少死亡、减少工时损失，并赢得居民信任。",
+          "归根结底，与高温共处与其说是战胜自然，不如说是成为更聪明、更公平的城市。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c4-15",
+    "level": "cet4",
+    "long": true,
+    "topic": "消费与可持续",
+    "icon": "🛠️",
+    "title": "The Hidden Value of Everyday Repairs",
+    "titleZh": "日常维修中被忽视的价值",
+    "desc": "长篇精读 · 修理文化、消费选择与物品背后的资源",
+    "paras": [
+      {
+        "text": "When a chair loses a leg or a jacket loses a button, many of us throw the object away without a second thought. New products seem cheap and convenient, while repair shops can appear slow or difficult to find. Yet this habit of replacement carries hidden costs that never appear on the price tag. Every discarded item represents materials, energy, transport, and human labor that were used to make it. Repairing what we already own is therefore not merely a way to save money; it is a practical environmental choice.",
+        "zh": [
+          "当椅子断了一条腿或夹克掉了一颗纽扣时，我们中的许多人会毫不犹豫地把它扔掉。",
+          "新产品看起来便宜又方便，而修理店可能显得缓慢或难找。",
+          "然而，这种更换习惯带有不会出现在价签上的隐性成本。",
+          "每件被丢弃的物品都代表着制造它所用的材料、能源、运输和人力。",
+          "因此，修理已有物品不仅是一种省钱方式，更是一种务实的环境选择。"
+        ]
+      },
+      {
+        "text": "Manufacturers have a strong interest in making products that are hard to open or costly to fix. Glue replaces screws, specialized tools are required, and spare parts may be unavailable after only a few years. These design choices gradually teach consumers that throwing things away is normal and even responsible. Fortunately, a growing number of laws now require companies to provide repair information and spare parts. Such rules do not stop innovation; they simply make sure that long life is treated as a feature rather than an accident.",
+        "zh": [
+          "制造商有强烈动机把产品做得难以拆开或修理昂贵。",
+          "胶水取代螺钉，需要专用工具，而备件可能几年后就买不到。",
+          "这些设计选择逐渐教会消费者，丢弃物品是正常的，甚至是负责任的做法。",
+          "幸运的是，越来越多的法律要求公司提供维修信息和备件。",
+          "这类规则不会阻止创新，它们只是确保耐用被视为产品特性而非偶然。"
+        ]
+      },
+      {
+        "text": "The repair movement is also supported by tool libraries and neighborhood workshops where people share skills. Someone who knows how to sharpen a knife can teach a neighbor, and the knowledge spreads quickly. These gatherings are social as well as practical, because neighbors who fix things together often become friends. Older people are especially valuable in this setting, since they grew up in a time when repair was an ordinary task. Their experience reminds younger generations that patience with an object can be more rewarding than replacing it.",
+        "zh": [
+          "维修运动还得到工具图书馆和邻里工作坊的支持，人们在那里分享技能。",
+          "会磨刀的人可以教邻居，知识便迅速传播。",
+          "这些聚会既有实用性也有社交性，因为一起修理东西的邻居往往成为朋友。",
+          "年长者在这样的场合尤其宝贵，因为他们成长于修理是日常事务的年代。",
+          "他们的经验提醒年轻一代，对物品多一分耐心可能比换新的更有回报。"
+        ]
+      },
+      {
+        "text": "Not everything can or should be repaired, of course. Safety is the first limit: damaged electrical appliances, broken helmets, and faulty brakes should be replaced or professionally repaired. But many failures are minor, caused by a loose screw, a worn patch of fabric, or a cable that needs replacing. An online guide or a short video can often explain the task in a few minutes. The first attempt may not be perfect, yet the confidence gained from trying has value beyond the object itself.",
+        "zh": [
+          "当然，并非所有东西都能修或值得修。",
+          "安全是第一界限：损坏的电器、破裂的头盔和失灵的刹车应当更换或由专业人员修理。",
+          "但许多故障很小，只是螺钉松动、布料磨损或一根需要更换的线缆。",
+          "在线指南或短视频通常能在几分钟内说明怎么做。",
+          "第一次尝试可能不完美，但尝试带来的信心其价值超出物品本身。"
+        ]
+      },
+      {
+        "text": "Repairing also changes our relationship with consumption in a quieter way. When we examine the inside of a device, we begin to ask who made it and under what conditions. Such questions make us less impressed by glossy advertisements and more loyal to products that serve us well. A repaired item often carries a story, a memory of an afternoon spent learning how it works. That emotional attachment may be the most sustainable form of ownership ever invented.",
+        "zh": [
+          "修理还以更安静的方式改变我们与消费的关系。",
+          "当我们查看一台设备的内部，就开始询问是谁在什么条件下制造的。",
+          "这些问题让我们不再轻易被精美广告打动，而更青睐真正好用的产品。",
+          "一件修好的物品往往带有故事，记着某个下午我们学习它如何运转。",
+          "这种情感联结或许是有史以来最可持续的所有权形式。"
+        ]
+      },
+      {
+        "text": "It would be unrealistic to expect everyone to become a skilled repairer, and no movement can reverse global trade by itself. However, small habits repeated by millions of households can shift the balance in meaningful ways. Before buying a replacement, ask whether the old one can be fixed, donated, or passed to someone who can use it. Support local repairers and companies that publish honest instructions for keeping their products alive. In a culture that constantly urges us to upgrade, the decision to repair is a quiet but powerful act of freedom.",
+        "zh": [
+          "期望每个人都成为熟练修理工并不现实，也没有哪场运动能独自扭转全球贸易。",
+          "不过，数百万家庭重复的小习惯能以有意义的方式改变平衡。",
+          "买替换品之前，问问旧物能否修理、捐赠或交给能用它的人。",
+          "支持本地修理者以及公开诚实维修说明、让产品更耐用的公司。",
+          "在一个不断催促我们升级的文化中，决定修理是一种安静却有力的自由行动。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c4-16",
+    "level": "cet4",
+    "long": true,
+    "topic": "学习与沟通",
+    "icon": "❓",
+    "title": "Why Good Questions Matter More Than Quick Answers",
+    "titleZh": "为什么好问题比快答案更重要",
+    "desc": "长篇精读 · 提问能力、批判性思维与协作沟通",
+    "paras": [
+      {
+        "text": "Modern technologies can answer millions of questions in less than a second, yet the ability to ask a good question has not become less important. A well-shaped question directs attention, exposes hidden assumptions, and opens a path toward useful discovery. By contrast, a vague question often produces a confident answer that sounds helpful but changes nothing. Learning how to ask better questions is therefore one of the most practical skills a person can develop at any age. The good news is that questioning is not a mysterious talent; it can be practiced like any other habit.",
+        "zh": [
+          "现代技术能在一秒内回答数百万个问题，但提出好问题的能力并没有变得不重要。",
+          "一个措辞恰当的问题能引导注意力、揭示隐藏假设，并打开通向有用发现的道路。",
+          "相反，模糊的问题常得到听起来有用却毫无改变的确切答案。",
+          "因此，学会提出更好的问题是任何年龄的人都能培养的最实用技能之一。",
+          "好消息是，提问不是神秘天赋；它可以像其他习惯一样练习。"
+        ]
+      },
+      {
+        "text": "The first step is to separate a genuine curiosity from a request for confirmation. If we already know what answer we want, our question may invite agreement instead of honest thinking. A useful question leaves room for surprise and allows the other person to correct our picture of the situation. For example, instead of asking why a project failed, ask what conditions shaped its decisions. This shift from blame to understanding usually produces richer information and less defensive reactions.",
+        "zh": [
+          "第一步是区分真正的好奇与寻求确认。",
+          "如果我们已经知道自己想要什么答案，提问可能是在邀请认同而非诚实思考。",
+          "有用的问题为意外留出空间，并允许对方纠正我们对情况的看法。",
+          "例如，与其问项目为什么失败，不如问哪些条件影响了它的决策。",
+          "这种从指责转向理解的转变，通常带来更丰富的信息和更少的防御反应。"
+        ]
+      },
+      {
+        "text": "Good questions also need a clear purpose, because a string of random inquiries quickly exhausts listeners. A teacher who asks twenty unrelated questions may receive short replies, while one focused question can start a deep discussion. In meetings, the most productive questions are often those that clarify a decision, a deadline, or a risk. They help a group move from confusion to shared understanding without making anyone feel attacked. Clarity of purpose does not make a question narrow; it simply helps the conversation know where it is heading.",
+        "zh": [
+          "好问题还需要明确目的，因为一连串随机提问会很快让听者疲惫。",
+          "老师问二十个无关问题可能只得到简短回答，而一个聚焦的问题就能启动深入讨论。",
+          "会议中最有成效的问题通常是澄清决定、截止时间或风险的问题。",
+          "它们帮助团队从困惑走向共同理解，又不让任何人感到被攻击。",
+          "目的清晰不会使问题变窄，它只是帮助对话知道前进方向。"
+        ]
+      },
+      {
+        "text": "Questioning becomes even more powerful when we turn it toward our own ideas. We can ask what evidence supports our belief, what alternative explanation we have ignored, and what would change our mind. This kind of self-examination is uncomfortable because it threatens the picture we prefer to present to the world. Nevertheless, people who test themselves regularly make fewer expensive mistakes and recover faster when they are wrong. They treat being wrong not as a personal defeat but as information that improves the next attempt.",
+        "zh": [
+          "当我们把提问转向自己的想法时，它的力量会更强大。",
+          "我们可以问什么证据支持自己的信念、忽略了什么替代解释，以及什么会改变自己的看法。",
+          "这种自我审视令人不适，因为它威胁到我们喜欢展示给世界的那幅自我形象。",
+          "然而，定期检验自己的人会少犯代价高昂的错误，并在犯错后恢复得更快。",
+          "他们把犯错不视为个人失败，而视为改进下一次尝试的信息。"
+        ]
+      },
+      {
+        "text": "Listening is the inseparable partner of questioning, and many questions fail because nobody waits for the answer. When someone answers, repeating their main point in our own words shows attention and prevents misunderstanding. If the answer seems incomplete, a follow-up question can gently invite detail instead of filling the silence with our assumptions. This rhythm of asking, listening, and checking transforms ordinary conversations into real collaboration. It also makes others more willing to share doubts early, when problems are still easy and inexpensive to fix.",
+        "zh": [
+          "倾听是提问不可分割的伙伴，许多问题失败是因为没人等待答案。",
+          "当别人回答时，用自己的话复述其要点，既显示专注，也能防止误解。",
+          "如果回答似乎不完整，追问可以温和地邀请更多细节，而不是用我们的假设填满沉默。",
+          "这种提问、倾听、核对的节奏，把普通对话变成真正的协作。",
+          "它还让别人更愿意尽早分享疑虑，那时问题仍容易且低成本地解决。"
+        ]
+      },
+      {
+        "text": "No automated system can replace the human art of traveling with a question long enough to discover something new. Machines are excellent at retrieving existing answers, but the next important problem must still be noticed by a person. Whether in a classroom, a family kitchen, or a research laboratory, a good question gives direction to effort. It invites others to think alongside us rather than simply obeying instructions. So before rushing to search for an answer, pause and improve the question; the quality of your answer depends on it.",
+        "zh": [
+          "没有任何自动化系统能取代人类带着问题前行、直到发现新事物的艺术。",
+          "机器擅长检索已有答案，但下一个重要问题仍需由人发现。",
+          "无论是在教室、家庭厨房还是研究实验室，好问题都为努力指明方向。",
+          "它邀请他人与我们并肩思考，而不是仅仅服从指令。",
+          "所以，匆忙搜索答案之前，先停下来改进问题；答案的质量取决于它。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c6-13",
+    "level": "cet6",
+    "long": true,
+    "topic": "科技与治理",
+    "icon": "🤖",
+    "title": "The Long Road to Trustworthy Artificial Intelligence",
+    "titleZh": "可信人工智能的漫漫长路",
+    "desc": "长篇精读 · 算法治理、透明度、责任与制度信任",
+    "paras": [
+      {
+        "text": "Artificial intelligence has moved from research laboratories into hospitals, courtrooms, classrooms, and financial markets with remarkable speed. Systems that once failed at simple word puzzles now draft legal documents, recommend medical treatments, and screen job applications. This progress has created a gap between technical capability and public understanding, and that gap is increasingly dangerous. People cannot meaningfully consent to decisions they do not understand, yet such decisions shape their health, work, and freedom. Building trustworthy systems therefore requires more than better code; it demands institutional honesty and public participation.",
+        "zh": [
+          "人工智能以惊人速度从研究实验室进入医院、法庭、教室和金融市场。",
+          "曾经连简单文字谜题都应付不了的系统，如今能起草法律文件、推荐医疗方案并筛选求职申请。",
+          "这种进步造成了技术能力与公众理解之间的落差，而这个落差正变得越来越危险。",
+          "人们无法对自己不理解的决策给出有意义的同意，但这些决策却塑造着他们的健康、工作和自由。",
+          "因此，构建可信系统需要的不仅是更好的代码，还要求制度诚信与公众参与。"
+        ]
+      },
+      {
+        "text": "Transparency is usually offered as the first remedy, but it is far easier to promise than to deliver. A model containing billions of parameters cannot be explained in a sentence, and simplifying it may hide the very reasons behind an error. Moreover, releasing technical details without appropriate context can confuse the public while revealing little that is useful. Meaningful transparency should focus on the decisions that affect people: who designed the system, what data trained it, and how it is audited. It also means providing clear explanations to individuals when an automated decision harms them and giving them a way to challenge it.",
+        "zh": [
+          "透明度通常被当作第一剂良方，但承诺容易，落实难得多。",
+          "包含数十亿参数的模型无法用一句话解释，而简化它可能恰好掩盖错误背后的真正原因。",
+          "此外，脱离适当语境发布技术细节可能让公众困惑，却提供不了多少有用信息。",
+          "有意义的透明度应聚焦影响人的决策：谁设计了系统、什么数据训练了它，以及如何审计它。",
+          "它还意味着当自动决策伤害个人时提供清晰解释，并给予他们质疑的途径。"
+        ]
+      },
+      {
+        "text": "Accountability raises a second difficult question: who is responsible when a complex system causes harm? Engineers may point to management, managers to regulators, and users may be blamed for trusting a tool too completely. This diffusion of responsibility is especially troubling when a system is updated continuously by its developers. Clear rules should identify a responsible human or organization before a system is deployed, not after a scandal erupts. Effective audits require access to internal records, independent technical expertise, and the power to suspend a system when necessary.",
+        "zh": [
+          "问责提出第二个难题：当复杂系统造成伤害时，谁应负责？",
+          "工程师可能指向管理层，管理者指向监管者，而用户可能因过于信任工具而受指责。",
+          "当系统被开发者持续更新时，这种责任分散尤其令人担忧。",
+          "明确规则应在系统部署前而非丑闻爆发后，确定负责的个人或组织。",
+          "有效审计需要接触内部记录、独立技术专长，以及在必要时暂停系统的权力。"
+        ]
+      },
+      {
+        "text": "Bias is another persistent problem because machine learning systems learn patterns from historical data. If past hiring decisions favored one group, a new tool trained on those records may reproduce or even intensify the unfairness. Removing sensitive attributes from the data is not enough, since postal codes, school names, and social networks often reveal the same information indirectly. Fairness also has several definitions that cannot all be satisfied at once, so developers must make trade-offs openly. The people affected by these trade-offs deserve a seat at the table, because they understand risks that technical metrics overlook.",
+        "zh": [
+          "偏见是另一个顽固问题，因为机器学习系统从历史数据中学习模式。",
+          "如果过去的招聘决定偏向某个群体，用这些记录训练的新工具可能复制甚至加剧不公。",
+          "从数据中去除敏感属性还不够，因为邮政编码、学校名称和社交网络常间接泄露同样信息。",
+          "公平还有多种无法同时满足的定义，因此开发者必须公开权衡取舍。",
+          "受这些权衡影响的人有权参与决策，因为他们理解技术指标忽视的风险。"
+        ]
+      },
+      {
+        "text": "Regulation must act as a flexible framework rather than a heavy chain, if innovation is to remain both safe and productive. Risk-based rules make sense: a chatbot that suggests music deserves less scrutiny than software that controls medical equipment. Governments should also invest in public expertise, because regulators who understand the technology can ask sharper questions. International cooperation is equally necessary, since models, data, and services cross borders faster than laws can follow. In this environment, a company that hides its failures does not merely damage public trust; it invites worse disasters later.",
+        "zh": [
+          "监管必须像灵活的框架而非沉重的锁链，创新才能既安全又富有成效。",
+          "基于风险的规则是合理的：推荐音乐的聊天机器人需要的审查应少于控制医疗设备的软件。",
+          "政府还应投资公共专业能力，因为懂技术的监管者能提出更尖锐的问题。",
+          "国际合作同样必要，因为模型、数据和服务跨境的速度远快于法律跟进。",
+          "在这种环境下，隐瞒失败的公司不仅损害公众信任，还会招致日后更严重的灾难。"
+        ]
+      },
+      {
+        "text": "Trustworthy artificial intelligence will not emerge from a single perfect rule or a clever technical trick. It will grow from thousands of choices made by engineers, institutions, and citizens who take responsibility seriously. Schools should teach students how these systems work, so that future voters and users are less easily deceived. Companies should publish honest failure reports and reward employees who raise concerns before damage occurs. Public trust is fragile, yet it is also the foundation on which every useful technology must finally rest.",
+        "zh": [
+          "可信人工智能不会从某条完美规则或某个巧妙技术窍门中凭空出现。",
+          "它将从工程师、机构和公民认真承担责任所做的成千上万个选择中成长。",
+          "学校应教授学生这些系统如何运作，使未来的选民和用户不那么容易被欺骗。",
+          "公司应发布诚实的失败报告，并奖励在损害发生前提出担忧的员工。",
+          "公众信任虽脆弱，却也是任何有用技术最终必须依托的基础。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c6-14",
+    "level": "cet6",
+    "long": true,
+    "topic": "健康与认知",
+    "icon": "🌙",
+    "title": "Sleep, Memory, and the Modern Student",
+    "titleZh": "睡眠、记忆与现代学生",
+    "desc": "长篇精读 · 睡眠机制、记忆巩固与校园作息",
+    "paras": [
+      {
+        "text": "Students often treat sleep as the first sacrifice when exams approach, assuming that extra hours at a desk must produce better results. Research on memory tells a different story: sleep is not passive rest but an active stage of learning. During deep sleep, the brain replays newly learned material and strengthens the pathways that preserve it. Without that consolidation, information may remain briefly familiar yet vanish quickly when it is needed most. In other words, staying awake to study longer can reduce the practical value of the hours already spent.",
+        "zh": [
+          "考试临近时，学生常把睡眠当作第一个牺牲品，以为在书桌前多待几小时一定能带来更好成绩。",
+          "记忆研究却讲述了另一个故事：睡眠不是被动休息，而是学习的活跃阶段。",
+          "在深度睡眠中，大脑重放新学材料，并强化保存它的神经通路。",
+          "缺少这种巩固，信息可能短暂熟悉，却在最需要时迅速消失。",
+          "换句话说，熬夜延长学习时间可能降低已投入时间的实际价值。"
+        ]
+      },
+      {
+        "text": "Sleep also supports attention, and attention is the gate through which facts must pass before they can be remembered. A tired student reads the same paragraph three times without noticing that the words have stopped reaching the mind. Sleep deprivation makes it harder to ignore distractions, regulate emotion, and recover after a mistake. As a result, a short night rarely saves time; it often converts efficient work into hours of confused effort. The effect is cumulative as well, meaning that several late nights can damage performance for a whole week.",
+        "zh": [
+          "睡眠还支持注意力，而注意力是事实进入记忆前必须经过的大门。",
+          "疲惫的学生把同一段读三遍，却没发现文字已不再进入大脑。",
+          "睡眠不足使人更难忽略干扰、调节情绪，也更难在犯错后恢复。",
+          "因此，睡眠不足的一夜很少节省时间，常把高效工作变成数小时混乱努力。",
+          "这种影响还会累积，意味着连续几晚熬夜可能损害一整周的表现。"
+        ]
+      },
+      {
+        "text": "Modern life nevertheless sends powerful signals that sleep is optional. Screens emit bright light at night, social media supplies endless novelty, and caffeine offers a temporary illusion of energy. Schools add their own pressure when examinations and assignments are scheduled without regard for students' biological rhythms. Adolescents naturally tend to fall asleep later, yet many must rise before dawn to reach class on time. The mismatch between biology and timetable creates a persistent debt that no weekend can fully repay.",
+        "zh": [
+          "然而现代生活发出强烈信号，暗示睡眠可以省略。",
+          "屏幕在夜间发出亮光，社交媒体提供无尽新鲜感，咖啡因则带来短暂精力幻觉。",
+          "学校也增加压力，考试和作业安排往往不顾学生的生物节律。",
+          "青少年天然倾向晚睡，但许多人必须天不亮就起床准时到校。",
+          "生物节律与时间表之间的错位制造了持续债务，任何周末都无法完全偿还。"
+        ]
+      },
+      {
+        "text": "Improving sleep does not require a perfect bedroom or an expensive gadget; it begins with a few consistent decisions. Going to bed and waking up at roughly the same time anchors the body's internal clock and makes mornings less painful. Dimming screens an hour before bed, or at least keeping them away from the pillow, reduces the signal that day is still continuing. A cool, dark, quiet room supports the slight drop in body temperature that helps sleep arrive. If worries keep the mind awake, writing them down for tomorrow can release the brain from the duty of rehearsing them all night.",
+        "zh": [
+          "改善睡眠不需要完美卧室或昂贵设备；它始于几个一致的决定。",
+          "大约在同一时间睡觉和起床，能稳定体内时钟，让早晨不那么痛苦。",
+          "睡前一小时调暗屏幕，或至少让屏幕远离枕头，能减少白天仍在继续的信号。",
+          "凉爽、黑暗、安静的房间有助于体温轻微下降，从而促进入睡。",
+          "如果忧虑让大脑清醒，把忧虑写下来留给明天，能解除大脑整夜排练它们的义务。"
+        ]
+      },
+      {
+        "text": "Universities and schools are beginning to recognize that schedules are health policies in disguise. Later start times for teenagers have been associated with better attendance, improved grades, and fewer road accidents. Teachers can also design assessments that reward understanding rather than late-night memorization. Including sleep education in the curriculum helps students see rest as part of preparation rather than a sign of laziness. Such changes require coordination, yet they are cheaper than almost any technology a campus could purchase.",
+        "zh": [
+          "大学和学校开始认识到，作息安排其实是伪装成管理的健康政策。",
+          "推迟青少年上课时间与更高出勤率、更好成绩及更少交通事故相关。",
+          "教师还可以设计奖励理解而非深夜死记硬背的评估方式。",
+          "把睡眠教育纳入课程，能帮助学生把休息视为准备的一部分而非懒惰表现。",
+          "这类改变需要协调，却比校园能购买的几乎任何技术都更便宜。"
+        ]
+      },
+      {
+        "text": "Sleep will never be a popular topic for motivational posters, because it asks us to slow down and admit limits. Yet the ability to learn, create, and persist depends on the quiet hours we too often shorten for short-term gain. A student who protects sleep is not choosing comfort over ambition; that student is protecting the machinery of ambition itself. The same principle applies to workers, parents, and anyone who believes exhaustion is a badge of honor. Tonight, close the laptop a little earlier, and let memory do its quiet work.",
+        "zh": [
+          "睡眠永远不会成为励志海报的热门主题，因为它要求我们慢下来并承认极限。",
+          "然而学习、创造和坚持的能力，取决于我们常为短期收益而缩短的安静时光。",
+          "保护睡眠的学生不是在选择舒适而非雄心；这名学生是在保护雄心本身的机器。",
+          "同样的原则适用于工作者、父母以及任何把疲惫当作荣誉勋章的人。",
+          "今晚，早点关掉笔记本电脑，让记忆安静地完成它的工作。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c6-15",
+    "level": "cet6",
+    "long": true,
+    "topic": "经济与可持续",
+    "icon": "📈",
+    "title": "The Economics of Enough: Rethinking Growth",
+    "titleZh": "足够的经济学：重新思考增长",
+    "desc": "长篇精读 · 增长边界、分配、福祉与可持续经济",
+    "paras": [
+      {
+        "text": "For much of the last century, economic success has been measured by one simple number: gross domestic product. When that number rose, governments claimed victory, investors celebrated, and citizens assumed that life was improving. The measure remains useful because it captures the total value of goods and services produced within a country. Yet it counts harmful activity as positive and ignores unpaid care, clean air, and the health of communities. A society that treats growth as an end in itself will confuse motion with progress and exhaustion with success.",
+        "zh": [
+          "过去一个世纪的大部分时间里，经济成功一直用一个简单数字衡量：国内生产总值。",
+          "这个数字上升时，政府宣布胜利，投资者庆祝，公民以为生活正在改善。",
+          "该指标仍然有用，因为它衡量一个国家生产的商品和服务总价值。",
+          "然而它把有害活动算作正增长，却忽视无偿照护、清洁空气和社区健康。",
+          "一个把增长本身当作目的的社会，会混淆移动与进步、疲惫与成功。"
+        ]
+      },
+      {
+        "text": "The environmental case for rethinking growth has become impossible to ignore. Since the industrial revolution, economic expansion has relied heavily on energy from fossil fuels and materials taken from nature. Some forms of growth can now be separated from pollution through renewable power and better design, but not all of them. When a city expands its roads and waste systems faster than its efficiency improves, the planet absorbs the difference. Infinite growth on a finite planet is not a clever business model; it is an ecological debt passed to future citizens.",
+        "zh": [
+          "重新思考增长的环境理由已无法忽视。",
+          "自工业革命以来，经济扩张严重依赖化石燃料能源和取自自然的材料。",
+          "如今，部分增长可通过可再生能源和更好设计来与污染脱钩，但并非全部。",
+          "当城市道路和废物系统扩张速度快于效率提升时，地球承担了差额。",
+          "有限星球上的无限增长不是聪明的商业模式，而是转嫁给未来公民的生态债务。"
+        ]
+      },
+      {
+        "text": "Critics often assume that questioning growth means defending stagnation, but that assumption is too simple. An economy can improve education, reduce poverty, and develop clean technology without treating every expansion of output as desirable. The real question is not whether to grow but what to grow, who benefits, and what costs are hidden. Health, knowledge, safety, and meaningful work deserve to be named as priorities rather than described as lucky by-products. Shifting public budgets to reflect these priorities sounds obvious, yet accounting rules often make them appear secondary.",
+        "zh": [
+          "批评者常以为质疑增长就是维护停滞，但这种假设过于简单。",
+          "经济体可以改善教育、减少贫困并发展清洁技术，而不必把每一种产出扩张都视为可取。",
+          "真正的问题不是是否增长，而是增长什么、谁受益，以及隐藏了什么代价。",
+          "健康、知识、安全与有意义的工作应被列为优先事项，而不是被描述为幸运的副产品。",
+          "调整公共预算以体现这些优先事项听起来显而易见，但会计规则常让它们显得次要。"
+        ]
+      },
+      {
+        "text": "Inequality complicates the picture further, because average growth can hide deep differences in lived experience. A country's income may rise while many families struggle with rent, medical bills, and insecure employment. Growth that is captured mainly by a small elite can weaken social trust and make reform more difficult. Well-designed taxes, public services, and labor protections can distribute opportunity without killing enterprise. People are more willing to accept change when they believe the system treats them fairly in the long run.",
+        "zh": [
+          "不平等让情况更复杂，因为平均增长会掩盖生活体验的巨大差异。",
+          "一个国家的收入可能上升，而许多家庭仍为房租、医疗账单和不稳定就业挣扎。",
+          "主要被少数精英攫取的增长会削弱社会信任，使改革更困难。",
+          "精心设计的税收、公共服务和劳动保护能在不扼杀企业精神的前提下分配机会。",
+          "当人们相信制度长远上公平对待自己时，他们更愿意接受变革。"
+        ]
+      },
+      {
+        "text": "Businesses, too, are discovering that durability, repair, and efficiency can be more profitable than planned obsolescence. Customers who trust a product's quality tend to return, and employees who feel secure invest more creativity in their work. This does not mean that profit should be abolished; it means that profit should be earned in ways that strengthen the future. Investors can reward such behavior by looking beyond a single quarter and evaluating resilience, fairness, and genuine innovation. Short-term financial pressure remains powerful, which is why public rules must set boundaries that responsible leaders cannot simply ignore.",
+        "zh": [
+          "企业也逐渐发现，耐用、可维修和高效可能比计划报废更有利可图。",
+          "信任产品质量的客户倾向回头，而有安全感的员工会在工作中投入更多创造力。",
+          "这并不意味着应当废除利润，而意味着利润应以增强未来的方式获得。",
+          "投资者可以通过超越单一季度的眼光，评估韧性、公平和真正创新，来奖励这种行为。",
+          "短期财务压力仍然强大，因此公共规则必须设定负责任的领导者不能忽视的边界。"
+        ]
+      },
+      {
+        "text": "An economy of enough is not a utopia where nobody wants more; it is a practical agreement about what more should serve. It values ambition while asking ambition to aim at better lives rather than larger totals. It uses markets where they work well and public institutions where they protect shared foundations. Citizens do not need to agree on every detail to accept that the old scoreboard is incomplete. Rethinking growth is ultimately an invitation to build an economy that people can admire, not merely endure.",
+        "zh": [
+          "足够的经济学不是无人想要更多的乌托邦，而是关于更多应服务于什么的务实共识。",
+          "它重视雄心，同时要求雄心瞄准更好生活而非更大总量。",
+          "它在市场运作良好处利用市场，在需要保护共同基础处使用公共制度。",
+          "公民不必在每个细节上达成一致，也能接受旧记分牌并不完整。",
+          "重新思考增长归根结底是邀请我们建设一个人们不仅忍受、而且敬佩的经济。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c6-16",
+    "level": "cet6",
+    "long": true,
+    "topic": "媒体与认知",
+    "icon": "🧭",
+    "title": "Living with Uncertainty: A New Literacy for the Information Age",
+    "titleZh": "与不确定性共处：信息时代的新素养",
+    "desc": "长篇精读 · 信息辨识、概率思维与公共讨论",
+    "paras": [
+      {
+        "text": "People once expected the supply of information to be limited and the supply of attention to be abundant. That balance has reversed so completely that many citizens now feel overwhelmed rather than informed. Every serious issue arrives wrapped in competing claims, confident statistics, and explanations tailored to our existing beliefs. The resulting uncertainty is not a temporary failure that better technology will soon repair. It is a permanent condition of complex societies, and learning to live with it is a basic civic skill.",
+        "zh": [
+          "人们曾以为信息供给有限，而注意力供给充足。",
+          "这种平衡已彻底反转，许多公民如今感到不堪重负，而非信息充足。",
+          "每个严肃议题都包裹在相互竞争的说法、自信的统计数据和迎合既有信念的解释中。",
+          "由此产生的不确定性不是很快会被更好技术修复的暂时故障。",
+          "它是复杂社会的永久状态，学会与之共处是一项基本公民技能。"
+        ]
+      },
+      {
+        "text": "Uncertainty makes people uncomfortable because it threatens both action and identity. When facts are unstable, we may either rush toward the first confident voice or reject all claims as equally meaningless. Both reactions provide temporary relief while leaving us vulnerable to manipulation. A more mature response is to distinguish between levels of confidence instead of demanding absolute certainty. Science, journalism, and courts all build knowledge through imperfect procedures that can be checked, criticized, and improved.",
+        "zh": [
+          "不确定性让人不安，因为它同时威胁行动和身份认同。",
+          "当事实不稳定时，我们可能要么冲向第一个自信的声音，要么把所有说法都视为同样无意义而拒绝。",
+          "两种反应都提供暂时解脱，却让我们易受操纵。",
+          "更成熟的回应是区分不同置信程度，而非要求绝对确定。",
+          "科学、新闻和法庭都通过可检验、可批评、可改进的不完美程序构建知识。"
+        ]
+      },
+      {
+        "text": "Information literacy begins with asking where a claim comes from and who benefits if we believe it. This does not mean dismissing every source as corrupt; it means noticing the difference between reporting, opinion, and advertising. A graph can be accurate yet misleading if its scale is chosen to exaggerate a small change. A single dramatic story can distort our sense of risk because vivid events are easier to recall than common ones. Simple checks, such as reading past the headline and comparing two independent reports, prevent many unnecessary errors.",
+        "zh": [
+          "信息素养始于追问一个说法从何而来，以及如果我们相信它谁受益。",
+          "这并不意味着把每个来源都视为腐败，而是注意报道、观点和广告之间的差别。",
+          "图表即使数据准确，若刻度被选来夸大细微变化，仍可能误导人。",
+          "单个戏剧性故事能扭曲风险感知，因为生动事件比常见事件更容易被记住。",
+          "简单检查，如读完标题之外的内容并比较两篇独立报道，能避免许多不必要错误。"
+        ]
+      },
+      {
+        "text": "Yet individual vigilance has limits, because no citizen has time to investigate every important issue from the beginning. Healthy societies therefore depend on institutions that earn trust through consistent behavior rather than slogans. Independent courts, transparent budgets, and professional newsrooms reduce the burden on ordinary people. When institutions hide mistakes, they do not protect their reputation; they hand the field to conspiracy theories. Admitting uncertainty and correcting errors openly can strengthen credibility, even though it feels risky in the short term.",
+        "zh": [
+          "然而个人警惕有极限，因为没有公民有时间从头调查每个重要议题。",
+          "因此健康社会依赖那些以一致行为而非口号赢得信任的制度。",
+          "独立法庭、透明预算和专业新闻编辑室减轻了普通人的负担。",
+          "当制度隐瞒错误，它们并未保护声誉，反而把阵地交给阴谋论。",
+          "承认不确定性并公开纠错能增强公信力，尽管短期看似冒险。"
+        ]
+      },
+      {
+        "text": "Uncertainty also affects how we argue with people who disagree with us. If we treat every disagreement as evidence of stupidity or evil, compromise becomes almost impossible. A better approach is to ask which shared facts are accepted, where interpretations diverge, and what evidence would change each side's view. This method rarely produces instant agreement, but it can prevent disagreement from turning into hostility. Democracy is designed for people who disagree, and it works best when citizens remain curious about why others see the world differently.",
+        "zh": [
+          "不确定性也影响我们如何与意见不同者争论。",
+          "如果把每次分歧都当作愚蠢或邪恶的证据，妥协就几乎不可能。",
+          "更好的方式是询问双方接受哪些共同事实、解释在何处分歧，以及什么证据会改变各自看法。",
+          "这种方法很少带来即时一致，却能防止分歧演变为敌意。",
+          "民主本为意见不同的人设计，当公民对他人为何有不同世界观保持好奇时，它运作得最好。"
+        ]
+      },
+      {
+        "text": "Living with uncertainty does not require cynicism, nor does it demand blind faith in experts. It asks us to hold beliefs firmly enough to act and loosely enough to revise them when evidence changes. It encourages institutions to publish what they know, admit what they do not know, and explain how they decide. It also asks schools to teach students how to weigh evidence, understand probability, and tolerate complexity. In an age of noisy certainty, the most valuable citizens may be those who can say, with calm honesty, I am not sure yet, and here is how we can find out.",
+        "zh": [
+          "与不确定性共处不需要愤世嫉俗，也不需要对专家盲目信任。",
+          "它要求我们既坚定到足以行动，又灵活到在证据变化时修正信念。",
+          "它鼓励制度公布已知、承认未知，并解释如何决策。",
+          "它还要求学校教学生如何权衡证据、理解概率并容忍复杂性。",
+          "在喧嚣确定的时代，最有价值的公民或许是那些能平静诚实地说出“我还不确定，但我们可以这样查清”的人。"
+        ]
+      }
     ]
   }
 ];

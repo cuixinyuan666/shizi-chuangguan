@@ -135,7 +135,11 @@
       var k = normalizeWord(k0);
       if (!k || dict[k]) return;
       var a = supp[k0] || [];
-      dict[k] = { w: k0, us: a[0] || "", uk: a[1] || "", zh: a[2] || [] };
+      if (a && !Array.isArray(a) && typeof a === "object") {
+        dict[k] = { w: a.w || k0, us: a.us || "", uk: a.uk || "", zh: a.zh || [] };
+      } else {
+        dict[k] = { w: k0, us: a[0] || "", uk: a[1] || "", zh: a[2] || [] };
+      }
     });
     dictReady = true;
   }
@@ -271,12 +275,97 @@
     for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
     return null;
   }
+  // ---------- 自动分句与长篇文章规范化（v2.34）----------
+  // 兼容两种文章格式：
+  // 1) 精读短文：paras = [ [ [英文句, 中文句], ... ], ... ]
+  // 2) 长篇精读：paras = [ { text: "一整段英文，多句话", zh: ["第一句译文", "第二句译文", ...] }, ... ]
+  // 长篇段落不手工拆句，由 splitEnglishSentences() 按标点、引号与常见缩写自动识别每句话的范围。
+  var SENTENCE_ABBREV = {
+    mr: 1, mrs: 1, ms: 1, dr: 1, prof: 1, sr: 1, jr: 1, st: 1, vs: 1, etc: 1,
+    no: 1, fig: 1, inc: 1, ltd: 1, co: 1, dept: 1, univ: 1, approx: 1, mt: 1, ft: 1,
+    gen: 1, gov: 1, sen: 1, rep: 1, capt: 1, col: 1, lt: 1, sgt: 1, rev: 1, hon: 1,
+    est: 1, al: 1, ed: 1, eds: 1, vol: 1, pp: 1, ch: 1, sec: 1
+  };
+  function isSentenceAbbrev(rawWord) {
+    var raw = String(rawWord || "");
+    var w = raw.toLowerCase().replace(/^["'“‘(\[]+/, "");
+    if (!w) return false;
+    if (SENTENCE_ABBREV[w]) return true;
+    if (/^(?:[a-z]\.)+[a-z]$/.test(w)) return true; // U.S / e.g / i.e / p.m
+    if (/^[a-z]$/.test(w) && /[A-Z]/.test(raw)) return true; // 人名首字母 J. K.
+    return false;
+  }
+  function splitEnglishSentences(text) {
+    text = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
+    if (!text) return [];
+    var out = [];
+    var start = 0, i = 0, n = text.length;
+    var ENDERS = ".!?…。！？";
+    while (i < n) {
+      var ch = text.charAt(i);
+      if (ENDERS.indexOf(ch) < 0) { i++; continue; }
+      // 3.14、10.30 这类数字中的点不视为句末
+      if (ch === "." && i > 0 && /\d/.test(text.charAt(i - 1)) && i + 1 < n && /\d/.test(text.charAt(i + 1))) {
+        i++; continue;
+      }
+      // Mr. / Dr. / U.S. / e.g. 等缩写点不视为句末
+      if (ch === ".") {
+        var ws = i;
+        while (ws > start && !/\s/.test(text.charAt(ws - 1))) ws--;
+        if (isSentenceAbbrev(text.slice(ws, i))) { i++; continue; }
+      }
+      var j = i + 1;
+      while (j < n && ENDERS.indexOf(text.charAt(j)) >= 0) j++;
+      // 把句末标点后的引号、括号一起算进本句范围
+      while (j < n && "\"'”’)]}".indexOf(text.charAt(j)) >= 0) j++;
+      var k = j;
+      while (k < n && /\s/.test(text.charAt(k))) k++;
+      var next = k < n ? text.charAt(k) : "";
+      var boundary = (k >= n) || !/[a-z]/.test(next);
+      if (ch === "." && k < n && /[a-z]/.test(next)) boundary = false;
+      if (boundary) {
+        var seg = text.slice(start, j).trim();
+        if (seg) out.push(seg);
+        start = k;
+        i = k;
+        continue;
+      }
+      i = j;
+    }
+    var rest = text.slice(start).trim();
+    if (rest) out.push(rest);
+    return out;
+  }
+  function articleParaPairs(para) {
+    if (Array.isArray(para)) {
+      return para.filter(function (pair) { return Array.isArray(pair) && pair.length; });
+    }
+    if (para && typeof para === "object" && typeof para.text === "string") {
+      var sents = splitEnglishSentences(para.text);
+      var zhs = para.zh || [];
+      return sents.map(function (en, idx) {
+        return [en, zhs[idx] || ""];
+      });
+    }
+    return [];
+  }
+  function articleParas(a) {
+    return ((a && a.paras) || []).map(articleParaPairs).filter(function (p) { return p.length; });
+  }
+  function articleSentenceCount(a) {
+    var n = 0;
+    articleParas(a).forEach(function (p) { n += p.length; });
+    return n;
+  }
   function articleWordCount(a) {
     var n = 0;
-    (a.paras || []).forEach(function (p) {
-      p.forEach(function (s) { n += String(s[0] || "").split(/\s+/).filter(Boolean).length; });
+    articleParas(a).forEach(function (p) {
+      p.forEach(function (s) { n += String((s && s[0]) || "").split(/\s+/).filter(Boolean).length; });
     });
     return n;
+  }
+  function articleMinutes(a) {
+    return Math.max(1, Math.round(articleWordCount(a) / 130));
   }
   function readArticleCount(level) {
     var n = 0;
@@ -449,30 +538,38 @@
   function renderArticles(body) {
     var list = articlesFor(state.level);
     var read = readArticleCount(state.level);
+    var longCount = list.filter(function (a) { return !!a.long; }).length;
     var html = dashboardHtml();
     html += '<div class="cet-section-head">' +
       '<div><h3>' + LEVEL_NAMES[state.level] + ' · 双语精读</h3>' +
-      '<p>' + list.length + ' 篇原创文章 · 点词发音/释义 · 全文与逐句翻译</p></div>' +
+      '<p>' + list.length + ' 篇原创文章' + (longCount ? '（含 ' + longCount + ' 篇长篇）' : '') + ' · 点词发音/释义 · 自动分句与整句朗读</p></div>' +
       '<span class="cet-pill">已读 ' + read + '/' + list.length + '</span></div>';
     html += '<div class="cet-article-list">';
     list.forEach(function (a) {
       var isRead = !!state.profile.readArticles[a.id];
       var wc = articleWordCount(a);
-      html += '<button type="button" class="cet-article-card" data-action="open-article" data-id="' + esc(a.id) + '">' +
+      var sc = articleSentenceCount(a);
+      var mins = articleMinutes(a);
+      html += '<button type="button" class="cet-article-card' + (a.long ? ' is-long' : '') + '" data-action="open-article" data-id="' + esc(a.id) + '">' +
         '<span class="cet-art-icon">' + esc(a.icon || "📖") + '</span>' +
         '<span class="cet-art-main">' +
           '<span class="cet-art-top"><b class="cet-art-title">' + esc(a.title) + '</b>' +
+            (a.long ? '<span class="cet-read-tag long">长篇</span>' : '') +
             (isRead ? '<span class="cet-read-tag">已读</span>' : '') + '</span>' +
           '<span class="cet-art-zh">' + esc(a.titleZh) + '</span>' +
           '<span class="cet-art-desc">' + esc(a.desc || "") + '</span>' +
           '<span class="cet-art-meta"><span class="cet-chip">' + esc(a.topic) + '</span>' +
-            '<span class="cet-chip">' + wc + ' 词</span><span class="cet-chip">逐句译文</span></span>' +
+            '<span class="cet-chip">' + wc + ' 词</span>' +
+            (a.long
+              ? '<span class="cet-chip cet-chip-long">' + sc + ' 句 · 约 ' + mins + ' 分钟</span>'
+              : '<span class="cet-chip">逐句译文</span>') +
+          '</span>' +
         '</span>' +
         '<span class="cet-art-arrow">›</span>' +
       '</button>';
     });
     html += '</div>';
-    html += '<div class="cet-foot-note">📚 每篇含全文翻译与逐句翻译；点击任意英文单词可听发音、看音标和中文释义</div>';
+    html += '<div class="cet-foot-note">📚 每篇含全文翻译与逐句翻译；点英文单词可听发音、看音标和中文释义；点句内空白处或「🔊 读整句」可自动识别整句范围并朗读</div>';
     body.innerHTML = html;
   }
 
@@ -492,43 +589,53 @@
 
   // ---------- 整句朗读（v2.33）----------
   var activeSentenceSpeech = null;
-  function resetSentenceBtn(btn) {
-    if (!btn) return;
-    btn.classList.remove("speaking");
-    btn.textContent = "🔊 读整句";
-    btn.setAttribute("aria-label", "朗读整句");
+  function clearSentenceHighlight(block) {
+    if (block && block.classList) block.classList.remove("reading");
+  }
+  function resetSentenceBtn(btn, block) {
+    if (btn) {
+      btn.classList.remove("speaking");
+      btn.textContent = "🔊 读整句";
+      btn.setAttribute("aria-label", "朗读整句");
+    }
+    clearSentenceHighlight(block);
   }
   function stopSentenceSpeech(stopAudio) {
     var cur = activeSentenceSpeech;
     activeSentenceSpeech = null;
     if (cur) {
       if (cur.timer) { clearTimeout(cur.timer); cur.timer = null; }
-      resetSentenceBtn(cur.btn);
+      resetSentenceBtn(cur.btn, cur.block);
     }
     if (stopAudio && window.stopSpeaking) { try { window.stopSpeaking(); } catch (e) {} }
   }
-  function speakSentenceText(text, btn) {
+  function speakSentenceText(text, btn, block) {
     text = String(text || "").replace(/\s+/g, " ").trim();
     if (!text) { showToast("这一句暂时没有可朗读的内容"); return; }
     if (window.isSoundOn && !window.isSoundOn()) {
       showToast("声音已关闭，先点右上角 🔊 打开声音哦");
       return;
     }
+    if (!block && btn && btn.closest) block = btn.closest(".cet-sentence-block");
+    if (!btn && block && block.querySelector) btn = block.querySelector(".cet-sent-speak");
     if (activeSentenceSpeech && activeSentenceSpeech.btn === btn) {
       stopSentenceSpeech(true);
       return;
     }
     stopSentenceSpeech(true);
-    var session = { btn: btn, text: text, timer: null };
+    var session = { btn: btn, block: block, text: text, timer: null };
     activeSentenceSpeech = session;
-    btn.classList.add("speaking");
-    btn.textContent = "⏹ 停止";
-    btn.setAttribute("aria-label", "停止朗读整句");
+    if (block && block.classList) block.classList.add("reading");
+    if (btn) {
+      btn.classList.add("speaking");
+      btn.textContent = "⏹ 停止";
+      btn.setAttribute("aria-label", "停止朗读整句");
+    }
     function finish(success) {
       if (activeSentenceSpeech !== session) return;
       if (session.timer) { clearTimeout(session.timer); session.timer = null; }
       activeSentenceSpeech = null;
-      resetSentenceBtn(btn);
+      resetSentenceBtn(btn, block);
       if (!success) showToast("整句朗读暂时不可用，请检查网络或系统语音");
     }
     if (!window.speakEnglish) { finish(false); return; }
@@ -548,7 +655,10 @@
     var list = articlesFor(state.level);
     var num = 0;
     list.forEach(function (x, i) { if (x.id === a.id) num = i + 1; });
+    var paras = articleParas(a);
     var wc = articleWordCount(a);
+    var sc = articleSentenceCount(a);
+    var mins = articleMinutes(a);
     var on = state.showSentenceZh;
     var html = '<div class="cet-reader-top">' +
       '<button type="button" class="cet-back-link" data-action="back-articles">‹ 文章列表</button>' +
@@ -556,23 +666,32 @@
     html += '<article class="cet-article-reader">' +
       '<div class="cet-article-hero"><div class="cet-hero-icon">' + esc(a.icon || "📖") + '</div>' +
       '<div class="cet-hero-text"><h2>' + esc(a.title) + '</h2><p>' + esc(a.titleZh) + '</p>' +
-      '<div class="cet-art-meta"><span class="cet-chip">' + esc(a.topic) + '</span><span class="cet-chip">' + wc + ' 词</span><span class="cet-chip">' + a.paras.length + ' 段</span></div></div></div>';
+      '<div class="cet-art-meta"><span class="cet-chip">' + esc(a.topic) + '</span>' +
+        (a.long ? '<span class="cet-chip cet-chip-long">长篇 · 约 ' + mins + ' 分钟</span>' : '') +
+        '<span class="cet-chip">' + wc + ' 词</span><span class="cet-chip">' + paras.length + ' 段 · ' + sc + ' 句</span></div></div></div>';
     html += '<div class="cet-reader-tools">' +
       '<button type="button" class="cet-tool-btn' + (on ? " on" : "") + '" data-action="toggle-zh">' + (on ? "▣" : "▢") + ' 逐句译文：' + (on ? "开" : "关") + '</button>' +
-      '<button type="button" class="cet-tool-btn" data-action="full-trans">🌐 全文翻译</button></div>';
+      '<button type="button" class="cet-tool-btn" data-action="full-trans">🌐 全文翻译</button>' +
+      '<span class="cet-auto-chip" aria-label="已自动识别句子数量">✨ 自动分句 · 共 ' + sc + ' 句</span></div>';
     html += '<div class="cet-article-body">';
-    (a.paras || []).forEach(function (para) {
-      html += '<div class="cet-para">';
-      para.forEach(function (pair) {
-        html += '<div class="cet-sentence-block"><div class="cet-sentence-row"><div class="cet-sentence">' + renderEnglishTokens(pair[0]) + '</div>' +
-          '<button type="button" class="cet-sent-speak" data-action="speak-sentence" aria-label="朗读整句">🔊 读整句</button></div>';
-        if (on) html += '<div class="cet-sent-zh">' + esc(pair[1]) + '</div>';
+    var globalIdx = 0;
+    paras.forEach(function (pairs, pIdx) {
+      html += '<div class="cet-para" data-para-index="' + pIdx + '">';
+      pairs.forEach(function (pair, sIdx) {
+        var n = globalIdx + 1;
+        html += '<div class="cet-sentence-block" id="cetSent' + pIdx + '_' + sIdx + '" data-sentence-index="' + globalIdx + '" data-sentence-text="' + esc(pair[0]) + '">' +
+          '<div class="cet-sentence-row">' +
+            '<div class="cet-sentence" data-action="speak-sentence" aria-label="朗读第 ' + n + ' 句">' + renderEnglishTokens(pair[0]) + '</div>' +
+            '<button type="button" class="cet-sent-speak" data-action="speak-sentence" aria-label="朗读第 ' + n + ' 句">🔊 读整句</button>' +
+          '</div>';
+        if (on) html += '<div class="cet-sent-zh">' + esc(pair[1] || "") + '</div>';
         html += '</div>';
+        globalIdx++;
       });
       html += '</div>';
     });
     html += '</div>';
-    html += '<div class="cet-reader-tip">💡 点击句子右侧「🔊 读整句」：整句朗读；点击任意英文单词：听发音 + 音标 + 中文释义。四六级模块点词后约 60 秒会弹出单词小测，答对才能继续。</div>';
+    html += '<div class="cet-reader-tip">💡 自动分句已识别每句话的范围：点击句子中的空白标点或右侧「🔊 读整句」可整句朗读，正在朗读的句子会高亮；点击英文单词可听发音、看音标与中文释义（词义与整句朗读互斥，点词会停止整句）。四六级模块点词后约 60 秒会弹出单词小测，答对才能继续。</div>';
     html += '</article>';
     body.innerHTML = html;
   }
@@ -606,8 +725,8 @@
     if (!a) return;
     $("cetTransTitle").textContent = a.title + " · " + a.titleZh;
     var html = "";
-    (a.paras || []).forEach(function (para, idx) {
-      html += '<div class="cet-trans-para"><span class="cet-trans-no">' + (idx + 1) + '</span>' + para.map(function (s) { return esc(s[1]); }).join("") + '</div>';
+    articleParas(a).forEach(function (para, idx) {
+      html += '<div class="cet-trans-para"><span class="cet-trans-no">' + (idx + 1) + '</span>' + para.map(function (s) { return esc(s[1] || ""); }).join("") + '</div>';
     });
     $("cetTransBody").innerHTML = html;
     $("cetTransModal").classList.remove("hidden");
@@ -1115,11 +1234,12 @@
       if ($("cetBody")) $("cetBody").scrollTop = top;
       return;
     }
-    if (action === "full-trans") { openTransModal(); return; }
+    if (action === "full-trans") { stopSentenceSpeech(true); openTransModal(); return; }
     if (action === "speak-sentence") {
       var blk = el.closest ? el.closest(".cet-sentence-block") : null;
       var sEl = blk ? blk.querySelector(".cet-sentence") : null;
-      speakSentenceText(sEl ? sEl.textContent : "", el);
+      var speakBtn = blk ? blk.querySelector(".cet-sent-speak") : null;
+      speakSentenceText(sEl ? sEl.textContent : "", speakBtn || el, blk);
       return;
     }
     if (action === "goto-tab") { switchTab(el.getAttribute("data-tab")); return; }
@@ -1221,6 +1341,10 @@
     formatPhon: formatPhon,
     recordQuizResult: recordQuizResult,
     normalizeWord: normalizeWord,
+    splitEnglishSentences: splitEnglishSentences,
+    articleParas: articleParas,
+    articleSentenceCount: articleSentenceCount,
+    articleMinutes: articleMinutes,
     getLevel: function () { return state.level; },
     getProfile: function () { return state.profile; },
     getWords: function () { return state.words; },

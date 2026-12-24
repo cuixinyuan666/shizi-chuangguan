@@ -508,6 +508,8 @@ body.tv-mode .cet-hero-text h2 { font-size: clamp(18px, 1.6vw, 30px); }
 body.tv-mode .cet-hero-text p { font-size: clamp(11px, .95vw, 18px); }
 body.tv-mode .cet-reader-tools { gap: 8px; margin: 8px 0; }
 body.tv-mode .cet-tool-btn { font-size: clamp(11px, .95vw, 18px); padding: clamp(8px, .75vw, 14px); border-radius: 11px; }
+body.tv-mode .cet-auto-chip { flex: 0 0 auto; font-size: clamp(11px, .9vw, 17px); padding: 5px 11px; }
+body.tv-mode .cet-read-tag.long, body.tv-mode .cet-chip-long { color: #ffd27a; }
 body.tv-mode .cet-article-body { gap: var(--tv-gap); }
 body.tv-mode .cet-para { padding: clamp(12px, 1.2vw, 22px); border-radius: clamp(14px, 1.2vw, 22px); }
 body.tv-mode .cet-sentence-block { padding-bottom: 10px; margin-bottom: 10px; }
@@ -1086,6 +1088,9 @@ body.tv-mode .cet-reader-pos { font-size: clamp(17px, 1.15vw, 24px); }
 body.tv-mode .cet-hero-text h2 { font-size: clamp(28px, 2vw, 40px); }
 body.tv-mode .cet-hero-text p { font-size: clamp(18px, 1.25vw, 26px); }
 body.tv-mode .cet-tool-btn { font-size: clamp(19px, 1.3vw, 28px); padding: clamp(11px, 1.4vh, 16px); }
+body.tv-mode .cet-auto-chip { font-size: clamp(17px, 1.15vw, 24px); padding: 7px 14px; }
+body.tv-mode .cet-read-tag.long, body.tv-mode .cet-chip-long { color: #ffd27a; }
+body.tv-mode .cet-sentence-block.reading .cet-sentence { background: rgba(90, 167, 255, .18); outline: 3px solid rgba(110, 180, 255, .62); outline-offset: 6px; }
 body.tv-mode .cet-sentence { font-size: clamp(27px, 2vw, 40px); line-height: 1.8; }
 body.tv-mode .cet-sent-zh { font-size: clamp(21px, 1.5vw, 30px); line-height: 1.65; }
 body.tv-mode .cet-word-main { font-size: clamp(54px, 4vw, 84px); }
