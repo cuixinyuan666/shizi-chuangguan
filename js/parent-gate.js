@@ -137,9 +137,21 @@
     box.id = "gateProgressBox";
     box.className = "gate-progress-box";
     box.innerHTML =
-      '<div class="gate-pg-head"><span class="gate-pg-title">🎁 看视频 / 玩游戏 · 奖励进度</span><span id="gatePgHint" class="gate-pg-hint"></span></div>' +
-      '<div class="gate-pg-row"><span class="gate-pg-label">📖 学习</span><span class="gate-pg-track"><i id="gatePgStudy"></i></span><b id="gatePgStudyTxt"></b></div>' +
-      '<div class="gate-pg-row"><span class="gate-pg-label">✅ 答对</span><span class="gate-pg-track"><i id="gatePgRight"></i></span><b id="gatePgRightTxt"></b></div>';
+      '<button id="gatePgToggle" type="button" class="gate-pg-toggle" aria-expanded="false" aria-controls="gatePgDetails">' +
+        '<span class="gate-pg-badge">🎁 奖励进度</span>' +
+        '<span id="gatePgSummary" class="gate-pg-summary"></span>' +
+        '<span class="gate-pg-caret" aria-hidden="true">▾</span>' +
+      '</button>' +
+      '<div id="gatePgDetails" class="gate-pg-details">' +
+        '<p id="gatePgHint" class="gate-pg-hint"></p>' +
+        '<div class="gate-pg-row"><span class="gate-pg-label">📖 学习</span><span class="gate-pg-track"><i id="gatePgStudy"></i></span><b id="gatePgStudyTxt"></b></div>' +
+        '<div class="gate-pg-row"><span class="gate-pg-label">✅ 答对</span><span class="gate-pg-track"><i id="gatePgRight"></i></span><b id="gatePgRightTxt"></b></div>' +
+      '</div>';
+    var toggle = box.querySelector("#gatePgToggle");
+    if (toggle) toggle.addEventListener("click", function () {
+      var open = box.classList.toggle("expanded");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
     return box;
   }
   function mountBox(name) {
@@ -171,7 +183,21 @@
     if (b) b.style.width = pct(st.rightPct);
     setTxt("gatePgStudyTxt", st.studyMin <= 0 ? "未设时长" : (Math.floor(st.studySec / 60) + "/" + st.studyMin + " 分"));
     setTxt("gatePgRightTxt", st.rightCount + "/" + st.rightGoal + " 题");
-    if (box) box.classList.toggle("gate-unlocked", !!st.unlocked);
+    if (box) {
+      var unlockedNow = !!(st.active && st.unlocked);
+      var wasUnlocked = box.classList.contains("gate-unlocked");
+      box.classList.toggle("gate-unlocked", unlockedNow);
+      // 仅在「刚达标」时自动展开一次；平时保持紧凑徽章，用户点击才展开
+      if (unlockedNow && !wasUnlocked) box.classList.add("expanded");
+      var sum = $("gatePgSummary");
+      if (sum) {
+        var sTxt = st.studyMin <= 0 ? "" : ("学习 " + Math.floor(st.studySec / 60) + "/" + st.studyMin + " 分");
+        var rTxt = "答对 " + st.rightCount + "/" + st.rightGoal + " 题";
+        sum.textContent = !st.active ? "未开启门槛" : (unlockedNow ? "🎉 奖励已到账" : (sTxt ? sTxt + " · " + rTxt : rTxt));
+      }
+      var tg = $("gatePgToggle");
+      if (tg) tg.setAttribute("aria-expanded", box.classList.contains("expanded") ? "true" : "false");
+    }
     // 首页进度提示
     var home = $("gateHomeTip");
     if (home) {
@@ -496,7 +522,7 @@
       '<h3 id="pinTitle">🔒 家长验证</h3>' +
       '<p id="pinDesc" class="pin-desc">请输入 4 位家长密码</p>' +
       '<div id="pinDots" class="pin-dots"><i></i><i></i><i></i><i></i></div>' +
-      '<input id="pinInput" class="pin-input" type="text" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="4 位数字密码" />' +
+      '<input id="pinInput" class="pin-input" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 位数字" aria-label="4 位数字密码" />' +
       '<div id="pinKeypad" class="pin-keypad" role="group" aria-label="数字键盘">' + keys + '</div>' +
       '<p id="pinErr" class="pin-err"></p>' +
       '<div class="pin-actions"><button id="pinCancel" class="small-btn" type="button">取消</button>' +
@@ -575,13 +601,13 @@
   function pinLabel() {
     var e = pinEls();
     if (pinMode === "first") {
-      e.title.textContent = "🔐 首次设置家长密码";
-      e.desc.textContent = pinStage === 0 ? "请设置 4 位数字密码（孩子不能改设置）" : "再输一次，确认刚才的 4 位密码";
+      e.title.textContent = pinStage === 0 ? "设置家长密码 · 1/2" : "确认家长密码 · 2/2";
+      e.desc.textContent = pinStage === 0 ? "设置 4 位数字密码，保护学习设置和家长控制" : "请再输入一次刚才的 4 位数字";
     } else if (pinMode === "change") {
-      e.title.textContent = "🔑 修改家长密码";
+      e.title.textContent = "修改家长密码";
       e.desc.textContent = ["请输入旧的 4 位密码", "请输入新的 4 位密码", "再输一次新密码确认"][pinStage] || "";
     } else {
-      e.title.textContent = "🔒 家长验证";
+      e.title.textContent = "家长验证";
       e.desc.textContent = "请输入 4 位家长密码，才能打开设置";
     }
     e.err.textContent = pinErr || "";

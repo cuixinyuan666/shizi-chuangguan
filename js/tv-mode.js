@@ -56,14 +56,12 @@
     tvGoWrongBook: { left: "tvGoReview", up: "tvGoCet46", right: null, down: null }
   };
   var HOME_NAV = {
-    startReadBtn: { right: "homeReviewBtn", down: "startQuizHomeBtn", left: null, up: "settingsBtn" },
-    startQuizHomeBtn: { right: "homeWrongBookBtn", left: null, up: "startReadBtn", down: "homeGoEnglish" },
-    homeGoEnglish: { right: "homeGoGeneral", left: null, up: "startQuizHomeBtn", down: "homeGoCet46" },
-    homeGoGeneral: { right: "homeMixedBtn", left: "homeGoEnglish", up: "startQuizHomeBtn", down: "homeGoCet46" },
-    homeReviewBtn: { left: "startReadBtn", right: "homeMixedBtn", down: "homeWrongBookBtn", up: "settingsBtn" },
-    homeWrongBookBtn: { left: "startQuizHomeBtn", right: "homeMixedBtn", up: "homeReviewBtn", down: "homeGoCet46" },
-    homeMixedBtn: { left: "homeWrongBookBtn", right: null, up: "homeReviewBtn", down: "homeGoCet46" },
-    homeGoCet46: { up: "homeWrongBookBtn", left: null, right: null }
+    startReadBtn: { down: "startQuizHomeBtn", up: "settingsBtn" },
+    startQuizHomeBtn: { up: "startReadBtn", down: "homeReviewBtn" },
+    homeReviewBtn: { up: "startQuizHomeBtn", down: "homeWrongBookBtn" },
+    homeWrongBookBtn: { up: "homeReviewBtn", down: "homeMixedBtn" },
+    homeMixedBtn: { up: "homeReviewBtn", down: "homeGoCet46" },
+    homeGoCet46: { up: "homeMixedBtn" }
   };
 
   function compatEmojiTree(root) {
@@ -1360,7 +1358,7 @@
     if (id === "tvGoChinese") { var b = $("startReadBtn"); if (b) b.click(); return; }
     if (id === "tvGoMath") { var nm = $("navMath"); if (nm) nm.click(); else if (window.showMathScreen) window.showMathScreen(); return; }
     if (id === "tvGoEnglish") { var ne = $("navEnglish"); if (ne) ne.click(); else if (window.showEnglishScreen) window.showEnglishScreen(); return; }
-    if (id === "tvGoGeneral") { var g = $("homeGoGeneral"); if (g) g.click(); return; }
+    if (id === "tvGoGeneral") { var ng = $("navGeneral"); if (ng) ng.click(); else if (window.showGeneralScreen) window.showGeneralScreen(); return; }
     if (id === "tvGoMixed") { var m = $("homeMixedBtn"); if (m) m.click(); return; }
     if (id === "tvGoCet46") { var c = $("homeGoCet46"); if (c) c.click(); return; }
     if (id === "tvGoReview") { var r = $("homeReviewBtn"); if (r) r.click(); return; }

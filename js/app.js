@@ -187,6 +187,8 @@
     if (name !== "general" && window.GeneralApp && window.GeneralApp.leave) window.GeneralApp.leave();
     if (name !== "cet46" && window.Cet46App && window.Cet46App.leave) window.Cet46App.leave();
     document.body.classList.toggle("cet46-mode", name === "cet46");
+    // v2.37：阅读 / 答题沉浸模式（隐藏底部导航，保留页面内返回/退出按钮）
+    document.body.classList.toggle("immersive-mode", name === "reader" || name === "quiz");
     SCREENS.forEach(function (s) {
       var el = $(s + "-screen");
       if (el) el.classList.toggle("active", s === name);

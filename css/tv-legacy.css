@@ -7593,3 +7593,36 @@ body.tv-mode #home-screen.active .tv-home-grid > .tv-tile { min-height: 108px; }
 body.tv-mode #home-screen.active .tv-home-util { flex: 0 0 auto; }
 
 }
+
+/* ============ v2.37 电视端设计优化：高对比副标题 / 底部工具栏反色焦点 / 折叠奖励进度大字号 ============ */
+body.tv-mode .tv-tile-text small { color: #6b4518; }
+body.tv-mode .tv-tile.tile-math .tv-tile-text small { color: #1f4b73; }
+body.tv-mode .tv-tile.tile-english .tv-tile-text small { color: #3f2f7a; }
+body.tv-mode .tv-tile.tile-general .tv-tile-text small { color: #205638; }
+body.tv-mode .tv-tile.tile-mixed .tv-tile-text small { color: #7a332d; }
+body.tv-mode .tv-tile.tile-cet .tv-tile-text small { color: #ffd98a; }
+body.tv-mode .tv-home-stats { color: #6b4518; }
+body.tv-mode .tv-home-title { color: #4d2707; }
+body.tv-mode .tv-util-btn { min-height: 64px; min-height: clamp(60px, 7.4vh, 92px); color: #55300d; }
+body.tv-mode .tv-util-sub { font-size: 16px; color: #6b4518; }
+body.tv-mode .tv-util-btn:focus {
+  background: #5a2f09 !important;
+  color: #fff8ee !important;
+  border-color: #ffb454 !important;
+  box-shadow: 0 0 0 4px #fff, 0 0 0 9px #ff9d2e, 0 0 30px rgba(255, 157, 46, .7) !important;
+}
+body.tv-mode .tv-util-btn:focus .tv-util-sub { color: #ffe4bd !important; }
+body.tv-mode .tv-gate-tip { color: #7a3b05; font-size: 20px; }
+
+/* 答题页奖励进度：电视端保持大字与可展开细节 */
+body.tv-mode .gate-progress-box { flex: 0 0 auto; padding: 0; margin: 0 0 8px; border-radius: 20px; border-width: 2px; overflow: hidden; }
+body.tv-mode #quiz-screen.active { overflow-y: auto; }
+body.tv-mode .gate-pg-toggle { min-height: 64px; padding: 10px 24px; gap: 14px; }
+body.tv-mode .gate-pg-badge,
+body.tv-mode .gate-pg-summary { font-size: 21px; color: #55300d; }
+body.tv-mode .gate-pg-caret { font-size: 21px; color: #55300d; }
+body.tv-mode .gate-pg-details { padding: 0 24px 16px; }
+body.tv-mode .gate-pg-details .gate-pg-hint { font-size: 18px; line-height: 1.45; color: #55300d; margin-bottom: 10px; }
+body.tv-mode .gate-pg-row { font-size: 18px; }
+body.tv-mode .gate-pg-row b { font-size: 18px; color: #55300d; }
+body.tv-mode .gate-pg-toggle:focus { outline: 4px solid #ff9d2e; outline-offset: -4px; }
