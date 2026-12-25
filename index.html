@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <!-- 必须：去掉 Referer，否则百度 TTS 反盗链返回空内容，备用发音源全部失效 -->
   <meta name="referrer" content="no-referrer" />
-  <meta name="app-version" content="2.43.0" />
+  <meta name="app-version" content="2.44.0" />
   <meta name="description" content="小学识字、1~6 年级英语、数学专项与常识练习，以及独立的四六级成人学习模块：点字发音、点词翻译、双语精读、艾宾浩斯背词与智能复习。" />
   <title>恩维安安</title>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -609,6 +609,7 @@
     <div id="cetWordCtx" class="cet-word-ctx"></div>
     <div class="cet-modal-actions">
       <button id="cetWordSpeak" class="cet-btn-primary" type="button">🔊 听发音</button>
+      <button id="cetWordQuiz" class="cet-btn-ghost" type="button">📝 测一测</button>
       <button id="cetWordClose2" class="cet-btn-ghost" type="button">关闭</button>
     </div>
   </div>
@@ -627,10 +628,11 @@
   </div>
 </div>
 
-<!-- 四六级专用：点词后约 60 秒单词小测（答对才可点“继续学习”关闭） -->
+<!-- 四六级专用：可选单词小测（由词义弹窗「测一测」手动打开，不限时、可随时关闭） -->
 <div id="cetQuizModal" class="cet-modal cet-quiz-modal hidden" role="dialog" aria-modal="true" aria-label="四六级单词小测">
   <div class="cet-modal-card cet-quiz-card">
-    <div class="cet-quiz-badge">⏰ 四六级 · 单词小测</div>
+    <button id="cetQuizClose" class="cet-modal-x" type="button" aria-label="关闭">✕</button>
+    <div class="cet-quiz-badge">📝 四六级 · 单词小测</div>
     <div class="cet-quiz-question">这个单词是什么意思？</div>
     <div id="cetQuizWord" class="cet-quiz-word"></div>
     <div id="cetQuizTip" class="cet-quiz-tip">选一选正确的中文释义</div>
@@ -711,7 +713,7 @@
     <div id="appUpdateBox" class="parent-box update-box">
       <div class="parent-box-title">🔄 应用更新</div>
       <div class="update-head">
-        <span id="updateCurrent">当前版本：v2.43.0</span>
+        <span id="updateCurrent">当前版本：v2.44.0</span>
         <span id="updateBadge" class="update-badge hidden">有新版本</span>
       </div>
       <p id="updateStatus" class="field-tip update-status" aria-live="polite">点击「检查更新」获取最新版本；有新版本时可直接在应用内下载安装。</p>
@@ -727,7 +729,7 @@
       </label>
     </div>
     <p class="field-tip">换手机/重装前可先导出备份；导入后页面会自动刷新。</p>
-    <p class="version-tag settings-about">恩维安安快乐学习 · v2.43.0<br>手机版 + Android TV 遥控器横屏版（兼容 Android 6+ 老电视）</p>
+    <p class="version-tag settings-about">恩维安安快乐学习 · v2.44.0<br>手机版 + Android TV 遥控器横屏版（兼容 Android 6+ 老电视）</p>
     <div class="modal-actions">
       <button id="settingsCancel" class="ghost-btn">取消</button>
       <button id="settingsSave" class="big-btn small">保存</button>

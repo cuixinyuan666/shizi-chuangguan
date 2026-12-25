@@ -1,7 +1,7 @@
 /* =========================================================
    四六级 · 成人独立学习模块（v2.20）
    独立界面 / 独立 cet46_ 存储 / CET4+CET6 离线词库 / 原创双语文章
-   点词发音+中文释义 / 先测后学 / 艾宾浩斯间隔复习 / 每日计划
+   点词发音+中文释义 / 先测后学 / 自由学习与复习（不限数量/次数/时间）
    ========================================================= */
 (function () {
   "use strict";
@@ -20,7 +20,6 @@
     60 * 24 * 60 * 60 * 1000
   ];
   var STAGE_LABELS = ["10分钟", "1天", "2天", "4天", "7天", "15天", "30天", "60天"];
-  var DAILY_OPTIONS = [10, 20, 30, 50];
   var LEVEL_NAMES = { cet4: "CET-4 四级", cet6: "CET-6 六级" };
 
   var dict = null;
@@ -147,7 +146,7 @@
   // ---------- 本地存储（只使用 cet46_ 前缀） ----------
   function defaultProfile() {
     return {
-      version: 1, level: "cet4", dailyNew: 20,
+      version: 1, level: "cet4",
       studyDays: {}, readArticles: {}, quizStats: { right: 0, wrong: 0 }
     };
   }
@@ -159,7 +158,6 @@
         var parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object") {
           p.level = parsed.level === "cet6" ? "cet6" : "cet4";
-          p.dailyNew = DAILY_OPTIONS.indexOf(Number(parsed.dailyNew)) >= 0 ? Number(parsed.dailyNew) : 20;
           p.studyDays = parsed.studyDays && typeof parsed.studyDays === "object" ? parsed.studyDays : {};
           p.readArticles = parsed.readArticles && typeof parsed.readArticles === "object" ? parsed.readArticles : {};
           p.quizStats = parsed.quizStats && typeof parsed.quizStats === "object"
@@ -241,12 +239,15 @@
     });
     return count;
   }
+  // 不限复习时间：所有已学单词随时可复习，仅按建议到期时间排序
   function dueKeys() {
-    var now = Date.now();
     return Object.keys(state.words).filter(function (k) {
       var w = state.words[k];
-      return !!(w && w.dueAt && w.dueAt <= now && dict && dict[k]);
-    }).sort(function (a, b) { return (state.words[a].dueAt || 0) - (state.words[b].dueAt || 0); });
+      return !!(w && dict && dict[k]);
+    }).sort(function (a, b) {
+      var av = state.words[a].dueAt || 0, bv = state.words[b].dueAt || 0;
+      return av - bv;
+    });
   }
   function nextDueAt() {
     var now = Date.now();
@@ -483,7 +484,7 @@
   function syncHeader() {
     if (!state.profile) return;
     var hs = $("cetHeaderStat");
-    if (hs) hs.textContent = "今日 " + todayNewCount() + "/" + state.profile.dailyNew + " · 复习 " + dueKeys().length;
+    if (hs) hs.textContent = "今日已学 " + todayNewCount() + " · 可复习 " + dueKeys().length;
     var sb = $("cetSoundBtn");
     if (sb) {
       var on = window.isSoundOn ? window.isSoundOn() : true;
@@ -503,13 +504,12 @@
   }
   function dashboardHtml() {
     var today = todayNewCount();
-    var daily = state.profile.dailyNew;
     var due = dueKeys().length;
     var master = masteredCount();
     var streak = calcStreak();
     return '<div class="cet-dashboard">' +
-      '<button type="button" class="cet-dash-item" data-action="goto-tab" data-tab="words"><b>' + today + '<small>/' + daily + '</small></b><span>今日新词</span></button>' +
-      '<button type="button" class="cet-dash-item" data-action="goto-tab" data-tab="review"><b>' + due + '</b><span>待复习</span></button>' +
+      '<button type="button" class="cet-dash-item" data-action="goto-tab" data-tab="words"><b>' + today + '</b><span>今日已学</span></button>' +
+      '<button type="button" class="cet-dash-item" data-action="goto-tab" data-tab="review"><b>' + due + '</b><span>可复习</span></button>' +
       '<div class="cet-dash-item"><b>' + master + '</b><span>已掌握</span></div>' +
       '<div class="cet-dash-item"><b>' + streak + '<small>天</small></b><span>连续打卡</span></div>' +
       '</div>';
@@ -698,7 +698,7 @@
       html += '</div>';
     });
     html += '</div>';
-    html += '<div class="cet-reader-tip">💡 自动分句已识别每句话的范围：点击句子中的空白标点或右侧「🔊 读整句」可整句朗读，正在朗读的句子会高亮；点击英文单词可听发音、看音标与中文释义（词义与整句朗读互斥，点词会停止整句）。四六级模块点词后约 60 秒会弹出单词小测，答对才能继续。</div>';
+    html += '<div class="cet-reader-tip">💡 自动分句已识别每句话的范围：点击句子中的空白标点或右侧「🔊 读整句」可整句朗读，正在朗读的句子会高亮；点击英文单词可听发音、看音标与中文释义（词义与整句朗读互斥，点词会停止整句）。四六级学习不限单词数量、学习时长与复习次数；点词即看释义，想测一测可打开单词释义弹窗点击「测一测」。</div>';
     html += '</article>';
     body.innerHTML = html;
   }
@@ -718,8 +718,6 @@
     $("cetWordCtx").textContent = context ? "原句：" + context : "";
     $("cetWordModal").classList.remove("hidden");
     stopSentenceSpeech(false);
-    // 只在四六级点词触发发音时交给四六级 60 秒小测 tracker
-    if (window.Cet46Quiz && window.Cet46Quiz.track) window.Cet46Quiz.track(info.key || info.w);
     if (window.speakEnglish) window.speakEnglish(info.w);
   }
   function closeWordModal() {
@@ -749,8 +747,7 @@
     return keys.filter(function (k) { return !state.words[k] && dict[k]; });
   }
   function remainingNewCount() {
-    var dailyLeft = Math.max(0, state.profile.dailyNew - todayNewCount());
-    return Math.min(dailyLeft, unlearnedKeys().length);
+    return unlearnedKeys().length;
   }
   function prepareNewQuestion() {
     var ses = state.newSession;
@@ -769,9 +766,7 @@
     ses.correct = false;
   }
   function startNewSession() {
-    var dailyLeft = state.profile.dailyNew - todayNewCount();
-    if (dailyLeft <= 0) { showToast("今日新词计划已完成，去复习吧"); renderAll(); return; }
-    var queue = unlearnedKeys().slice(0, dailyLeft);
+    var queue = unlearnedKeys();
     if (!queue.length) { showToast("当前级别词库已全部学完"); renderAll(); return; }
     state.newSession = {
       queue: queue, idx: 0, answered: false, selected: -1, correct: false,
@@ -783,28 +778,28 @@
   }
   function renderWords(body) {
     if (state.newSession) { renderNewSession(body); return; }
-    var daily = state.profile.dailyNew;
     var today = todayNewCount();
     var remain = remainingNewCount();
     var due = dueKeys().length;
     var learned = learnedCount();
-    var pct = Math.min(100, Math.round(today / daily * 100));
-    var exhausted = unlearnedKeys().length === 0;
-    var btnText = remain > 0 ? ("开始学习今日新词（剩 " + remain + " 个）") : (exhausted ? "本级别词库已学完 ✓" : "今日新词已完成 ✓");
+    var totalLevel = learned + remain;
+    var pct = totalLevel ? Math.min(100, Math.round(learned / totalLevel * 100)) : 0;
+    var exhausted = remain === 0;
+    var btnText = exhausted ? "本级别词库已学完 ✓" : ("开始学习新词（共 " + remain + " 个未学）");
     var html = '<div class="cet-section-head"><div><h3>' + LEVEL_NAMES[state.level] + ' · 背单词</h3>' +
-      '<p>先测后学 · 四选一 · 艾宾浩斯间隔复习</p></div>' +
+      '<p>先测后学 · 四选一 · 自由学习不限数量与时长</p></div>' +
       '<span class="cet-pill">已学 ' + learned + ' 词</span></div>';
     html += '<div class="cet-card cet-plan-card">' +
-      '<div class="cet-plan-top"><div><span class="cet-label">今日新词计划</span>' +
-        '<div class="cet-plan-big"><b>' + today + '</b><span>/ ' + daily + '</span></div></div>' +
-        '<div class="cet-plan-side"><span>待复习 <b>' + due + '</b></span><span>已掌握 <b>' + masteredCount() + '</b></span></div></div>' +
+      '<div class="cet-plan-top"><div><span class="cet-label">自由学习 · 不限每日数量</span>' +
+        '<div class="cet-plan-big"><b>' + today + '</b><span>今日已学</span></div></div>' +
+        '<div class="cet-plan-side"><span>可复习 <b>' + due + '</b></span><span>已掌握 <b>' + masteredCount() + '</b></span></div></div>' +
       '<div class="cet-progress"><div style="width:' + pct + '%"></div></div>' +
-      '<p class="cet-muted">每日新词量可在「我的」中调整为 10 / 20 / 30 / 50 个；四六级进度独立保存。</p>' +
-      '<button type="button" class="cet-btn-primary" data-action="start-new"' + (remain <= 0 ? " disabled" : "") + '>' + btnText + '</button>' +
-      (due > 0 ? '<button type="button" class="cet-btn-ghost" data-action="goto-tab" data-tab="review">🔁 去复习 ' + due + ' 个到期单词</button>' : '') +
+      '<p class="cet-muted">不限制每日新词数量、学习时长和答题次数；当前级别词库进度 ' + learned + ' / ' + totalLevel + ' 词。四六级进度独立保存。</p>' +
+      '<button type="button" class="cet-btn-primary" data-action="start-new"' + (exhausted ? " disabled" : "") + '>' + btnText + '</button>' +
+      (due > 0 ? '<button type="button" class="cet-btn-ghost" data-action="goto-tab" data-tab="review">🔁 去复习（' + due + ' 个已学单词）</button>' : '') +
     '</div>';
-    html += '<div class="cet-info-card"><b>🧠 学习节奏</b>' +
-      '<p>每个新词先看单词和音标并自动发音，再从 4 个中文释义中选一个。答错会立刻显示正确答案，并把该词放入 10 分钟后的复习队列；之后按 10 分钟 → 1 天 → 2 天 → 4 天 → 7 天 → 15 天 → 30 天 → 60 天逐步拉长间隔。</p></div>';
+    html += '<div class="cet-info-card"><b>🧠 学习方式</b>' +
+      '<p>每个新词先看单词和音标并自动发音，再从 4 个中文释义中选一个。答错会显示正确答案并记录，可随时在「复习」中重练；学习不限数量、不限次数、不限时间。</p></div>';
     body.innerHTML = html;
   }
   function renderNewSession(body) {
@@ -814,8 +809,6 @@
     var info = ses.optionsData || { correct: "", options: [] };
     var pos = ses.idx + 1;
     var total = ses.queue.length;
-    var today = todayNewCount();
-    var daily = state.profile.dailyNew;
     var optsHtml = (info.options || []).map(function (opt, i) {
       var cls = "cet-new-opt";
       if (ses.answered) {
@@ -829,14 +822,14 @@
     var feedback = "";
     if (ses.answered) {
       if (ses.correct) {
-        feedback = '<div class="cet-feedback good">✅ 答对了！10 分钟后会安排第一次复习</div>';
+        feedback = '<div class="cet-feedback good">✅ 答对了！已记录，可随时在「复习」中巩固</div>';
       } else {
-        feedback = '<div class="cet-feedback bad">❌ 正确答案：<b>' + esc(info.correct) + '</b><br><small>已记录，10 分钟后会安排重学</small></div>';
+        feedback = '<div class="cet-feedback bad">❌ 正确答案：<b>' + esc(info.correct) + '</b><br><small>已记录，可随时在「复习」中重学</small></div>';
       }
     }
-    var nextText = ses.idx >= ses.queue.length - 1 ? "完成今日新词" : "下一个单词 →";
+    var nextText = ses.idx >= ses.queue.length - 1 ? "完成本轮新词" : "下一个单词 →";
     var html = '<div class="cet-session-top"><button type="button" class="cet-back-link" data-action="cancel-new">‹ 退出背词</button>' +
-      '<span class="cet-reader-pos">新词 ' + pos + '/' + total + ' · 今日 ' + today + '/' + daily + '</span></div>';
+      '<span class="cet-reader-pos">新词 ' + pos + '/' + total + ' · 不限数量</span></div>';
     html += '<div class="cet-word-card">' +
       '<div class="cet-word-card-head"><span class="cet-chip gold">先测后学</span><span class="cet-word-hint">看单词，选中文释义</span></div>' +
       '<div class="cet-word-main">' + esc(entry.w) + '</div>' +
@@ -846,7 +839,7 @@
       feedback +
       (ses.answered ? '<button type="button" class="cet-btn-primary cet-next-btn" data-action="next-new">' + nextText + '</button>' : '') +
     '</div>';
-    html += '<div class="cet-foot-note">答错没关系：会显示正确释义，并把这个词放入 10 分钟后的复习队列</div>';
+    html += '<div class="cet-foot-note">答错没关系：会显示正确释义并记录，随时可以在「复习」中重练</div>';
     body.innerHTML = html;
     // 每个新词只自动读一次；答题后重新渲染同一词不会重复朗读
     if (ses.spokenKey !== ses.wordKey) {
@@ -869,7 +862,7 @@
     var prev = state.words[key] || {};
     state.words[key] = {
       stage: 0,
-      dueAt: now + STAGES[0],
+      dueAt: now,
       firstLearnedAt: prev.firstLearnedAt || now,
       lastSeenAt: now,
       right: (prev.right || 0) + (correct ? 1 : 0),
@@ -893,7 +886,7 @@
     if (!ses || !ses.answered) return;
     if (ses.idx >= ses.queue.length - 1) {
       state.newSession = null;
-      showToast("今日新词已完成，10 分钟后记得回来复习");
+      showToast("本轮新词已学完，可随时在「复习」中巩固");
       renderAll(true);
       return;
     }
@@ -905,7 +898,7 @@
   // ---------- 复习（艾宾浩斯） ----------
   function startReviewSession() {
     var due = dueKeys();
-    if (!due.length) { showToast("目前没有到期单词"); renderAll(); return; }
+    if (!due.length) { showToast("还没有已学单词，先去背单词吧"); renderAll(); return; }
     state.reviewSession = {
       queue: due, idx: 0, revealed: false,
       counts: { know: 0, fuzzy: 0, forgot: 0 },
@@ -917,26 +910,22 @@
   function renderReview(body) {
     if (state.reviewSession) { renderReviewSession(body); return; }
     var due = dueKeys();
-    var next = nextDueAt();
-    var html = '<div class="cet-section-head"><div><h3>' + LEVEL_NAMES[state.level] + ' · 间隔复习</h3>' +
-      '<p>艾宾浩斯记忆曲线 · 认识 / 模糊 / 不认识</p></div>' +
-      '<span class="cet-pill">待复习 ' + due.length + '</span></div>';
+    var html = '<div class="cet-section-head"><div><h3>' + LEVEL_NAMES[state.level] + ' · 自由复习</h3>' +
+      '<p>不限时间 · 不限次数 · 已学单词随时可复习</p></div>' +
+      '<span class="cet-pill">可复习 ' + due.length + '</span></div>';
     html += '<div class="cet-card cet-plan-card">' +
-      '<div class="cet-plan-top"><div><span class="cet-label">已到期待复习</span>' +
+      '<div class="cet-plan-top"><div><span class="cet-label">已学单词</span>' +
         '<div class="cet-plan-big"><b>' + due.length + '</b><span>词</span></div></div>' +
         '<div class="cet-plan-side"><span>已掌握 <b>' + masteredCount() + '</b></span><span>已学 <b>' + learnedCount() + '</b></span></div></div>' +
       '<button type="button" class="cet-btn-primary" data-action="start-review"' + (due.length ? "" : " disabled") + '>' +
-        (due.length ? "开始复习（" + due.length + " 个）" : "暂无到期单词") + '</button>' +
+        (due.length ? "开始复习（" + due.length + " 个已学单词）" : "还没有已学单词") + '</button>' +
       '<p class="cet-muted">' + (due.length
-        ? "复习时先回忆释义，再点显示答案给自己评分；完成后按间隔阶梯安排下次复习。"
-        : (next ? "下次复习：" + esc(formatDue(next)) : "还没有学习过单词，先去背单词吧")) + '</p>' +
+        ? "已学过的单词全部可以复习，无需等到特定时间；随时可以开始，不限次数与时长。"
+        : "还没有学习过单词，先去背单词吧；学完后立即可以在这里复习。") + '</p>' +
       (due.length === 0 ? '<button type="button" class="cet-btn-ghost" data-action="goto-tab" data-tab="words">🧠 去背单词</button>' : '') +
     '</div>';
-    html += '<div class="cet-stage-card"><b>📈 艾宾浩斯复习阶梯</b>' +
-      '<div class="cet-stage-flow">' + STAGE_LABELS.map(function (l, i) {
-        return '<span class="cet-stage-pill' + (i === 0 ? " first" : "") + '">' + l + '</span>' + (i < STAGE_LABELS.length - 1 ? '<i>→</i>' : '');
-      }).join("") + '</div>' +
-      '<p>新词答对或答错后 10 分钟首次复习。选择「认识」升一阶并拉长间隔；「模糊」保持当前阶段、缩短一半间隔；「不认识」退回 10 分钟重学。连续选择认识会逐步升至 60 天间隔。</p></div>';
+    html += '<div class="cet-stage-card"><b>📈 复习说明</b>' +
+      '<p>「认识」「模糊」「不认识」只记录掌握情况，并作为后续复习排序的参考；不限制复习时间，也不限制复习次数，随时都可以回来复习。</p></div>';
     body.innerHTML = html;
   }
   function renderReviewSession(body) {
@@ -947,20 +936,19 @@
       var htmlDone = '<div class="cet-card cet-review-done">' +
         '<div class="cet-done-emoji">✅</div><h3>本轮复习完成</h3>' +
         '<div class="cet-review-counts"><span>认识 <b>' + c.know + '</b></span><span>模糊 <b>' + c.fuzzy + '</b></span><span>不认识 <b>' + c.forgot + '</b></span></div>' +
-        '<p>记忆需要间隔回来：到期的单词会再次出现在复习队列里。</p>' +
+        '<p>复习完成，全部已学单词随时可以再复习。</p>' +
         '<button type="button" class="cet-btn-primary" data-action="end-review">返回复习首页</button></div>';
       body.innerHTML = htmlDone;
       return;
     }
     var key = ses.queue[ses.idx];
     var entry = lookupWord(key) || { w: key, us: "", uk: "", zh: [], key: key };
-    var stage = Math.max(0, Math.min(STAGE_LABELS.length - 1, (state.words[key] && state.words[key].stage) || 0));
     var pos = ses.idx + 1;
     var total = ses.queue.length;
     var html = '<div class="cet-session-top"><button type="button" class="cet-back-link" data-action="cancel-review">‹ 退出复习</button>' +
       '<span class="cet-reader-pos">复习 ' + pos + '/' + total + '</span></div>';
     html += '<div class="cet-word-card cet-review-card">' +
-      '<div class="cet-word-card-head"><span class="cet-chip blue">第 ' + (stage + 1) + ' 阶 · ' + STAGE_LABELS[stage] + '</span>' +
+      '<div class="cet-word-card-head"><span class="cet-chip blue">自由复习 · 不限次数</span>' +
         '<span class="cet-word-hint">' + (ses.revealed ? "回忆一下，再给自己评分" : "先回忆中文释义") + '</span></div>' +
       '<div class="cet-word-main">' + esc(entry.w) + '</div>' +
       '<div class="cet-word-phon">' + esc(formatPhon(entry) || "") + '</div>' +
@@ -972,9 +960,9 @@
         return '<div class="cet-zh-line">' + esc(z) + '</div>';
       }).join("") + '</div>' +
       '<div class="cet-rate-row">' +
-        '<button type="button" class="cet-rate-btn know" data-action="rate-review" data-rate="know"><b>认识</b><small>升一阶<br>拉长间隔</small></button>' +
-        '<button type="button" class="cet-rate-btn fuzzy" data-action="rate-review" data-rate="fuzzy"><b>模糊</b><small>保持阶段<br>缩短间隔</small></button>' +
-        '<button type="button" class="cet-rate-btn forgot" data-action="rate-review" data-rate="forgot"><b>不认识</b><small>退回 10 分钟<br>重新记忆</small></button>' +
+        '<button type="button" class="cet-rate-btn know" data-action="rate-review" data-rate="know"><b>认识</b><small>已经记住</small></button>' +
+        '<button type="button" class="cet-rate-btn fuzzy" data-action="rate-review" data-rate="fuzzy"><b>模糊</b><small>有点印象</small></button>' +
+        '<button type="button" class="cet-rate-btn forgot" data-action="rate-review" data-rate="forgot"><b>不认识</b><small>需要重记</small></button>' +
       '</div>';
     }
     html += '</div>';
@@ -1049,8 +1037,8 @@
     var html = '<div class="cet-profile-hero"><div class="cet-profile-avatar">🎓</div>' +
       '<div><h3>成人学习档案</h3><p>' + LEVEL_NAMES[state.level] + ' · 四六级独立空间</p></div></div>';
     html += '<div class="cet-profile-grid">' +
-      '<div class="cet-p-stat"><b>' + todayNewCount() + '<small>/' + p.dailyNew + '</small></b><span>今日新词</span></div>' +
-      '<div class="cet-p-stat"><b>' + dueKeys().length + '</b><span>待复习</span></div>' +
+      '<div class="cet-p-stat"><b>' + todayNewCount() + '</b><span>今日已学</span></div>' +
+      '<div class="cet-p-stat"><b>' + dueKeys().length + '</b><span>可复习</span></div>' +
       '<div class="cet-p-stat"><b>' + masteredCount() + '</b><span>已掌握</span></div>' +
       '<div class="cet-p-stat"><b>' + calcStreak() + '<small>天</small></b><span>连续打卡</span></div>' +
       '<div class="cet-p-stat"><b>' + learnedCount() + '</b><span>已学单词</span></div>' +
@@ -1058,31 +1046,14 @@
       '<div class="cet-p-stat"><b>' + read + '<small>/' + totalArt + '</small></b><span>已读文章</span></div>' +
       '<div class="cet-p-stat"><b>' + totalQ + '</b><span>点词测验题数</span></div>' +
     '</div>';
-    html += '<div class="cet-section-card"><h4>每日新词量</h4>' +
-      '<div class="cet-daily-opts">' + DAILY_OPTIONS.map(function (n) {
-        return '<button type="button" class="' + (p.dailyNew === n ? "active" : "") + '" data-action="set-daily" data-val="' + n + '">' + n + ' 个/天</button>';
-      }).join("") + '</div>' +
-      '<p class="cet-muted">调整后从下一次背词开始生效；每日新词与复习队列相互独立。</p></div>';
-    html += '<div class="cet-section-card"><h4>记忆节奏</h4>' +
-      '<div class="cet-stage-flow">' + STAGE_LABELS.map(function (l, i) {
-        return '<span class="cet-stage-pill' + (i === 0 ? " first" : "") + '">' + l + '</span>' + (i < STAGE_LABELS.length - 1 ? '<i>→</i>' : '');
-      }).join("") + '</div>' +
-      '<p class="cet-muted">新词答对/答错后均进入 10 分钟后的首次复习；复习评分「认识 / 模糊 / 不认识」决定下一次到期时间。</p></div>';
+    html += '<div class="cet-section-card"><h4>自由学习</h4>' +
+      '<p class="cet-muted">成人学习没有任何限制：不限制每日新词数量、不限制复习时间与次数、不限制学习时长；已学单词随时都可以复习，词库内所有未学单词随时都可以开始学习。</p></div>';
     html += '<div class="cet-section-card"><h4>模块说明</h4>' +
-      '<p class="cet-muted">四六级学习数据全部保存在 cet46_ 前缀的独立存储中，不读取也不修改儿童语文、数学、常识、英语的进度、错题本、奖励与复习队列。点词后约 60 秒的单词小测仅在四六级模块内出现。</p></div>';
+      '<p class="cet-muted">四六级学习数据全部保存在 cet46_ 前缀的独立存储中，不读取也不修改儿童语文、数学、常识、英语的进度、错题本、奖励与复习队列。学习不限数量、不限时间；点词可发音看释义，需要自测时可在单词释义弹窗点击「测一测」。</p></div>';
     html += '<div class="cet-section-card danger"><h4>数据管理</h4>' +
       '<button type="button" class="cet-btn-danger" data-action="reset-cet">清空四六级学习数据</button>' +
       '<p class="cet-muted">仅清除四六级词库进度与阅读记录，不影响儿童任何学习记录。</p></div>';
     body.innerHTML = html;
-  }
-  function setDaily(n) {
-    var val = Number(n);
-    if (DAILY_OPTIONS.indexOf(val) < 0) return;
-    state.profile.dailyNew = val;
-    saveProfile();
-    state.newSession = null;
-    showToast("每日新词量已设为 " + val + " 个");
-    renderAll(false);
   }
   function resetCetData() {
     if (!window.confirm("确定清空四六级学习数据吗？\n只清除四六级词库进度、复习记录和阅读记录，不影响儿童学习数据。")) return;
@@ -1184,7 +1155,10 @@
     return !!(el && !el.classList.contains("hidden"));
   }
   function handleBack() {
-    if (window.Cet46Quiz && window.Cet46Quiz.isOpen && window.Cet46Quiz.isOpen()) return true;
+    if (window.Cet46Quiz && window.Cet46Quiz.isOpen && window.Cet46Quiz.isOpen()) {
+      if (window.Cet46Quiz.close) window.Cet46Quiz.close();
+      return true;
+    }
     if (isVisible("cetWordModal")) { closeWordModal(); return true; }
     if (isVisible("cetTransModal")) { closeTransModal(); return true; }
     if (state.tab === "articles" && state.view === "reader") { state.view = "list"; renderAll(true); return true; }
@@ -1273,7 +1247,6 @@
       }
       return;
     }
-    if (action === "set-daily") { setDaily(el.getAttribute("data-val")); return; }
     if (action === "reset-cet") { resetCetData(); return; }
     if (action === "retry-load") {
       dataLoading = false;
@@ -1315,6 +1288,14 @@
     if (ws) ws.addEventListener("click", function () {
       if (state.popup && state.popup.entry && window.speakEnglish) window.speakEnglish(state.popup.entry.w);
     });
+    var wq = $("cetWordQuiz");
+    if (wq) wq.addEventListener("click", function () {
+      if (state.popup && state.popup.entry) {
+        var key = state.popup.entry.key || state.popup.entry.w;
+        closeWordModal();
+        if (window.Cet46Quiz && window.Cet46Quiz.openWord) window.Cet46Quiz.openWord(key);
+      }
+    });
     var wm = $("cetWordModal");
     if (wm) wm.addEventListener("click", function (e) { if (e.target === wm) closeWordModal(); });
     // 全文翻译弹窗
@@ -1323,7 +1304,7 @@
     var tm = $("cetTransModal");
     if (tm) tm.addEventListener("click", function (e) { if (e.target === tm) closeTransModal(); });
 
-    // 键盘 Esc 只关闭普通释义/翻译弹窗；小测弹窗由 cet46-quiz.js 强制拦截
+    // 键盘 Esc 关闭释义/翻译弹窗；小测弹窗由 cet46-quiz.js 自行处理关闭
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape" || !document.body.classList.contains("cet46-mode")) return;
       if (window.Cet46Quiz && window.Cet46Quiz.isOpen && window.Cet46Quiz.isOpen()) return;
@@ -1341,6 +1322,7 @@
     closeTransModal: closeTransModal,
     resetSentenceSpeech: stopSentenceSpeech,
     isQuizAllowed: isQuizAllowed,
+    showToast: showToast,
     refreshHeader: refreshHeader,
     lookupWord: lookupWord,
     getQuizOptions: getQuizOptions,
