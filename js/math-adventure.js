@@ -620,6 +620,26 @@
   }
 
   // ---------- 地图 ----------
+  function worldMapData() {
+    return ISLANDS.map(function (isl) {
+      var levels = [];
+      for (var n = isl.start; n <= isl.end; n++) {
+        var lv = levelByNum(n);
+        if (!lv) continue;
+        levels.push({
+          num: n,
+          title: lv.title,
+          unlocked: levelUnlocked(n),
+          done: levelDone(n),
+          stars: store.levels[n] ? store.levels[n].stars : 0
+        });
+      }
+      return {
+        id: isl.id, icon: isl.icon, name: isl.name, sub: isl.sub,
+        start: isl.start, end: isl.end, stickers: isl.stickers, levels: levels
+      };
+    });
+  }
   function renderMap() {
     clearSpeakTimer();
     view.mode = "map";
@@ -630,54 +650,31 @@
     if (playEl) playEl.classList.add("hidden");
     if (resEl) resEl.classList.add("hidden");
     mapEl.classList.remove("hidden");
-    var total = LEVELS.length * 3;
     var next = nextLevelNum();
     var done = allDone();
-    var h = "";
-    h += '<div class="adv-head">' +
-      '<button type="button" class="back-btn" data-ma-action="back-list">‹ 返回数学</button>' +
-      '<span class="subject-pill adv-head-pill">一年级 · ' + LEVELS.length + ' 关</span></div>';
-    h += '<div class="adv-map-hero">' +
-      '<div class="adv-map-title">🌲 数学森林</div>' +
-      '<p class="adv-map-sub">数一数、算一算、认图形，边闯关边动脑</p>' +
-      '<div class="adv-map-stats">' +
-        '<span>⭐ <b>' + totalStars() + '</b>/' + total + '</span>' +
-        '<span>🏅 贴纸 ' + stickerCount() + '/12</span>' +
-        '<span>📝 待复习 ' + mistakeCount() + ' 题</span>' +
-      '</div></div>';
-    var contText = done
-      ? "🏆 全部通关 · 重玩第 " + LEVELS.length + " 关"
-      : (next === 1 ? "▶️ 开始第 1 关" : "▶️ 继续第 " + next + " 关");
-    h += '<button type="button" class="big-btn adv-continue-btn" id="maContinueBtn" data-ma-action="continue">' + contText + '</button>';
-    for (var si = 0; si < ISLANDS.length; si++) {
-      var isl = ISLANDS[si], isStars = islandStars(isl);
-      h += '<section class="adv-island" aria-label="' + escapeHtml(isl.name) + '">';
-      h += '<div class="adv-island-head"><div class="adv-island-title"><span class="adv-island-icon">' + isl.icon + '</span><span><b>' + escapeHtml(isl.name) + '</b><small>' + escapeHtml(isl.sub) + '</small></span></div>' +
-        '<div class="adv-island-meta"><b>⭐ ' + isStars + '/30</b><small>已过 ' + islandDoneCount(isl) + '/10 关</small></div></div>';
-      h += '<div class="adv-stickers" aria-label="贴纸收集">';
-      for (var st = 0; st < isl.stickers.length; st++) {
-        var sk = isl.stickers[st], unlocked = !!store.stickers[sk.id];
-        h += '<div class="adv-sticker' + (unlocked ? " unlocked" : " locked") + '" title="' + escapeHtml(sk.name) + '">' +
-          '<span class="adv-sticker-ico">' + (unlocked ? sk.icon : "🔒") + '</span>' +
-          '<small>' + (unlocked ? escapeHtml(sk.name) : sk.need + "⭐解锁") + '</small></div>';
-      }
-      h += '</div>';
-      h += '<div class="adv-level-grid">';
-      for (var n = isl.start; n <= isl.end; n++) {
-        var lv = levelByNum(n);
-        if (!lv) continue;
-        var unlockedLv = levelUnlocked(n), d = levelDone(n), stars = store.levels[n] ? store.levels[n].stars : 0;
-        var cls = "adv-level" + (d ? " done" : "") + (!unlockedLv ? " locked" : "") + (unlockedLv && !d && n === next ? " current" : "");
-        h += '<button type="button" class="' + cls + '" data-ma-action="level" data-level="' + n + '"' + (unlockedLv ? "" : " disabled") + ' aria-label="第 ' + n + ' 关 ' + escapeHtml(lv.title) + (unlockedLv ? (d ? "，已通关，得 " + stars + " 星" : "，可以开始") : "，未解锁") + '">' +
-          '<span class="adv-level-num">' + (unlockedLv ? n : "🔒") + '</span>' +
-          '<span class="adv-level-name">' + escapeHtml(lv.title) + '</span>' +
-          '<span class="adv-level-stars">' + (d ? starsText(stars) : (unlockedLv ? (n === next ? "开始" : "待挑战") : "未解锁")) + '</span>' +
-        '</button>';
-      }
-      h += '</div></section>';
-    }
-    h += '<p class="adv-map-tip">💡 每关 6 道一年级数学题，答对就能过关；答错的题会马上换一道同类型题再练，并在两关后自动复习。闯关只收集星星和贴纸，不消耗看视频和游戏的奖励时长。</p>';
+    var nextLv = levelByNum(next);
+    var h = window.AdventureMap ? window.AdventureMap.render({
+      subject: "math",
+      actionAttr: "data-ma-action",
+      backAction: "back-list",
+      backLabel: "返回数学",
+      gradeLabel: "一年级",
+      totalLevels: LEVELS.length,
+      totalStars: totalStars(),
+      maxStars: LEVELS.length * 3,
+      stickerCount: stickerCount(),
+      stickerTotal: 12,
+      mistakeCount: mistakeCount(),
+      mistakeUnit: "题",
+      nextLevel: next,
+      nextLevelTitle: nextLv ? nextLv.title : "",
+      done: done,
+      continueId: "maContinueBtn",
+      worlds: worldMapData(),
+      isStickerUnlocked: function (id) { return !!store.stickers[id]; }
+    }) : "";
     mapEl.innerHTML = h;
+    if (window.AdventureMap) window.AdventureMap.afterRender(mapEl, { subject: "math" });
     updateEntry();
     tvRefreshSoon(60);
   }
@@ -1072,7 +1069,12 @@
       startLevel(nextLevelNum());
     } else if (action === "level") {
       var num = parseInt(target.getAttribute("data-level"), 10);
-      if (num) startLevel(num);
+      if (!num) return;
+      if (!levelUnlocked(num)) {
+        if (window.AdventureMap) window.AdventureMap.lockedFeedback($("maMapView"), target);
+        return;
+      }
+      startLevel(num);
     } else if (action === "tap-char") {
       speakTapText(target.getAttribute("data-text"));
     } else if (action === "speak") {

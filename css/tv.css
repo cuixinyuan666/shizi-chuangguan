@@ -1392,3 +1392,135 @@ body.tv-mode .bgm-track-no { width: clamp(28px, 2.2vw, 40px); height: clamp(28px
 body.tv-mode .bgm-track-main b { font-size: clamp(17px, 1.15vw, 24px); }
 body.tv-mode .bgm-track-desc { font-size: clamp(13px, 0.9vw, 19px); }
 body.tv-mode .bgm-now { font-size: clamp(16px, 1.05vw, 22px); margin-top: 6px; }
+
+/* =========================================================
+   v2.46.0 动态冒险地图：电视横屏大尺寸、遥控器焦点与滚动适配
+   ========================================================= */
+body.tv-mode #adventure-screen,
+body.tv-mode #math-adventure-screen { padding-top: 10px; }
+body.tv-mode .am-topbar { margin-bottom: 12px; }
+body.tv-mode .am-back {
+  min-height: 54px; padding: 0 20px 0 14px; border-radius: 999px; font-size: 21px; border-width: 3px;
+}
+body.tv-mode .am-back-ico { margin-right: 6px; font-size: 32px; }
+body.tv-mode .am-passport-seal { width: 46px; height: 46px; margin-right: 10px; border-radius: 15px; font-size: 26px; }
+body.tv-mode .am-passport-text b { font-size: 21px; }
+body.tv-mode .am-passport-text small { font-size: 14px; margin-top: 2px; }
+body.tv-mode .am-chip { padding: 8px 16px; font-size: 18px; }
+
+body.tv-mode .am-hero { margin-bottom: 14px; padding: 18px 28px 15px; border-radius: 32px; }
+body.tv-mode .am-hero-art { top: -22%; right: -2%; width: 47%; height: 152%; opacity: .94; }
+body.tv-mode .am-hero-shade {
+  background: linear-gradient(90deg, rgba(8, 68, 83, .98) 0%, rgba(9, 80, 93, .95) 42%, rgba(12, 88, 94, .55) 68%, rgba(8, 58, 78, .08) 100%);
+}
+body.tv-mode .am-root--math .am-hero-shade {
+  background: linear-gradient(90deg, rgba(25, 82, 39, .98) 0%, rgba(31, 98, 57, .95) 42%, rgba(64, 122, 58, .58) 68%, rgba(106, 86, 31, .08) 100%);
+}
+body.tv-mode .am-hero-body { max-width: 78%; }
+body.tv-mode .am-eyebrow { padding: 5px 14px; font-size: 15px; }
+body.tv-mode .am-title { margin: 8px 0 4px; font-size: 39px; }
+body.tv-mode .am-title-ico { width: 52px; height: 52px; margin-right: 11px; border-radius: 17px; font-size: 30px; }
+body.tv-mode .am-sub { max-width: 720px; margin-bottom: 10px; font-size: 19px; line-height: 1.5; }
+body.tv-mode .am-stats { margin-bottom: 11px; }
+body.tv-mode .am-stat { margin: 3px 6px 3px 0; padding: 6px 14px; font-size: 17px; }
+body.tv-mode .am-stat i { font-size: 19px; margin-right: 6px; }
+body.tv-mode .am-stat b { font-size: 20px; }
+body.tv-mode .am-stat em { font-size: 15px; }
+body.tv-mode .am-cta { width: 640px; max-width: 100%; min-height: 78px; padding: 10px 18px 10px 14px; border-radius: 24px; border-width: 3px; }
+body.tv-mode .am-cta-play { width: 50px; height: 50px; margin-right: 14px; font-size: 22px; }
+body.tv-mode .am-cta-text b { font-size: 26px; }
+body.tv-mode .am-cta-text small { font-size: 15px; }
+body.tv-mode .am-cta-arrow { font-size: 34px; }
+body.tv-mode .am-hint-touch { display: none; }
+body.tv-mode .am-hint-tv { display: block; margin-top: 8px; font-size: 14px; color: rgba(255, 255, 255, .86); text-align: left; }
+
+body.tv-mode .am-chapters { margin: 0 -6px 16px; }
+body.tv-mode .am-cp {
+  min-height: 78px; margin: 0 6px; padding: 8px 14px; border-radius: 20px; border-width: 3px;
+  flex-direction: row; justify-content: flex-start;
+}
+body.tv-mode .am-cp-ico { margin-right: 9px; font-size: 27px; }
+body.tv-mode .am-cp-name { flex: 0 0 auto; margin: 0 10px 0 0; font-size: 21px; }
+body.tv-mode .am-cp-bar { flex: 0 0 auto; width: 74px; height: 8px; margin: 0 10px 0 0; }
+body.tv-mode .am-cp-meta { flex: 0 0 auto; margin-left: auto; font-size: 15px; }
+
+body.tv-mode .am-world { margin-bottom: 22px; border-radius: 34px; border-width: 4px; }
+body.tv-mode .am-world-head { margin: 16px 18px 4px; padding: 11px 18px 13px; border-radius: 24px; }
+body.tv-mode .am-world-top { margin-bottom: 6px; }
+body.tv-mode .am-stop { padding: 4px 13px; font-size: 15px; }
+body.tv-mode .am-range { padding: 4px 13px; font-size: 15px; }
+body.tv-mode .am-world-ico { width: 52px; height: 52px; margin-right: 12px; border-radius: 16px; font-size: 30px; }
+body.tv-mode .am-world-title-text h2 { font-size: 25px; }
+body.tv-mode .am-world-title-text p { margin-top: 2px; font-size: 16px; }
+body.tv-mode .am-world-score b { font-size: 20px; }
+body.tv-mode .am-world-score em { font-size: 14px; }
+body.tv-mode .am-world-score small { font-size: 14px; }
+body.tv-mode .am-world-meter { height: 9px; margin-top: 8px; }
+body.tv-mode .am-world-canvas { height: 1080px; }
+
+body.tv-mode .am-node { width: 160px; transition: opacity .3s ease var(--d, 0s), transform .48s cubic-bezier(.34, 1.56, .64, 1) var(--d, 0s); }
+body.tv-mode .am-node-disc { width: 78px; height: 78px; border-width: 5px; transition: none; }
+body.tv-mode .am-node-num { font-size: 31px; }
+body.tv-mode .am-node-disc svg { width: 32px; height: 32px; }
+body.tv-mode .am-node-check { top: -8px; right: -8px; width: 29px; height: 29px; font-size: 16px; }
+body.tv-mode .am-node.is-current .am-node-disc { width: 86px; height: 86px; }
+body.tv-mode .am-node.is-locked .am-node-disc { width: 72px; height: 72px; }
+body.tv-mode .am-node-stars { height: 21px; margin-top: 5px; font-size: 19px; line-height: 21px; letter-spacing: 2px; }
+body.tv-mode .am-node-locktext { margin-top: 5px; padding: 2px 9px; font-size: 13px; }
+body.tv-mode .am-node-label { max-width: 156px; margin-top: 5px; padding: 4px 12px; font-size: 18px; border-width: 2px; }
+body.tv-mode .am-node-bubble { bottom: calc(100% + 4px); padding: 6px 14px; font-size: 16px; border-width: 3px; }
+body.tv-mode .am-node-bubble::after { bottom: -7px; width: 11px; height: 11px; margin-left: -6px; border-right-width: 3px; border-bottom-width: 3px; }
+body.tv-mode .am-treasure { width: 160px; }
+body.tv-mode .am-treasure-chest { font-size: 50px; }
+body.tv-mode .am-treasure-label { padding: 3px 11px; font-size: 14px; }
+
+body.tv-mode .am-stickers { margin: 0 16px 16px; padding: 11px 14px 13px; border-radius: 24px; }
+body.tv-mode .am-stickers-head { margin-bottom: 8px; font-size: 19px; }
+body.tv-mode .am-stickers-head small { font-size: 16px; }
+body.tv-mode .am-stickers-list { margin: 0 -5px; }
+body.tv-mode .am-sticker { margin: 0 5px; padding: 8px 4px 7px; border-radius: 17px; }
+body.tv-mode .am-sticker-ico { width: 36px; height: 36px; font-size: 27px; }
+body.tv-mode .am-sticker-ico svg { width: 21px; height: 21px; }
+body.tv-mode .am-sticker-name { margin-top: 3px; font-size: 14px; }
+
+body.tv-mode .am-tip { margin: 4px 6px 18px; padding: 12px 16px; border-radius: 20px; font-size: 17px; }
+body.tv-mode .am-toast { bottom: 44px; width: auto; max-width: 72vw; padding: 12px 26px; font-size: 21px; }
+
+/* 电视焦点：边框高亮不做位移动画，确保连续按方向键不掉帧 */
+body.tv-mode .am-back:focus,
+body.tv-mode .am-cta:focus,
+body.tv-mode .am-cp:focus {
+  outline: none;
+  border-color: #ff9d2e !important;
+  background: #fff7ec !important;
+  color: #3a2e25 !important;
+  box-shadow: 0 0 0 4px #fff, 0 0 0 9px #ff9d2e, 0 0 24px rgba(255, 157, 46, .55) !important;
+}
+body.tv-mode .am-cp:focus .am-cp-meta { color: #3a2e25 !important; }
+body.tv-mode .am-cta:focus { transform: translateY(0); }
+body.tv-mode .am-cta:focus .am-cta-text small { color: #7b3c08 !important; }
+body.tv-mode .am-node:focus {
+  outline: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: translate(-50%, -50%) !important;
+}
+body.tv-mode .am-node:focus .am-node-disc {
+  box-shadow: 0 0 0 5px #fff, 0 0 0 11px #ff9d2e, 0 0 28px rgba(255, 157, 46, .8) !important;
+  transform: scale(1.08);
+  transition: none !important;
+}
+body.tv-mode .am-node:focus .am-node-label {
+  background: #fff7ec !important; color: #3a2e25 !important;
+  box-shadow: 0 0 0 3px #ff9d2e, 0 4px 10px rgba(0, 0, 0, .25) !important;
+}
+body.tv-mode .am-node.is-current:focus .am-node-disc { animation: none; transform: translateY(-4px) scale(1.08); }
+body.tv-mode .am-node.is-locked:focus .am-node-disc { animation: none; }
+body.tv-mode .am-back:active,
+body.tv-mode .am-cp:active,
+body.tv-mode .am-cta:active { transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  body.tv-mode .am-hero-art, body.tv-mode .am-fx, body.tv-mode .am-path-dots,
+  body.tv-mode .am-node-bubble, body.tv-mode .am-treasure-chest { animation: none !important; }
+}

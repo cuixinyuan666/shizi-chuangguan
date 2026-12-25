@@ -123,6 +123,8 @@
   function disabled(el) {
     if (!el) return true;
     if (el.disabled) return true;
+    // v2.46.0 冒险地图锁定关卡：允许遥控器聚焦预览，按确认/下会抖动并语音提示
+    if (el.classList && el.classList.contains("am-node") && el.classList.contains("is-locked")) return false;
     if (el.getAttribute && el.getAttribute("aria-disabled") === "true") return true;
     if (el.classList && (el.classList.contains("locked") || el.classList.contains("disabled") || el.classList.contains("limit-off"))) return true;
     if (el.closest && el.closest(".locked, .disabled, [aria-disabled=true]")) return true;
@@ -325,7 +327,7 @@
       } else if (visible($("advNextLevelBtn"))) el = $("advNextLevelBtn");
       else if (visible($("advReplayBtn"))) el = $("advReplayBtn");
       else if (visible($("advContinueBtn"))) el = $("advContinueBtn");
-      else el = firstMatching(cands, ".adv-level:not([disabled])") || firstMatching(cands, "#adventure-screen button");
+      else el = firstMatching(cands, ".am-node:not(.is-locked)") || firstMatching(cands, ".am-cp") || firstMatching(cands, "#adventure-screen button");
     }
     else if (id === "math-adventure-screen") {
       if (window.MathAdventureApp && window.MathAdventureApp.isPlaying && window.MathAdventureApp.isPlaying()) {
@@ -334,7 +336,7 @@
       } else if (visible($("maNextLevelBtn"))) el = $("maNextLevelBtn");
       else if (visible($("maReplayBtn"))) el = $("maReplayBtn");
       else if (visible($("maContinueBtn"))) el = $("maContinueBtn");
-      else el = firstMatching(cands, ".adv-level:not([disabled])") || firstMatching(cands, "#math-adventure-screen button");
+      else el = firstMatching(cands, ".am-node:not(.is-locked)") || firstMatching(cands, ".am-cp") || firstMatching(cands, "#math-adventure-screen button");
     }
     else if (id === "reward-screen") {
       if (isGameActive()) return null;
@@ -769,6 +771,99 @@
     }
     return null;
   }
+  /* ---------- v2.46.0 冒险地图遥控器导航：沿蜿蜒小路走，章节胶囊可跳转 ---------- */
+  function tvAdventureMapNav(active, direction) {
+    if (!active) return false;
+    var screen = getActiveScreen();
+    if (!screen) return false;
+    if (screen.id !== "adventure-screen" && screen.id !== "math-adventure-screen") return false;
+    if (screen.id === "adventure-screen" && window.AdventureApp && window.AdventureApp.isPlaying && window.AdventureApp.isPlaying()) return false;
+    if (screen.id === "math-adventure-screen" && window.MathAdventureApp && window.MathAdventureApp.isPlaying && window.MathAdventureApp.isPlaying()) return false;
+    var map = screen.querySelector(".am-root");
+    if (!map) return false;
+    var cont = map.querySelector(".am-cta");
+    var back = map.querySelector(".am-back");
+    var pills = Array.prototype.slice.call(map.querySelectorAll(".am-cp"));
+    var unlocked = Array.prototype.slice.call(map.querySelectorAll(".am-node:not(.is-locked)"));
+    var allNodes = Array.prototype.slice.call(map.querySelectorAll(".am-node"));
+    var node = active.closest ? active.closest(".am-node") : null;
+    if (node) {
+      var world = node.closest ? node.closest(".am-world") : null;
+      var wi = world ? parseInt(world.getAttribute("data-world-index"), 10) || 0 : 0;
+      var isLockedNode = node.classList && node.classList.contains("is-locked");
+      if (isLockedNode) {
+        // 锁定章节：向下/右再次提示；向上/左回到章节胶囊或继续按钮
+        if (direction === "down" || direction === "right") {
+          if (window.AdventureMap && window.AdventureMap.pulseLocked) window.AdventureMap.pulseLocked(map, node);
+          return true;
+        }
+        if (pills[wi]) { focusEl(pills[wi]); return true; }
+        if (cont) { focusEl(cont); return true; }
+        return true;
+      }
+      var uIdx = unlocked.indexOf(node);
+      var allIdx = allNodes.indexOf(node);
+      if (direction === "down" || direction === "right") {
+        if (uIdx >= 0 && uIdx < unlocked.length - 1) { focusEl(unlocked[uIdx + 1]); return true; }
+        // 已到当前可走的最远关卡：下一关还锁着，给一个友好提示
+        for (var ni = allIdx + 1; ni < allNodes.length; ni++) {
+          if (allNodes[ni].classList && allNodes[ni].classList.contains("is-locked")) {
+            if (window.AdventureMap && window.AdventureMap.pulseLocked) window.AdventureMap.pulseLocked(map, allNodes[ni]);
+            break;
+          }
+        }
+        return true;
+      }
+      if (direction === "up" || direction === "left") {
+        if (uIdx > 0) { focusEl(unlocked[uIdx - 1]); return true; }
+        if (pills[wi]) { focusEl(pills[wi]); return true; }
+        if (cont) { focusEl(cont); return true; }
+        return true;
+      }
+      return true;
+    }
+    var pi = pills.indexOf(active);
+    if (pi >= 0) {
+      if (direction === "left") { if (pi > 0) focusEl(pills[pi - 1]); return true; }
+      if (direction === "right") { if (pi < pills.length - 1) focusEl(pills[pi + 1]); return true; }
+      if (direction === "up") { if (cont) focusEl(cont); return true; }
+      if (direction === "down") {
+        var worlds = map.querySelectorAll(".am-world");
+        var targetWorld = worlds[pi];
+        if (!targetWorld) return true;
+        var targetNode = targetWorld.querySelector(".am-node.is-current") || targetWorld.querySelector(".am-node:not(.is-locked)");
+        if (targetNode) { focusEl(targetNode); return true; }
+        if (window.AdventureMap) {
+          if (window.AdventureMap.jumpToChapter) window.AdventureMap.jumpToChapter(map, pi, { focusOnTv: true });
+          else {
+            var firstLocked = targetWorld.querySelector(".am-node.is-locked");
+            if (firstLocked && window.AdventureMap.pulseLocked) window.AdventureMap.pulseLocked(map, firstLocked);
+          }
+        }
+        return true;
+      }
+      return true;
+    }
+    if (active === cont) {
+      if (direction === "down") {
+        // 先落到当前章节胶囊（不跳过章节快捷跳转），再按一次下进入当前关卡
+        var activePill = map.querySelector(".am-cp.is-current") || pills[0];
+        if (activePill) { focusEl(activePill); return true; }
+        return true;
+      }
+      if (direction === "up" && back) { focusEl(back); return true; }
+      return false;
+    }
+    if (active === back) {
+      if (direction === "down") {
+        if (cont && visible(cont)) { focusEl(cont); return true; }
+        if (pills[0]) { focusEl(pills[0]); return true; }
+      }
+      return false;
+    }
+    return false;
+  }
+
   function moveFocus(direction) {
     var overlay = getActiveOverlay();
     var scope = overlay ? overlay.el : doc;
@@ -834,6 +929,10 @@
         var targetEl = $(targetId);
         if (targetEl && cands.indexOf(targetEl) >= 0 && visible(targetEl) && !disabled(targetEl)) { focusEl(targetEl); return; }
       }
+    }
+    // v2.46.0 冒险地图：方向键沿蜿蜒小路逐关移动；章节胶囊左右切换、OK 跳转
+    if (!overlay) {
+      try { if (tvAdventureMapNav(active, direction)) return; } catch (eMapNav) {}
     }
     // 语文 / 数学冒险岛：选项按「上」进入题面点读文字（再左右逐字移动，OK 发音）
     if (!overlay && (getScreenKey() === "adventure-screen" || getScreenKey() === "math-adventure-screen") && direction === "up") {
@@ -921,7 +1020,13 @@
   }
 
   function activate(el) {
-    if (!el || disabled(el)) return;
+    if (!el) return;
+    if (el.classList && el.classList.contains("am-node") && el.classList.contains("is-locked")) {
+      var lockedMap = el.closest ? el.closest(".am-root") : null;
+      if (window.AdventureMap && window.AdventureMap.pulseLocked) window.AdventureMap.pulseLocked(lockedMap, el);
+      return;
+    }
+    if (disabled(el)) return;
     var chrome = isTopbarChrome(el) || (el.closest && (el.closest(".topbar") || el.closest(".bottom-nav") || el.closest(".cet46-nav"))) ||
       (el.matches && el.matches(".term-btn, .theme-btn, .cet-level-btn, #settingsCancel, #settingsSave"));
     pendingContentUntil = chrome ? 0 : Date.now() + 1100;
