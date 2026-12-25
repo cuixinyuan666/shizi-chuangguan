@@ -1354,3 +1354,26 @@ body.tv-mode #maResultView:not(.hidden) {
   display: flex; flex-direction: column; justify-content: center; align-items: center;
   min-height: calc(100vh - 150px);
 }
+
+/* ============ v2.40 应用内更新：电视端大字号与遥控器焦点 ============ */
+body.tv-mode #settingsBtn.has-update::after {
+  top: 7px; right: 7px; width: 14px; height: 14px; box-shadow: 0 0 0 3px var(--card);
+}
+body.tv-mode .update-box {
+  padding: clamp(12px, 1.4vh, 18px) clamp(16px, 1.5vw, 24px);
+  margin-bottom: 10px; border-radius: 18px;
+}
+body.tv-mode .update-box .parent-box-title { font-size: clamp(21px, 1.4vw, 28px); margin-bottom: 6px; }
+body.tv-mode .update-head { font-size: clamp(18px, 1.2vw, 24px); margin-bottom: 6px; }
+body.tv-mode .update-badge { font-size: clamp(15px, 1vw, 20px); padding: 4px 12px; }
+body.tv-mode .update-status { font-size: clamp(17px, 1.12vw, 23px); line-height: 1.45; margin: 6px 0; }
+body.tv-mode .update-notes {
+  font-size: clamp(15px, 1vw, 21px); line-height: 1.5;
+  max-height: none; overflow: visible; padding: 10px 14px; margin: 6px 0 8px;
+}
+body.tv-mode .update-progress { height: 14px; margin: 8px 0 10px; }
+body.tv-mode .update-btn {
+  width: 100%; max-width: none; min-height: clamp(46px, 5.8vh, 66px);
+  font-size: clamp(21px, 1.4vw, 28px); margin-top: 4px; border-radius: 14px;
+}
+body.tv-mode .update-tip { font-size: clamp(15px, 1vw, 21px); line-height: 1.45; margin: 6px 0 0; }

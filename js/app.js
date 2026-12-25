@@ -2635,6 +2635,8 @@
       b.classList.toggle("sel", b.getAttribute("data-theme") === curTheme);
     });
     $("settingsModal").classList.remove("hidden");
+    // 应用内更新：打开设置时刷新版本信息并自动检查更新（无网络失败不打扰）
+    if (window.AppUpdate && window.AppUpdate.onSettingsOpen) { try { window.AppUpdate.onSettingsOpen(); } catch (e) {} }
   }
   function refreshGateProgress() {
     var el = $("gateProgress");
