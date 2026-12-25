@@ -12,9 +12,9 @@
   var FOCUS_SELECTOR = [
     "button", "a[href]", "input:not([type=hidden])", "select", "textarea",
     "[role=button]", "[onclick]", ".hz", ".m-hz", ".mw-char", ".en-word",
-    ".cet-token", ".review-chip", ".rr-ch", "video[controls]"
+    ".cet-token", ".review-chip", ".rr-ch", ".adv-tap-char", "video[controls]"
   ].join(",");
-  var EXTRA_SELECTOR = ".hz, .m-hz, .mw-char, .en-word, .cet-token, .review-chip, .rr-ch";
+  var EXTRA_SELECTOR = ".hz, .m-hz, .mw-char, .en-word, .cet-token, .review-chip, .rr-ch, .adv-tap-char";
   var OVERLAY_IDS = [
     "kidRewardModal", "gateRewardModal", "gateNoticeModal", "pinModal", "cetQuizModal", "settingsModal", "cetWordModal", "cetTransModal",
     "popupCharScreen", "mathCharModal", "englishWordModal", "generalCharModal"
@@ -474,8 +474,83 @@
     return null;
   }
 
+  /* ---------- 语文/数学冒险岛：遥控器进入题面点读 ---------- */
+  function adventurePromptEl() {
+    var scr = getActiveScreen();
+    if (!scr) return null;
+    if (scr.id === "adventure-screen") return $("advPrompt");
+    if (scr.id === "math-adventure-screen") return $("maPrompt");
+    return null;
+  }
+  function adventureTapTokens(prompt) {
+    if (!prompt) return [];
+    var list = prompt.querySelectorAll(".adv-tap-char");
+    var out = [];
+    for (var i = 0; i < list.length; i++) if (visible(list[i])) out.push(list[i]);
+    return out;
+  }
+  function adventureTapTier(el) {
+    if (el.closest && (el.closest(".madv-stem, .adv-word-blank, .adv-char-big"))) return 2;
+    if (el.closest && el.closest(".adv-prompt-main")) return 1;
+    return 0;
+  }
+  // 题面文字上下移动：先在题面文字与题目自带的朗读按钮之间移动，避免直接跳到返回按钮或顶部工具
+  function moveAdventurePromptToken(active, direction) {
+    if (!active || !active.classList || !active.classList.contains("adv-tap-char")) return false;
+    if (direction !== "up" && direction !== "down") return false;
+    var prompt = adventurePromptEl();
+    if (!prompt) return false;
+    var all = prompt.querySelectorAll(".adv-tap-char, button");
+    var cur = rectOf(active);
+    var curW = Math.max(1, cur.right - cur.left), curH = Math.max(1, cur.bottom - cur.top);
+    var best = null, bestScore = Infinity;
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el === active || !visible(el)) continue;
+      if (el.tagName === "BUTTON" && disabled(el)) continue;
+      var r = rectOf(el);
+      var dx = r.cx - cur.cx, dy = r.cy - cur.cy;
+      if (direction === "up" && dy > -6) continue;
+      if (direction === "down" && dy < 6) continue;
+      var primary = direction === "up" ? -dy : dy;
+      var secondary = Math.abs(dx);
+      var overlap = Math.min(cur.right, r.right) - Math.max(cur.left, r.left);
+      var rW = Math.max(1, r.right - r.left), rH = Math.max(1, r.bottom - r.top);
+      var sameBand = (overlap >= Math.min(curW, rW) * 0.45) || Math.abs(dx) <= 22;
+      var score;
+      if (sameBand) score = primary + secondary * 0.08 - 100000;
+      else {
+        score = primary + secondary * (overlap > 0 ? 0.85 : 2.3);
+        if (overlap > 0) score -= Math.min(overlap, 80) * 0.35;
+      }
+      if (score < bestScore) { bestScore = score; best = el; }
+    }
+    if (best) { focusEl(best); return true; }
+    return false;
+  }
+
+  // 从选项按「上」优先进入核心题干（数学题干 / 词语 / 大汉字 / 主问题），再左右逐字移动
+  function enterAdventureTextFromOption(active) {
+    if (!active || !active.closest || !active.closest(".adv-opt")) return false;
+    var prompt = adventurePromptEl();
+    var tokens = adventureTapTokens(prompt);
+    if (!tokens.length) return false;
+    var cur = rectOf(active), best = null, bestScore = Infinity;
+    for (var i = 0; i < tokens.length; i++) {
+      var t = tokens[i], r = rectOf(t);
+      var dy = cur.top - r.bottom;
+      if (dy < -14) continue;
+      var dx = Math.abs((r.left + r.right) / 2 - (cur.left + cur.right) / 2);
+      var tier = adventureTapTier(t);
+      var score = dy + dx * 0.3 - tier * 100000;
+      if (score < bestScore) { bestScore = score; best = t; }
+    }
+    if (best) { focusEl(best); return true; }
+    return false;
+  }
+
   /* ---------- 方向键空间导航 ---------- */
-  var TOKEN_SELECTOR = ".en-word, .cet-token, .hz, .m-hz, .mw-char";
+  var TOKEN_SELECTOR = ".en-word, .cet-token, .hz, .m-hz, .mw-char, .adv-tap-char";
   function isReadingToken(el) {
     return !!(el && el.matches && el.matches(TOKEN_SELECTOR));
   }
@@ -504,7 +579,7 @@
     // 数学/常识/综合题干和解析各自成组，左右移动到本段末尾就停住，不会串到另一段
     var group = null;
     if (active.closest) {
-      group = active.closest("#mathStem, #generalStem, #mixedStem, #mathExplainText, #generalExplainText, #mixedExplainText");
+      group = active.closest("#mathStem, #generalStem, #mixedStem, #mathExplainText, #generalExplainText, #mixedExplainText, #advPrompt, #maPrompt");
     }
     var root = group || scope;
     var tokens = Array.prototype.slice.call(root.querySelectorAll(TOKEN_SELECTOR)).filter(function (t) {
@@ -725,6 +800,10 @@
         if (targetEl && cands.indexOf(targetEl) >= 0 && visible(targetEl) && !disabled(targetEl)) { focusEl(targetEl); return; }
       }
     }
+    // 语文 / 数学冒险岛：选项按「上」进入题面点读文字（再左右逐字移动，OK 发音）
+    if (!overlay && (getScreenKey() === "adventure-screen" || getScreenKey() === "math-adventure-screen") && direction === "up") {
+      try { if (enterAdventureTextFromOption(active)) return; } catch (e) {}
+    }
     // 数学森林答题页：让遥控器稳定够到「读题目」按钮，不被顶部工具按钮抢走焦点
     if (!overlay && getScreenKey() === "math-adventure-screen" && active) {
       var maSpeak = firstMatching(cands, "#maPrompt .madv-speak");
@@ -743,6 +822,7 @@
       }
     }
     if (!overlay && (direction === "up" || direction === "down")) {
+      try { if (moveAdventurePromptToken(active, direction)) return; } catch (e) {}
       try {
         if (maybeSwitchQuizByBoundary(active, direction)) {
           scheduleRefresh(40);

@@ -96,6 +96,7 @@ body.tv-mode .en-word,
 body.tv-mode .cet-token,
 body.tv-mode .review-chip,
 body.tv-mode .rr-ch,
+body.tv-mode .adv-tap-char,
 body.tv-mode .file-btn { outline: none !important; }
 body.tv-mode button:focus,
 body.tv-mode .lesson-card:focus,
@@ -122,7 +123,8 @@ body.tv-mode .m-hz:focus,
 body.tv-mode .mw-char:focus,
 body.tv-mode .en-word:focus,
 body.tv-mode .review-chip:focus,
-body.tv-mode .rr-ch:focus {
+body.tv-mode .rr-ch:focus,
+body.tv-mode .adv-tap-char:focus {
   background: #ffd894 !important;
   color: #4b2200 !important;
   box-shadow: 0 0 0 2px #fff, 0 0 0 5px #ff8a3d, 0 0 1.1vw rgba(255, 138, 61, .45) !important;
