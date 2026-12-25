@@ -167,6 +167,7 @@
       localStorage.removeItem("shizi_math_answered_v1");
       localStorage.removeItem("shizi_english_v1");
       localStorage.removeItem("shizi_general_answered_v1");
+      localStorage.removeItem("shizi_adventure_v1");
     } catch (e) {}
   }
 
@@ -445,7 +446,8 @@
   var BACKUP_KEYS = [
     "shizi_progress_v2", "shizi_reward_v2", "shizi_math_answered_v1", "shizi_math_grade_v1",
     "shizi_english_v1", "shizi_general_answered_v1",
-    "shizi_tts_pref_v1", "shizi_sound_on", "rewardVideoUrl", "shizi_parent_control_v1"
+    "shizi_tts_pref_v1", "shizi_sound_on", "rewardVideoUrl", "shizi_parent_control_v1",
+    "shizi_adventure_v1"
   ];
   function exportBackup() {
     var out = { app: "shizi-chuangguan", version: 1, exportedAt: new Date().toISOString(), data: {} };

@@ -318,6 +318,15 @@
       else if (firstMatching(cands, '#cetBody [data-action="set-daily"]')) el = firstMatching(cands, '#cetBody [data-action="set-daily"]');
       else el = firstMatching(cands, "#cetBody button, #cetBody .cet-token, #cetBody [data-action]") || firstMatching(cands, "#cetLevel4") || cands[0];
     }
+    else if (id === "adventure-screen") {
+      if (window.AdventureApp && window.AdventureApp.isPlaying && window.AdventureApp.isPlaying()) {
+        if (visible($("advNextBtn"))) el = $("advNextBtn");
+        else el = firstMatching(cands, ".adv-opt:not([disabled])") || firstMatching(cands, "#advPrompt button");
+      } else if (visible($("advNextLevelBtn"))) el = $("advNextLevelBtn");
+      else if (visible($("advReplayBtn"))) el = $("advReplayBtn");
+      else if (visible($("advContinueBtn"))) el = $("advContinueBtn");
+      else el = firstMatching(cands, ".adv-level:not([disabled])") || firstMatching(cands, "#adventure-screen button");
+    }
     else if (id === "reward-screen") {
       if (isGameActive()) return null;
       if (isVideoActive()) el = firstMatching(cands, "video[controls]") || $("rewardVideoBackBtn");

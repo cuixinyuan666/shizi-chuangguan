@@ -108,6 +108,15 @@
       </div>
     </div>
     <h2 class="list-title">一年级语文 · 课文</h2>
+    <button id="advEntry" class="adv-entry" type="button" aria-label="进入识字冒险岛">
+      <span class="adv-entry-icon" aria-hidden="true">🗺️</span>
+      <span class="adv-entry-text">
+        <b>识字冒险岛</b>
+        <small>听音找字 · 摘果子填字 · 组词选择</small>
+        <em id="advEntryStats">30 关等你来闯</em>
+      </span>
+      <span class="adv-entry-arrow" aria-hidden="true">›</span>
+    </button>
     <div id="lessonList" class="lesson-list"></div>
   </section>
 
@@ -508,6 +517,13 @@
     </div>
   </section>
 
+  <!-- 识字冒险岛（一年级语文游戏化学习） -->
+  <section id="adventure-screen" class="screen" aria-label="识字冒险岛">
+    <div id="advMapView"></div>
+    <div id="advPlayView" class="hidden"></div>
+    <div id="advResultView" class="hidden"></div>
+  </section>
+
   <!-- 底部导航 -->
   <nav class="bottom-nav">
     <button id="navHome" class="nav-btn active"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><use xlink:href="#ic-home"></use></svg></span><span>首页</span></button>
@@ -682,7 +698,7 @@
       </label>
     </div>
     <p class="field-tip">换手机/重装前可先导出备份；导入后页面会自动刷新。</p>
-    <p class="version-tag settings-about">恩维安安快乐学习 · v2.37.0<br>手机版 + Android TV 遥控器横屏版（兼容 Android 6+ 老电视）</p>
+    <p class="version-tag settings-about">恩维安安快乐学习 · v2.38.0<br>手机版 + Android TV 遥控器横屏版（兼容 Android 6+ 老电视）</p>
     <div class="modal-actions">
       <button id="settingsCancel" class="ghost-btn">取消</button>
       <button id="settingsSave" class="big-btn small">保存</button>
@@ -727,6 +743,7 @@
 <script src="js/general.js"></script>
 <script src="js/general-app.js"></script>
 <script src="js/mixed-app.js"></script>
+<script src="js/adventure.js"></script>
 <script src="js/cet46-app.js"></script>
 <script src="js/cet46-quiz.js"></script>
 <script src="js/tv-mode.js"></script>

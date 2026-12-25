@@ -1240,3 +1240,97 @@ body.tv-mode .settings-card button:focus {
 /* 触控目标下限 44px：电视上也保证按钮有足够点击/聚焦面积 */
 body.tv-mode button { min-height: clamp(44px, 5.4vh, 76px); }
 body.tv-mode .game-card button { min-height: 0; }
+
+/* ============ v2.38 识字冒险岛：电视横屏大字号与遥控器焦点 ============ */
+body.tv-mode .adv-entry {
+  min-height: 88px; margin-bottom: 14px; padding: 13px 22px; border-radius: 22px;
+}
+body.tv-mode .adv-entry-icon { width: 62px; height: 62px; flex-basis: 62px; margin-right: 18px; font-size: 36px; border-radius: 18px; }
+body.tv-mode .adv-entry-text b { font-size: 26px; }
+body.tv-mode .adv-entry-text small { font-size: 18px; margin: 2px 0; }
+body.tv-mode .adv-entry-text em { font-size: 18px; }
+body.tv-mode .adv-entry-arrow { font-size: 38px; }
+
+body.tv-mode #adventure-screen { padding-top: 8px; }
+body.tv-mode .adv-head { margin-bottom: 8px; }
+body.tv-mode .adv-head-pill { max-width: 58%; padding: 8px 18px; font-size: 20px; }
+body.tv-mode .adv-map-hero { margin-bottom: 12px; padding: 14px 24px 12px; }
+body.tv-mode .adv-map-title { font-size: 34px; }
+body.tv-mode .adv-map-sub { margin: 4px 0 9px; font-size: 20px; }
+body.tv-mode .adv-map-stats { margin: -4px; }
+body.tv-mode .adv-map-stats span { margin: 4px 6px; padding: 6px 16px; font-size: 19px; }
+body.tv-mode .adv-continue-btn { min-height: 66px; margin-bottom: 14px; font-size: 28px; }
+body.tv-mode .adv-island { margin-bottom: 14px; padding: 12px 18px 8px; border-radius: 22px; }
+body.tv-mode .adv-island-head { margin-bottom: 7px; }
+body.tv-mode .adv-island-icon { margin-right: 12px; font-size: 34px; }
+body.tv-mode .adv-island-title b { font-size: 24px; }
+body.tv-mode .adv-island-title small { font-size: 17px; }
+body.tv-mode .adv-island-meta b { font-size: 20px; }
+body.tv-mode .adv-island-meta small { font-size: 17px; }
+body.tv-mode .adv-stickers { margin: 0 -5px 7px; }
+body.tv-mode .adv-sticker { margin: 0 5px; padding: 5px 4px 6px; border-radius: 14px; }
+body.tv-mode .adv-sticker-ico { font-size: 28px; }
+body.tv-mode .adv-sticker small { font-size: 16px; }
+body.tv-mode .adv-level-grid { margin: 0 -5px; }
+body.tv-mode .adv-level {
+  width: calc(20% - 10px); min-height: 90px; margin: 5px; padding: 8px 4px 7px; border-radius: 16px;
+}
+body.tv-mode .adv-level-num { font-size: 27px; }
+body.tv-mode .adv-level-name { margin: 2px 0; font-size: 18px; }
+body.tv-mode .adv-level-stars { font-size: 16px; letter-spacing: 0; }
+body.tv-mode .adv-map-tip { margin: 2px 4px 12px; font-size: 18px; line-height: 1.5; }
+
+body.tv-mode .adv-play-progress { margin-bottom: 5px; }
+body.tv-mode .adv-progress-text { margin-bottom: 4px; font-size: 21px; }
+body.tv-mode .adv-kind-tag { padding: 6px 16px; font-size: 19px; }
+body.tv-mode .adv-bar { height: 12px; }
+body.tv-mode .adv-card { padding: 10px 26px 12px; border-radius: 24px; }
+body.tv-mode .adv-prompt { padding: 0 0 2px; }
+body.tv-mode .adv-prompt-label { margin-bottom: 2px; font-size: 19px; }
+body.tv-mode .adv-speak-btn { width: 104px; height: 104px; margin: 0 auto 5px; font-size: 50px; }
+body.tv-mode .adv-speak-mini { min-height: 46px; margin-top: 4px; padding: 6px 18px; font-size: 19px; }
+body.tv-mode .adv-prompt-main { margin: 2px 0 1px; font-size: 26px; }
+body.tv-mode .adv-prompt-sub { font-size: 18px; }
+body.tv-mode .adv-char-big { font-size: 76px; line-height: 1.15; }
+body.tv-mode .adv-pinyin { font-size: 26px; }
+body.tv-mode .adv-word-blank { margin: 0 0 2px; font-size: 62px; }
+body.tv-mode .adv-blank { border-radius: 12px; }
+body.tv-mode .adv-feedback { min-height: 46px; margin: 5px 0; padding: 5px 16px; font-size: 20px; }
+body.tv-mode .adv-options { margin: 0 -7px; }
+body.tv-mode .adv-opt {
+  width: calc(25% - 14px); min-height: 90px; margin: 6px 7px; padding: 5px 8px;
+  border-radius: 20px; font-size: 44px;
+}
+body.tv-mode .adv-opt-word { font-size: 30px; letter-spacing: 1px; }
+body.tv-mode .adv-next-btn { min-height: 58px; margin-top: 6px; }
+
+body.tv-mode #advResultView:not(.hidden) {
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  min-height: calc(100vh - 150px);
+}
+body.tv-mode .adv-result-card { width: 100%; max-width: 1060px; flex: 0 0 auto; margin: 0 auto; padding: 30px 34px; }
+body.tv-mode .adv-result-emoji { font-size: 54px; }
+body.tv-mode .adv-result-title { margin: 4px 0 2px; font-size: 32px; }
+body.tv-mode .adv-result-sub { margin-bottom: 4px; font-size: 20px; }
+body.tv-mode .adv-result-stars { margin: 2px 0; font-size: 44px; }
+body.tv-mode .adv-result-summary { margin: 4px 0 8px; font-size: 20px; }
+body.tv-mode .adv-result-reward { margin: 6px 0 8px; padding: 8px 12px; font-size: 20px; }
+body.tv-mode .adv-result-sticker { margin: 4px 8px; padding: 6px 14px; font-size: 19px; }
+body.tv-mode .adv-result-sticker i { font-size: 28px; }
+body.tv-mode .adv-result-progress { margin: 8px 0 10px; font-size: 19px; }
+body.tv-mode .adv-result-actions .big-btn,
+body.tv-mode .adv-result-actions .small-btn {
+  display: inline-block; width: auto; min-width: 240px; min-height: 64px; margin: 10px 7px 0; vertical-align: middle;
+}
+body.tv-mode .adv-opt:focus,
+body.tv-mode .adv-level:focus,
+body.tv-mode .adv-entry:focus {
+  border-color: #ff9d2e !important;
+  background: #fff7ec !important;
+  color: #3a2e25 !important;
+  box-shadow: 0 0 0 4px #fff, 0 0 0 9px #ff9d2e, 0 0 24px rgba(255, 157, 46, .55) !important;
+}
+body.tv-mode .adv-opt.correct:focus { background: #d9f7e4 !important; color: #156b37 !important; border-color: #3ec46d !important; }
+body.tv-mode .adv-opt.wrong:focus,
+body.tv-mode .adv-opt:disabled:focus { box-shadow: none !important; transform: none; }
+body.tv-mode .adv-island .adv-level.locked:focus { background: var(--chip-bg) !important; box-shadow: none !important; }

@@ -107,8 +107,8 @@
   };
 
   var $ = function (id) { return document.getElementById(id); };
-  var SCREENS = ["home", "list", "reader", "quiz", "summary", "review", "reward", "math", "english", "general", "cet46", "wrongBook", "mixed", "mixed-result"];
-  var NAV_MAP = { home: "navHome", list: "navList", reader: "navList", quiz: "navList", summary: "navList", review: "navHome", math: "navMath", english: "navEnglish", general: "navGeneral" };
+  var SCREENS = ["home", "list", "reader", "quiz", "summary", "review", "reward", "math", "english", "general", "cet46", "wrongBook", "mixed", "mixed-result", "adventure"];
+  var NAV_MAP = { home: "navHome", list: "navList", reader: "navList", quiz: "navList", summary: "navList", review: "navHome", math: "navMath", english: "navEnglish", general: "navGeneral", adventure: "navList" };
   var quizAdvanceTimer = null, quizWrongTimer = null;
   function clearQuizTimers() {
     if (quizAdvanceTimer) { clearTimeout(quizAdvanceTimer); quizAdvanceTimer = null; }
@@ -186,6 +186,7 @@
     if (name !== "english" && window.EnglishApp && window.EnglishApp.leave) window.EnglishApp.leave();
     if (name !== "general" && window.GeneralApp && window.GeneralApp.leave) window.GeneralApp.leave();
     if (name !== "cet46" && window.Cet46App && window.Cet46App.leave) window.Cet46App.leave();
+    if (name !== "adventure" && window.AdventureApp && window.AdventureApp.leave) window.AdventureApp.leave();
     document.body.classList.toggle("cet46-mode", name === "cet46");
     // v2.37：阅读 / 答题沉浸模式（隐藏底部导航，保留页面内返回/退出按钮）
     document.body.classList.toggle("immersive-mode", name === "reader" || name === "quiz");
@@ -1676,6 +1677,7 @@
     // 册别切换按钮状态
     $("termShang").classList.toggle("sel", state.term === "上");
     $("termXia").classList.toggle("sel", state.term === "下");
+    if (window.AdventureApp && window.AdventureApp.updateEntry) { try { window.AdventureApp.updateEntry(); } catch (e) {} }
   }
 
   // =========================================================
@@ -2739,6 +2741,10 @@
       if (state.screen === "wrongBook" || state.screen === "mixed" || state.screen === "mixed-result") {
         showScreen("home"); return true;
       }
+      if (state.screen === "adventure") {
+        if (window.AdventureApp && window.AdventureApp.handleBack && window.AdventureApp.handleBack()) return true;
+        renderList(); showScreen("list"); return true;
+      }
       if (state.screen === "reader") {
         renderList(); showScreen("list"); return true;
       }
@@ -2836,7 +2842,7 @@
     document.addEventListener("click", function (e) {
       var b = e.target && e.target.closest ? e.target.closest("button") : null;
       if (!b) return;
-      if (b.classList.contains("math-opt") || b.classList.contains("opt-btn")) return;
+      if (b.classList.contains("math-opt") || b.classList.contains("opt-btn") || b.classList.contains("adv-opt")) return;
       tapSfx();
     });
     // 首次触摸/点击时初始化 AudioContext（浏览器要求用户手势后才能出声）
@@ -2975,6 +2981,7 @@
         if (window.MathApp && window.MathApp.reset) window.MathApp.reset();
         if (window.EnglishApp && window.EnglishApp.reset) window.EnglishApp.reset();
         if (window.GeneralApp && window.GeneralApp.reset) window.GeneralApp.reset();
+        if (window.AdventureApp && window.AdventureApp.reset) window.AdventureApp.reset();
         renderHome();
       }
     });
