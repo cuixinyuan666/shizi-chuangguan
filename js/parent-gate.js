@@ -99,7 +99,7 @@
   }
 
   // ---------- 学习活跃时长：30 秒心跳，仅学习界面前台累加 ----------
-  var LEARN_SCREENS = ["list", "reader", "quiz", "review", "wrongBook", "mixed", "mixed-result", "math", "english", "general", "adventure"];
+  var LEARN_SCREENS = ["list", "reader", "quiz", "review", "wrongBook", "mixed", "mixed-result", "math", "english", "general", "adventure", "math-adventure"];
   var QUIZ_SCREENS = ["quiz", "math", "english", "general", "mixed"];
   function activeScreen() {
     var el = document.querySelector(".screen.active");
@@ -340,6 +340,7 @@
     if (!hasPendingReward()) return;
     // 识字冒险岛关卡进行中不打断，关卡结算后再自动弹出奖励选择页
     if (window.AdventureApp && window.AdventureApp.isPlaying && window.AdventureApp.isPlaying()) return;
+    if (window.MathAdventureApp && window.MathAdventureApp.isPlaying && window.MathAdventureApp.isPlaying()) return;
     if (isBlockingForRewardPopup()) return;
     var title, reason, canSave = !!st.progressUnlocked;
     if (st.progressUnlocked) {

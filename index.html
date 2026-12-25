@@ -223,6 +223,15 @@
         <h2 class="list-title-inline">➕ 数学专项练习</h2>
         <button id="mathWrongBtn" class="small-btn">📕 错题本（<span id="mathWrongCount">0</span>）</button>
       </div>
+      <button id="maEntry" class="adv-entry ma-entry" type="button" aria-label="进入数学森林">
+        <span class="adv-entry-icon">🌲</span>
+        <span class="adv-entry-text">
+          <b>数学森林</b>
+          <small>一年级 · 30 关 · 数数 / 加减 / 图形 / 钟表 / 人民币</small>
+          <em id="maEntryStats">30 关等你来闯 · 先摘星星，再收集 12 枚贴纸</em>
+        </span>
+        <span class="adv-entry-arrow" aria-hidden="true">›</span>
+      </button>
       <div class="grade-tabs term-switch" id="mathGradeTabs" role="tablist" aria-label="选择年级">
         <button class="term-btn sel" data-grade="1" role="tab">一年级</button>
         <button class="term-btn" data-grade="2" role="tab">二年级</button>
@@ -524,6 +533,13 @@
     <div id="advResultView" class="hidden"></div>
   </section>
 
+  <!-- 数学森林（一年级数学游戏化学习） -->
+  <section id="math-adventure-screen" class="screen" aria-label="数学森林">
+    <div id="maMapView"></div>
+    <div id="maPlayView" class="hidden"></div>
+    <div id="maResultView" class="hidden"></div>
+  </section>
+
   <!-- 底部导航 -->
   <nav class="bottom-nav">
     <button id="navHome" class="nav-btn active"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><use xlink:href="#ic-home"></use></svg></span><span>首页</span></button>
@@ -698,7 +714,7 @@
       </label>
     </div>
     <p class="field-tip">换手机/重装前可先导出备份；导入后页面会自动刷新。</p>
-    <p class="version-tag settings-about">恩维安安快乐学习 · v2.38.0<br>手机版 + Android TV 遥控器横屏版（兼容 Android 6+ 老电视）</p>
+    <p class="version-tag settings-about">恩维安安快乐学习 · v2.39.0<br>手机版 + Android TV 遥控器横屏版（兼容 Android 6+ 老电视）</p>
     <div class="modal-actions">
       <button id="settingsCancel" class="ghost-btn">取消</button>
       <button id="settingsSave" class="big-btn small">保存</button>
@@ -744,6 +760,7 @@
 <script src="js/general-app.js"></script>
 <script src="js/mixed-app.js"></script>
 <script src="js/adventure.js"></script>
+<script src="js/math-adventure.js"></script>
 <script src="js/cet46-app.js"></script>
 <script src="js/cet46-quiz.js"></script>
 <script src="js/tv-mode.js"></script>

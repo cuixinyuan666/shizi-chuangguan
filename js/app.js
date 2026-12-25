@@ -107,8 +107,8 @@
   };
 
   var $ = function (id) { return document.getElementById(id); };
-  var SCREENS = ["home", "list", "reader", "quiz", "summary", "review", "reward", "math", "english", "general", "cet46", "wrongBook", "mixed", "mixed-result", "adventure"];
-  var NAV_MAP = { home: "navHome", list: "navList", reader: "navList", quiz: "navList", summary: "navList", review: "navHome", math: "navMath", english: "navEnglish", general: "navGeneral", adventure: "navList" };
+  var SCREENS = ["home", "list", "reader", "quiz", "summary", "review", "reward", "math", "english", "general", "cet46", "wrongBook", "mixed", "mixed-result", "adventure", "math-adventure"];
+  var NAV_MAP = { home: "navHome", list: "navList", reader: "navList", quiz: "navList", summary: "navList", review: "navHome", math: "navMath", english: "navEnglish", general: "navGeneral", adventure: "navList", "math-adventure": "navMath" };
   var quizAdvanceTimer = null, quizWrongTimer = null;
   function clearQuizTimers() {
     if (quizAdvanceTimer) { clearTimeout(quizAdvanceTimer); quizAdvanceTimer = null; }
@@ -187,6 +187,7 @@
     if (name !== "general" && window.GeneralApp && window.GeneralApp.leave) window.GeneralApp.leave();
     if (name !== "cet46" && window.Cet46App && window.Cet46App.leave) window.Cet46App.leave();
     if (name !== "adventure" && window.AdventureApp && window.AdventureApp.leave) window.AdventureApp.leave();
+    if (name !== "math-adventure" && window.MathAdventureApp && window.MathAdventureApp.leave) window.MathAdventureApp.leave();
     document.body.classList.toggle("cet46-mode", name === "cet46");
     // v2.37：阅读 / 答题沉浸模式（隐藏底部导航，保留页面内返回/退出按钮）
     document.body.classList.toggle("immersive-mode", name === "reader" || name === "quiz");
@@ -2745,6 +2746,10 @@
         if (window.AdventureApp && window.AdventureApp.handleBack && window.AdventureApp.handleBack()) return true;
         renderList(); showScreen("list"); return true;
       }
+      if (state.screen === "math-adventure") {
+        if (window.MathAdventureApp && window.MathAdventureApp.handleBack && window.MathAdventureApp.handleBack()) return true;
+        showScreen("math"); return true;
+      }
       if (state.screen === "reader") {
         renderList(); showScreen("list"); return true;
       }
@@ -2982,6 +2987,7 @@
         if (window.EnglishApp && window.EnglishApp.reset) window.EnglishApp.reset();
         if (window.GeneralApp && window.GeneralApp.reset) window.GeneralApp.reset();
         if (window.AdventureApp && window.AdventureApp.reset) window.AdventureApp.reset();
+        if (window.MathAdventureApp && window.MathAdventureApp.reset) window.MathAdventureApp.reset();
         renderHome();
       }
     });

@@ -1558,3 +1558,51 @@ body[data-theme="night"] .adv-result-stars .dim { color: #5a566b; }
 .adv-result-actions .big-btn, .adv-result-actions .small-btn { display: block; width: 100%; margin: 8px 0 0; }
 .adv-map-btn { min-height: 44px; }
 body.adventure-playing .bottom-nav { display: none !important; }
+
+/* ============ v2.39 数学森林：一年级数学游戏化学习 ============ */
+.ma-entry {
+  background: linear-gradient(135deg, #f5fbef 0%, #dff2d8 100%);
+  border-color: #b8ddb1;
+}
+.ma-entry .adv-entry-icon { background: #fffdf7; }
+.ma-entry .adv-entry-text b { color: #2c7a4b; }
+.ma-entry .adv-entry-text em { color: #3b8f5d; }
+.ma-entry .adv-entry-arrow { color: #4fae70; }
+body[data-theme="night"] .ma-entry {
+  background: linear-gradient(135deg, #26372d 0%, #223128 100%);
+  border-color: #3f6a4e;
+}
+body[data-theme="night"] .ma-entry .adv-entry-text b,
+body[data-theme="night"] .ma-entry .adv-entry-text em,
+body[data-theme="night"] .ma-entry .adv-entry-arrow { color: #9fe0b5; }
+body[data-theme="night"] .ma-entry .adv-entry-text small { color: #b7c9bd; }
+
+.madv-topline {
+  display: flex; align-items: center; justify-content: center;
+  gap: 8px; margin-bottom: 6px;
+}
+.madv-topline .adv-prompt-label { margin: 0; }
+.madv-speak { margin: 0; padding: 6px 12px; min-height: 44px; font-size: 13px; }
+.madv-image {
+  display: flex; align-items: center; justify-content: center;
+  max-width: 290px; margin: 2px auto 6px; padding: 4px 6px;
+  border-radius: 12px; background: #fff; overflow: hidden;
+}
+.madv-image svg {
+  display: block; width: auto; height: auto;
+  max-width: 100%; max-height: 150px; margin: 0 auto;
+}
+.madv-image-wide { max-width: 420px; }
+.madv-image-wide svg {
+  width: 100%; max-width: 100% !important; height: auto; max-height: 150px;
+}
+.madv-image-fixed { max-width: 300px; }
+.madv-stem {
+  margin: 4px 0 2px; color: var(--ink); font-size: 20px; font-weight: 900;
+  line-height: 1.55; text-align: center; word-break: break-word;
+}
+#maOptions { justify-content: center; }
+.adv-opt-long {
+  padding-left: 4px; padding-right: 4px; font-size: 16px; letter-spacing: 0;
+  line-height: 1.35; white-space: normal; word-break: break-all;
+}

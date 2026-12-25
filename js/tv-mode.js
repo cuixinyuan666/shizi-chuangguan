@@ -327,6 +327,15 @@
       else if (visible($("advContinueBtn"))) el = $("advContinueBtn");
       else el = firstMatching(cands, ".adv-level:not([disabled])") || firstMatching(cands, "#adventure-screen button");
     }
+    else if (id === "math-adventure-screen") {
+      if (window.MathAdventureApp && window.MathAdventureApp.isPlaying && window.MathAdventureApp.isPlaying()) {
+        if (visible($("maNextBtn"))) el = $("maNextBtn");
+        else el = firstMatching(cands, ".adv-opt:not([disabled])") || firstMatching(cands, "#maPrompt button");
+      } else if (visible($("maNextLevelBtn"))) el = $("maNextLevelBtn");
+      else if (visible($("maReplayBtn"))) el = $("maReplayBtn");
+      else if (visible($("maContinueBtn"))) el = $("maContinueBtn");
+      else el = firstMatching(cands, ".adv-level:not([disabled])") || firstMatching(cands, "#math-adventure-screen button");
+    }
     else if (id === "reward-screen") {
       if (isGameActive()) return null;
       if (isVideoActive()) el = firstMatching(cands, "video[controls]") || $("rewardVideoBackBtn");
@@ -714,6 +723,23 @@
         if (!targetId) return;
         var targetEl = $(targetId);
         if (targetEl && cands.indexOf(targetEl) >= 0 && visible(targetEl) && !disabled(targetEl)) { focusEl(targetEl); return; }
+      }
+    }
+    // 数学森林答题页：让遥控器稳定够到「读题目」按钮，不被顶部工具按钮抢走焦点
+    if (!overlay && getScreenKey() === "math-adventure-screen" && active) {
+      var maSpeak = firstMatching(cands, "#maPrompt .madv-speak");
+      var maBackMap = firstMatching(cands, '#maPlayView [data-ma-action="back-map"]');
+      var maFirstOpt = firstMatching(cands, "#maOptions .adv-opt:not([disabled])");
+      var maNavTarget = null;
+      var inMaOptions = !!(active.closest && active.closest("#maOptions"));
+      var isMaSpeak = !!(active.classList && active.classList.contains("madv-speak"));
+      if (direction === "up" && inMaOptions && maSpeak) maNavTarget = maSpeak;
+      else if (direction === "up" && isMaSpeak && maBackMap) maNavTarget = maBackMap;
+      else if (direction === "down" && isMaSpeak && maFirstOpt) maNavTarget = maFirstOpt;
+      else if (direction === "down" && active === maBackMap && maSpeak) maNavTarget = maSpeak;
+      if (maNavTarget && cands.indexOf(maNavTarget) >= 0 && visible(maNavTarget) && !disabled(maNavTarget)) {
+        focusEl(maNavTarget);
+        return;
       }
     }
     if (!overlay && (direction === "up" || direction === "down")) {

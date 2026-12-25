@@ -207,6 +207,9 @@
       " 题" + (done ? " · 答对 " + right + " 题" : "") + (wrong ? " · 错题 " + wrong + " 道" : "");
     var allWrong = wrongQuestions().length;
     $("mathWrongCount").textContent = allWrong;
+    if (window.MathAdventureApp && window.MathAdventureApp.updateEntry) {
+      try { window.MathAdventureApp.updateEntry(grade); } catch (e) {}
+    }
 
     var box = $("mathTopics");
     box.innerHTML = "";

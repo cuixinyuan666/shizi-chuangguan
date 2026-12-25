@@ -972,6 +972,8 @@ body.tv-mode .topic-card {
   gap: clamp(12px, 1.1vw, 20px);
   border-radius: clamp(16px, 1.3vw, 24px);
 }
+/* 专题卡片在电视旧 WebView 的 flex 回退布局下会被压缩，给足最小高度避免文字裁切 */
+body.tv-mode .math-topics .topic-card { min-height: 98px; }
 body.tv-mode .topic-card .tc-icon {
   width: clamp(46px, 3.7vw, 68px);
   height: clamp(46px, 3.7vw, 68px);
@@ -1334,3 +1336,21 @@ body.tv-mode .adv-opt.correct:focus { background: #d9f7e4 !important; color: #15
 body.tv-mode .adv-opt.wrong:focus,
 body.tv-mode .adv-opt:disabled:focus { box-shadow: none !important; transform: none; }
 body.tv-mode .adv-island .adv-level.locked:focus { background: var(--chip-bg) !important; box-shadow: none !important; }
+
+/* ============ v2.39 数学森林：电视横屏大字号与遥控器焦点 ============ */
+body.tv-mode #math-adventure-screen { padding-top: 8px; }
+body.tv-mode #math-adventure-screen .adv-head { margin-bottom: 8px; }
+body.tv-mode #math-adventure-screen .adv-options { justify-content: center; }
+body.tv-mode .madv-topline { margin-bottom: 4px; gap: 10px; }
+body.tv-mode .madv-topline .adv-prompt-label { font-size: 19px; }
+body.tv-mode .madv-speak { min-height: 46px; margin: 0; padding: 6px 16px; font-size: 19px; }
+body.tv-mode .madv-image { max-width: 360px; margin: 2px auto 4px; padding: 2px 6px; }
+body.tv-mode .madv-image svg { max-height: 158px; }
+body.tv-mode .madv-image-wide { max-width: 560px; }
+body.tv-mode .madv-image-wide svg { width: 100%; max-width: 100% !important; max-height: 132px; }
+body.tv-mode .madv-stem { margin: 3px 0 1px; font-size: 28px; line-height: 1.45; }
+body.tv-mode .adv-opt-long { padding-left: 6px; padding-right: 6px; font-size: 24px; line-height: 1.3; }
+body.tv-mode #maResultView:not(.hidden) {
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  min-height: calc(100vh - 150px);
+}
