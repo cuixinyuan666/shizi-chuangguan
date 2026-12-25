@@ -430,7 +430,7 @@
     if (uk) return "英 /" + uk + "/";
     return "";
   }
-  function getQuizOptions(wordOrKey) {
+  function getQuizOptions(wordOrKey, exclude) {
     buildDict();
     var target = lookupWord(wordOrKey);
     if (!target) return null;
@@ -438,6 +438,13 @@
     if (!correct) return null;
     var used = {};
     used[correct] = true;
+    if (exclude) {
+      if (Array.isArray(exclude)) {
+        for (var ei = 0; ei < exclude.length; ei++) { if (exclude[ei]) used[String(exclude[ei])] = true; }
+      } else if (typeof exclude === "object") {
+        Object.keys(exclude).forEach(function (k) { if (exclude[k]) used[String(k)] = true; });
+      }
+    }
     var picks = [];
     var levelKeys = (window.CET_BOOKS && window.CET_BOOKS[state.level]) || [];
     var tries = 0;

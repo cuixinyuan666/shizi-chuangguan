@@ -5802,14 +5802,6 @@ body.tv-mode .adv-opt.correct {
   color: #156b37;
   box-shadow: 0 0 0 4px rgba(62, 196, 109, .2);
 }
-body.tv-mode .adv-opt.wrong {
-  background: #ffe7ea;
-  border-color: #ff5d6c;
-  color: #a52b3a;
-  opacity: .8;
-  box-shadow: none;
-  text-decoration: line-through;
-}
 body.tv-mode .adv-opt:disabled {
   cursor: default;
 }
@@ -9287,10 +9279,6 @@ body.tv-mode .adv-opt.correct:focus {
   background: #d9f7e4 !important;
   color: #156b37 !important;
   border-color: #3ec46d !important;
-}
-body.tv-mode .adv-opt.wrong:focus {
-  box-shadow: none !important;
-  transform: none;
 }
 body.tv-mode .adv-opt:disabled:focus {
   box-shadow: none !important;

@@ -84,7 +84,7 @@
       }
     }
     var meta = document.querySelector ? document.querySelector('meta[name="app-version"]') : null;
-    var webVersion = meta && meta.getAttribute("content") ? meta.getAttribute("content") : "2.42.0";
+    var webVersion = meta && meta.getAttribute("content") ? meta.getAttribute("content") : "2.43.0";
     var tv = info ? !!info.tv : !!window.__TV_EDITION__;
     var current = info && info.version ? info.version : webVersion;
     return {

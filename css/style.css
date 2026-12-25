@@ -1526,10 +1526,8 @@ body[data-theme="night"] .adv-feedback.bad { background: #3e252b; color: #ffb0b8
 .adv-opt:active:not([disabled]) { transform: scale(.97); }
 .adv-opt-word { font-size: 24px; letter-spacing: 1px; }
 .adv-opt.correct { background: #d9f7e4; border-color: #3ec46d; color: #156b37; box-shadow: 0 0 0 4px rgba(62, 196, 109, .2); }
-.adv-opt.wrong { background: #ffe7ea; border-color: #ff5d6c; color: #a52b3a; opacity: .8; box-shadow: none; text-decoration: line-through; }
 .adv-opt:disabled { cursor: default; }
 body[data-theme="night"] .adv-opt.correct { background: #1f442f; color: #9cf0bb; }
-body[data-theme="night"] .adv-opt.wrong { background: #4a232b; color: #ffb6be; }
 .adv-next-btn { display: block; width: 100%; margin: 12px 0 0; }
 
 .adv-result-card {

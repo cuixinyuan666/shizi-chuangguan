@@ -590,6 +590,35 @@
     return base;
   }
 
+  // 答错重做：换掉全部错误选项并打乱顺序（判断题只有对/错，只能重排顺序）
+  function freshMathAdventureOptions(q) {
+    var count = Math.max(0, q.options.length - 1);
+    if (!window.QuizOptions) return q.options.slice();
+    if (count <= 1) return window.QuizOptions.shuffleOrder(q.options, q.options);
+    var wrongs = window.QuizOptions.freshMath(q.answer, q.options, q._seenWrong || {}, q.topic, 1, count, q.stem || "");
+    return window.QuizOptions.build(q.answer, wrongs, q.options);
+  }
+
+  function renderMathAdventureOptions(q) {
+    var box = $("maOptions");
+    if (!box) return;
+    box.innerHTML = "";
+    for (var i = 0; i < q.options.length; i++) {
+      var val = q.options[i];
+      var cls = "adv-opt";
+      if (val.length >= 6) cls += " adv-opt-word adv-opt-long";
+      else if (val.length >= 3) cls += " adv-opt-word";
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = cls;
+      b.setAttribute("data-ma-action", "option");
+      b.setAttribute("data-index", String(i));
+      b.setAttribute("data-value", val);
+      b.textContent = val;
+      box.appendChild(b);
+    }
+  }
+
   // ---------- 地图 ----------
   function renderMap() {
     clearSpeakTimer();
@@ -724,6 +753,7 @@
     if (view.qIndex >= view.questions.length) { finishLevel(); return; }
     var q = view.questions[view.qIndex];
     view.current = q;
+    q._seenWrong = {};
     view.currentAnswered = false;
     view.currentWrong = 0;
     var totalQ = view.questions.length;
@@ -827,16 +857,21 @@
       view.currentWrong++;
       view.wrongTotal++;
       view.combo = 0;
-      btn.classList.add("wrong");
-      btn.disabled = true;
-      btn.setAttribute("aria-disabled", "true");
+      if (!q._seenWrong) q._seenWrong = {};
+      for (var wi = 0; wi < q.options.length; wi++) {
+        if (q.options[wi] !== q.answer) q._seenWrong[q.options[wi]] = 1;
+      }
+      q.options = freshMathAdventureOptions(q);
+      renderMathAdventureOptions(q);
       if (q.kind !== "reinforce" && view.currentWrong === 1) view.starWrong++;
       recordMistake(q, view.level.num);
       queueReinforcement(q);
-      setFeedback("❌ 再想一想～ " + questionHint(q), "bad");
+      setFeedback("❌ 换一组新选项，再想一想～ " + questionHint(q), "bad");
       if (window.playAnswerSound) {
         try { window.playAnswerSound(false); } catch (e8) {}
       }
+      var maBox = $("maOptions");
+      if (window.QuizOptions && maBox) window.QuizOptions.focusFirst(maBox);
       tvRefreshSoon(50);
     }
   }

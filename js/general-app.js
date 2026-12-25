@@ -297,6 +297,8 @@
     stopSpeech();
     $("generalCharModal").classList.add("hidden");
     currentQ = q;
+    q._quizSeenWrong = {};
+    q._quizPrevOrder = null;
     settled = false;
     $("generalBackBtn").textContent = playlistReturn === "round" ? "‹ 退出闯关" : "‹ 返回本章";
     renderSegments($("generalStem"), q.stem, true);
@@ -362,17 +364,41 @@
     return out;
   }
 
-  // 渲染选项（乱序；答错后重新乱序）
-  function renderGeneralOptions(q) {
+  // 渲染选项（首次乱序；答错重做时换掉全部错误选项并重新乱序）
+  function renderGeneralOptions(q, isRetry) {
     var ansBox = $("generalAnswerArea");
     ansBox.innerHTML = "";
-    shuffle(q.options || []).forEach(function (opt) {
+    var prevText = (q.options || []).map(segText);
+    var prevOrder = q._quizPrevOrder || prevText;
+    var answerText = String(q.answer);
+    var texts;
+    if (isRetry && window.QuizOptions) {
+      if (!q._quizSeenWrong) q._quizSeenWrong = {};
+      for (var si = 0; si < prevOrder.length; si++) {
+        if (prevOrder[si] !== answerText) q._quizSeenWrong[prevOrder[si]] = true;
+      }
+      if (prevOrder.length <= 2) {
+        texts = window.QuizOptions.shuffleOrder(prevOrder, prevOrder);
+      } else {
+        var wrongCount = prevOrder.length - 1;
+        var fresh = window.QuizOptions.freshGeneral(answerText, prevOrder, q._quizSeenWrong,
+          q.topic, 0, wrongCount, problemStemText(q));
+        texts = window.QuizOptions.build(answerText, fresh, prevOrder);
+      }
+    } else {
+      texts = shuffle(prevText);
+    }
+    q.options = texts.map(textToSegs);
+    q._quizPrevOrder = texts.slice();
+    texts.forEach(function (text, i) {
+      var opt = q.options[i];
       var b = document.createElement("button");
       b.className = "math-opt";
       renderSegments(b, opt, false);
       b.addEventListener("click", function () { checkAnswer(segText(opt)); });
       ansBox.appendChild(b);
     });
+    if (isRetry && window.QuizOptions) window.QuizOptions.focusFirst(ansBox);
   }
 
   function checkAnswer(val) {
@@ -404,7 +430,7 @@
       if (window.Progress && window.Progress.recordWrongQuestion) {
         window.Progress.recordWrongQuestion("general:" + currentQ.id, "常识", problemStemText(currentQ));
       }
-      renderGeneralOptions(currentQ); // 打乱选项重新选
+      renderGeneralOptions(currentQ, true); // 换新干扰项并重新乱序重选
       showGeneralExplain(currentQ);   // 详细引导解析（不给答案）
       return;
     }

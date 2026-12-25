@@ -338,12 +338,15 @@
     }
     return pool;
   }
-  function charPool(ch, template, word, levelNum) {
+  function charPool(ch, template, word, levelNum, exclude) {
     var banned = {};
     banned[ch] = 1;
     if (template === "pick" && word) {
       var chars = word.split("");
       for (var i = 0; i < chars.length; i++) banned[chars[i]] = 1;
+    }
+    if (exclude) {
+      Object.keys(exclude).forEach(function (k) { if (exclude[k]) banned[k] = 1; });
     }
     var targetPy = ALL_CHARS[ch] ? ALL_CHARS[ch].py : "";
     var pool = [], seen = {};
@@ -395,6 +398,49 @@
       _wrong: 0, _queued: false
     };
   }
+  // 答错重做：除了正确答案外的 3 个干扰项全部换新，并重新打乱顺序
+  function freshAdventureOptions(q) {
+    var seen = q._seenWrong || {};
+    var wrongs = [], used = {};
+    used[q.answer] = 1;
+    function addCandidates(list, allowSeen) {
+      list = shuffle(list || []);
+      for (var i = 0; i < list.length && wrongs.length < 3; i++) {
+        var v = list[i];
+        if (!v || used[v]) continue;
+        if (!allowSeen && seen[v]) continue;
+        used[v] = 1;
+        wrongs.push(v);
+      }
+    }
+    if (q.template === "word") {
+      addCandidates(wordPool(q.ch, q.word), false);
+      if (wrongs.length < 3) addCandidates(["大山", "小鸟", "白云", "太阳", "月亮", "春天", "花园"], false);
+      if (wrongs.length < 3) addCandidates(wordPool(q.ch, q.word), true);
+    } else {
+      addCandidates(charPool(q.ch, q.template, q.word, q.levelNum, seen), false);
+      if (wrongs.length < 3) addCandidates(charPool(q.ch, q.template, q.word, q.levelNum, null), true);
+    }
+    return window.QuizOptions.build(q.answer, wrongs, q.options);
+  }
+
+  function renderAdventureOptions(q) {
+    var box = $("advOptions");
+    if (!box) return;
+    box.innerHTML = "";
+    for (var i = 0; i < q.options.length; i++) {
+      var val = q.options[i];
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "adv-opt" + (q.template === "word" ? " adv-opt-word" : "");
+      b.setAttribute("data-adv-action", "option");
+      b.setAttribute("data-index", String(i));
+      b.setAttribute("data-value", val);
+      b.textContent = val;
+      box.appendChild(b);
+    }
+  }
+
   function buildQuestions(level) {
     var base = [], offset = (level.num - 1) % 3;
     var templates = ["listen", "pick", "word"];
@@ -556,8 +602,9 @@
     return "读一读每个词，找出含有「" + q.ch + "」的词语。";
   }
   function questionHint(q) {
-    if (q.template === "word") return "小提示：「" + q.ch + "」可以组成「" + q.word + "」，再找找看～";
-    return "小提示：这个字是「" + q.ch + "」，读 " + q.py + "，可以组词「" + q.word + "」。";
+    if (q.template === "word") return "小提示：再读一读每个词，找出含有「" + q.ch + "」的词语。";
+    if (q.template === "pick") return "小提示：再读一读这个词语，想想缺的是哪个字。";
+    return "小提示：再听一遍读音，注意声调和韵母。";
   }
   function successFeedback(q) {
     if (q.template === "word") return "✅ 答对啦！「" + q.word + "」里有「" + q.ch + "」，读 " + q.py + "。";
@@ -570,6 +617,7 @@
     if (view.qIndex >= view.questions.length) { finishLevel(); return; }
     var q = view.questions[view.qIndex];
     view.current = q;
+    q._seenWrong = {};
     view.currentAnswered = false;
     view.currentWrong = 0;
     var totalQ = view.questions.length;
@@ -681,16 +729,21 @@
       view.currentWrong++;
       view.wrongTotal++;
       view.combo = 0;
-      btn.classList.add("wrong");
-      btn.disabled = true;
-      btn.setAttribute("aria-disabled", "true");
+      if (!q._seenWrong) q._seenWrong = {};
+      for (var wi = 0; wi < q.options.length; wi++) {
+        if (q.options[wi] !== q.answer) q._seenWrong[q.options[wi]] = 1;
+      }
+      q.options = freshAdventureOptions(q);
+      renderAdventureOptions(q);
       if (q.kind !== "reinforce" && view.currentWrong === 1) view.starWrong++;
       recordMistake(q, view.level.num);
       queueReinforcement(q);
-      setFeedback("❌ 再想一想～ " + questionHint(q), "bad");
+      setFeedback("❌ 换一组新选项，再想一想～ " + questionHint(q), "bad");
       if (window.playAnswerSound) {
         try { window.playAnswerSound(false); } catch (e8) {}
       }
+      var advBox = $("advOptions");
+      if (window.QuizOptions && advBox) window.QuizOptions.focusFirst(advBox);
       tvRefreshSoon(50);
     }
   }

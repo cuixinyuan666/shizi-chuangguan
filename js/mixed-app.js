@@ -76,6 +76,7 @@
         options: opts.map(function (o) { return textToSegs(o); }),
         answer: py,
         key: "chinese:" + it.ch,
+        retryKind: "pinyin",
         explain: textToSegs('“' + it.ch + '”读作 ' + py + '。')
       });
     });
@@ -84,14 +85,14 @@
     if (window.MATH_QUESTIONS) {
       shuffle(window.MATH_QUESTIONS).slice(0, 6).forEach(function (q) {
         out.push({ subject: "数学", stem: q.stem, options: q.options, answer: q.answer,
-                   key: "math:" + q.id, explain: q.explain });
+                   key: "math:" + q.id, topic: q.topic, grade: q.grade, retryKind: "math", explain: q.explain });
       });
     }
     // 4) 常识题随机抽 4 道
     if (window.GENERAL_QUESTIONS) {
       shuffle(window.GENERAL_QUESTIONS).slice(0, 4).forEach(function (q) {
         out.push({ subject: "常识", stem: q.stem, options: q.options, answer: q.answer,
-                   key: "general:" + q.id, explain: q.explain });
+                   key: "general:" + q.id, topic: q.topic, grade: 0, retryKind: "general", explain: q.explain });
       });
     }
     // 5) 英语单词 → 选中文
@@ -103,12 +104,16 @@
       shuffle(words).slice(0, 4).forEach(function (w) {
         var others = shuffle(words.filter(function (x) { return x.zh !== w.zh; })).slice(0, 3);
         var opts = shuffle([w.zh].concat(others.map(function (x) { return x.zh; })));
+        if (window.QuizOptions) {
+          opts = window.QuizOptions.build(w.zh, window.QuizOptions.freshEnglish(w.zh, "zh", {}, 3), null);
+        }
         out.push({
           subject: "英语",
           stem: textToSegs('单词 "' + w.w + '" 是什么意思？'),
           options: opts.map(function (o) { return textToSegs(o); }),
           answer: w.zh,
           key: "english:" + w.w,
+          retryKind: "english",
           explain: textToSegs(w.w + ' 的意思是' + w.zh + '。')
         });
       });
@@ -124,7 +129,7 @@
       var opts = buildPinyinOptions(py);
       return { subject: "语文", stem: textToSegs('“' + ch + '”的正确读音是？'),
                options: opts.map(function (o) { return textToSegs(o); }), answer: py, key: w.key,
-               explain: textToSegs('“' + ch + '”读作 ' + py + '。') };
+               retryKind: "pinyin", explain: textToSegs('“' + ch + '”读作 ' + py + '。') };
     }
     // 数学/常识：从题库按id找
     var src = null;
@@ -134,7 +139,8 @@
       var id = w.key.split(':')[1];
       var q = src.find(function (x) { return x.id === id; });
       if (q) return { subject: w.subject === "math" ? "数学" : "常识", stem: q.stem,
-                      options: q.options, answer: q.answer, key: w.key, explain: q.explain };
+                      options: q.options, answer: q.answer, key: w.key,
+                      topic: q.topic, grade: q.grade || 0, retryKind: w.subject === "math" ? "math" : "general", explain: q.explain };
     }
     return null;
   }
@@ -150,12 +156,15 @@
     return "";
   }
 
-  function buildPinyinOptions(correct) {
+  function buildPinyinOptions(correct, exclude, prevOrder) {
+    if (window.QuizOptions) {
+      var fresh = window.QuizOptions.freshPinyin(correct, exclude || {}, 3);
+      return window.QuizOptions.build(correct, fresh, prevOrder || null);
+    }
     var base = correct.replace(/[āáǎà]/g,'a').replace(/[ēéěè]/g,'e').replace(/[īíǐì]/g,'i')
                       .replace(/[ōóǒò]/g,'o').replace(/[ūúǔù]/g,'u').replace(/[ǖǘǚǜ]/g,'ü');
     var others = [];
     var tones = ['','ā','á','ǎ','à'];
-    // 生成同韵母不同声调的干扰项
     for (var t = 0; t < tones.length; t++) {
       var cand = base.replace(/a/g, tones[t] || 'a');
       if (cand !== correct && others.indexOf(cand) < 0 && base.indexOf('a') >= 0) others.push(cand);
@@ -183,22 +192,64 @@
     });
   }
 
-  function renderQuestion() {
-    var q = pool[idx];
-    settled = false;
-    $("mixedProgress").textContent = "第 " + (idx + 1) + " / " + pool.length + " 题";
-    $("mixedFill").style.width = (idx / pool.length * 100) + "%";
-    $("mixedSubject").textContent = q.subject;
-    renderSegments($("mixedStem"), q.stem, true);
+  function renderMixedOptions(q, isRetry) {
     var box = $("mixedOptions");
     box.innerHTML = "";
-    shuffle(q.options).forEach(function (opt) {
+    var prevOrder = q._quizPrevOrder || (q.options || []).map(segText);
+    var answerText = String(q.answer);
+    var texts;
+    if (isRetry && window.QuizOptions) {
+      if (!q._quizSeenWrong) q._quizSeenWrong = {};
+      for (var si = 0; si < prevOrder.length; si++) {
+        if (prevOrder[si] !== answerText) q._quizSeenWrong[prevOrder[si]] = true;
+      }
+      if (prevOrder.length <= 2) {
+        texts = window.QuizOptions.shuffleOrder(prevOrder, prevOrder);
+      } else {
+        var wrongCount = prevOrder.length - 1;
+        var wrongs = [];
+        if (q.retryKind === "pinyin") {
+          wrongs = window.QuizOptions.freshPinyin(answerText, q._quizSeenWrong, wrongCount);
+        } else if (q.retryKind === "math") {
+          wrongs = window.QuizOptions.freshMath(answerText, prevOrder, q._quizSeenWrong,
+            q.topic, q.grade, wrongCount, segText(q.stem));
+        } else if (q.retryKind === "general") {
+          wrongs = window.QuizOptions.freshGeneral(answerText, prevOrder, q._quizSeenWrong,
+            q.topic, 0, wrongCount, segText(q.stem));
+        } else if (q.retryKind === "english") {
+          wrongs = window.QuizOptions.freshEnglish(answerText, "zh", q._quizSeenWrong, wrongCount);
+        }
+        if (!wrongs.length) {
+          wrongs = shuffle(prevOrder.filter(function (x) { return x !== answerText; }));
+        }
+        texts = window.QuizOptions.build(answerText, wrongs, prevOrder);
+      }
+    } else {
+      texts = shuffle(prevOrder);
+    }
+    q.options = texts.map(textToSegs);
+    q._quizPrevOrder = texts.slice();
+    texts.forEach(function (text, i) {
+      var opt = q.options[i];
       var b = document.createElement("button");
       b.className = "math-opt";
       renderSegments(b, opt, false);
       b.addEventListener("click", function () { answer(q, b, segText(opt)); });
       box.appendChild(b);
     });
+    if (isRetry && window.QuizOptions) window.QuizOptions.focusFirst(box);
+  }
+
+  function renderQuestion() {
+    var q = pool[idx];
+    settled = false;
+    q._quizSeenWrong = {};
+    q._quizPrevOrder = null;
+    $("mixedProgress").textContent = "第 " + (idx + 1) + " / " + pool.length + " 题";
+    $("mixedFill").style.width = (idx / pool.length * 100) + "%";
+    $("mixedSubject").textContent = q.subject;
+    renderSegments($("mixedStem"), q.stem, true);
+    renderMixedOptions(q, false);
     $("mixedFeedback").textContent = "";
     $("mixedFeedback").className = "math-feedback";
     $("mixedExplain").classList.add("hidden");
@@ -232,15 +283,7 @@
       $("mixedFeedback").textContent = "再想想哦～";
       $("mixedFeedback").className = "math-feedback bad";
       if (window.playAnswerSound) window.playAnswerSound(false);
-      var box = $("mixedOptions");
-      box.innerHTML = "";
-      shuffle(q.options).forEach(function (opt) {
-        var b = document.createElement("button");
-        b.className = "math-opt";
-        renderSegments(b, opt, false);
-        b.addEventListener("click", function () { answer(q, b, segText(opt)); });
-        box.appendChild(b);
-      });
+      renderMixedOptions(q, true);
     }
   }
 

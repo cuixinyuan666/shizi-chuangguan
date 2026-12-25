@@ -1335,7 +1335,6 @@ body.tv-mode .adv-entry:focus {
   box-shadow: 0 0 0 4px #fff, 0 0 0 9px #ff9d2e, 0 0 24px rgba(255, 157, 46, .55) !important;
 }
 body.tv-mode .adv-opt.correct:focus { background: #d9f7e4 !important; color: #156b37 !important; border-color: #3ec46d !important; }
-body.tv-mode .adv-opt.wrong:focus,
 body.tv-mode .adv-opt:disabled:focus { box-shadow: none !important; transform: none; }
 body.tv-mode .adv-island .adv-level.locked:focus { background: var(--chip-bg) !important; box-shadow: none !important; }
 

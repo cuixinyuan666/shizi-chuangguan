@@ -1799,7 +1799,11 @@
     showScreen("quiz");
   }
 
-  function buildOptions(correctPy) {
+  function buildOptions(correctPy, exclude, prevOrder) {
+    if (window.QuizOptions) {
+      var fresh = window.QuizOptions.freshPinyin(correctPy, exclude || {}, 3);
+      return window.QuizOptions.build(correctPy, fresh, prevOrder || null);
+    }
     var base = stripTone(correctPy);
     var all = getPinyinIndex().list;
     var sameTone = shuffle(all.filter(function (p) { return stripTone(p) === base && p !== correctPy; }));
@@ -1812,6 +1816,18 @@
       if (r !== correctPy && picks.indexOf(r) === -1) picks.push(r);
     }
     return shuffle([correctPy].concat(picks.slice(0, 3)));
+  }
+
+  function renderQuizOptionButtons(options) {
+    var grid = $("quizOptions");
+    grid.innerHTML = "";
+    options.forEach(function (py) {
+      var b = document.createElement("button");
+      b.className = "opt-btn";
+      b.textContent = py;
+      b.addEventListener("click", function () { selectQuizOption(py, b); });
+      grid.appendChild(b);
+    });
   }
   function stripTone(py) {
     var M = { 'ā':'a','á':'a','ǎ':'a','à':'a','ē':'e','é':'e','ě':'e','è':'e','ī':'i','í':'i','ǐ':'i','ì':'i','ō':'o','ó':'o','ǒ':'o','ò':'o','ū':'u','ú':'u','ǔ':'u','ù':'u','ǖ':'ü','ǘ':'ü','ǚ':'ü','ǜ':'ü' };
@@ -1832,15 +1848,11 @@
     $("quizStars").textContent = state.quizFirstTry > 0 ? repeat("⭐", state.quizFirstTry) : "🌱";
     $("quizSource").textContent = state.quizIsReview ? "复习闯关" : (findLesson(state.quizLessonId) || {}).title || "";
 
-    var grid = $("quizOptions");
-    grid.innerHTML = "";
-    buildOptions(item.py).forEach(function (py) {
-      var b = document.createElement("button");
-      b.className = "opt-btn";
-      b.textContent = py;
-      b.addEventListener("click", function () { selectQuizOption(py, b); });
-      grid.appendChild(b);
-    });
+    state.quizSeenWrong = {};
+    state.quizPrevOrder = null;
+    var initialOpts = buildOptions(item.py, state.quizSeenWrong, null);
+    state.quizPrevOrder = initialOpts.slice();
+    renderQuizOptionButtons(initialOpts);
     setFeedback("", "");
   }
 
@@ -1928,7 +1940,8 @@
           window.Progress.recordWrongQuestion("chinese:" + item.ch, "语文", item.ch + "（" + item.py + "）");
         }
       }
-      btn.classList.add("wrong");
+      if (!state.quizSeenWrong) state.quizSeenWrong = {};
+      (state.quizPrevOrder || []).forEach(function (p) { if (p !== item.py) state.quizSeenWrong[p] = true; });
       playAnswerSound(false);
       setFeedback("再想想～", "bad");
       var cur = item;
@@ -1936,15 +1949,11 @@
       quizWrongTimer = setTimeout(function () {
         quizWrongTimer = null;
         if (state.quizResolved || state.screen !== "quiz") return;
-        var grid = $("quizOptions");
-        grid.innerHTML = "";
-        buildOptions(cur.py).forEach(function (p) {
-          var b = document.createElement("button");
-          b.className = "opt-btn"; b.textContent = p;
-          b.addEventListener("click", function () { selectQuizOption(p, b); });
-          grid.appendChild(b);
-        });
-        setFeedback("", "");
+        var nextOpts = buildOptions(cur.py, state.quizSeenWrong, state.quizPrevOrder);
+        state.quizPrevOrder = nextOpts.slice();
+        renderQuizOptionButtons(nextOpts);
+        setFeedback("换一组新选项，再想一想～", "bad");
+        if (window.QuizOptions) window.QuizOptions.focusFirst($("quizOptions"));
       }, 700);
     }
   }

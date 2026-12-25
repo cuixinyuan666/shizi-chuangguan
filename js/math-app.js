@@ -367,18 +367,41 @@
   }
 
   // ---------- 打开题目 ----------
-  // 渲染选择题选项（乱序；答错后重新乱序重选）
-  function renderMathOptions(q) {
+  // 渲染选择题选项（首次乱序；答错重做时换掉全部错误选项并重新乱序）
+  function renderMathOptions(q, isRetry) {
     var ansBox = $("mathAnswerArea");
     ansBox.innerHTML = "";
-    var opts = shuffle(q.options || []);
-    opts.forEach(function (opt) {
+    var prevText = (q.options || []).map(segText);
+    var prevOrder = q._quizPrevOrder || prevText;
+    var answerText = String(q.answer);
+    var texts;
+    if (isRetry && window.QuizOptions) {
+      if (!q._quizSeenWrong) q._quizSeenWrong = {};
+      for (var si = 0; si < prevOrder.length; si++) {
+        if (prevOrder[si] !== answerText) q._quizSeenWrong[prevOrder[si]] = true;
+      }
+      if (prevOrder.length <= 2) {
+        texts = window.QuizOptions.shuffleOrder(prevOrder, prevOrder);
+      } else {
+        var wrongCount = prevOrder.length - 1;
+        var fresh = window.QuizOptions.freshMath(answerText, prevOrder, q._quizSeenWrong,
+          q.topic, q.grade || grade, wrongCount, problemStemText(q));
+        texts = window.QuizOptions.build(answerText, fresh, prevOrder);
+      }
+    } else {
+      texts = shuffle(prevText);
+    }
+    q.options = texts.map(textToSegs);
+    q._quizPrevOrder = texts.slice();
+    texts.forEach(function (text, i) {
+      var opt = q.options[i];
       var b = document.createElement("button");
       b.className = "math-opt";
       renderSegments(b, opt, false);
       b.addEventListener("click", function () { checkAnswer(segText(opt)); });
       ansBox.appendChild(b);
     });
+    if (isRetry && window.QuizOptions) window.QuizOptions.focusFirst(ansBox);
   }
 
   function openQuestion(q) {
@@ -386,6 +409,8 @@
     if (window.stopSpeaking) window.stopSpeaking();
     $("mathCharModal").classList.add("hidden");
     currentQ = q;
+    q._quizSeenWrong = {};
+    q._quizPrevOrder = null;
     settled = false;
     // 曾答错过但还没"答对兑换"的题，滑回来时仍要求先答对
     awaitingCorrect = !!missed[q.id];
@@ -547,7 +572,7 @@
       awaitingCorrect = true; // 答对之前不让滑到下一类型
       // 从第一次答错起就提醒：答对后还会再出一道同类型的题，那题也答对才能继续
       if (!reinforceNotified) { reinforceNotified = true; showReinforceTip(TIP_FIRST_WRONG, true); }
-      // 答错：不给任何正确答案提示，只温和鼓励，打乱选项让孩子重新选
+      // 答错：不给任何正确答案提示，只温和鼓励，换掉全部错误选项并重新打乱让孩子重选
       fb.textContent = "再想想哦～";
       fb.className = "math-feedback bad";
       if (window.playAnswerSound) window.playAnswerSound(false);
@@ -556,7 +581,7 @@
       if (!isVariant && window.Progress && window.Progress.recordWrongQuestion) {
         window.Progress.recordWrongQuestion("math:" + currentQ.id, "数学", problemStemText(currentQ));
       }
-      renderMathOptions(currentQ); // 选项重新乱序
+      renderMathOptions(currentQ, true); // 换新干扰项并重新乱序
       // 显示详细引导式解析（讲方法，不直接给答案），逐字可点
       showDetailedExplain(currentQ);
       return; // 不自动跳题、不锁定选项

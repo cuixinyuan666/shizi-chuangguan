@@ -2,7 +2,7 @@
    四六级专用：点词后约 60 秒单词小测
    - 仅在四六级独立模块内生效，儿童模块不加载、不弹题
    - 统计四六级文章中点击并触发发音的单词
-   - 看英文选中文释义（四选一）；答错标红锁定、不自动跳转、可重选
+   - 看英文选中文释义（四选一）；答错后换掉全部干扰项并重排顺序，可重选
    - 答对标绿，显示音标与中文释义，朗读“单词+中文释义”，点「继续学习」才关闭
    - 遮罩 / 返回键 / Esc 均不可关闭；必须答对
    ========================================================= */
@@ -140,7 +140,9 @@
       word: info.w,
       entry: info,
       correct: q.correct,
-      options: q.options,
+      options: q.options.slice(),
+      prevOrder: q.options.slice(),
+      seenWrong: {},
       answered: false,
       recordedWrong: false
     };
@@ -203,9 +205,36 @@
       return;
     }
 
-    // 答错：该选项标红锁定，不自动跳题，可直接重选其他选项
-    btn.classList.add("wrong", "locked");
-    btn.disabled = true;
+    // 答错：不标红、不加删除线；换掉除正确答案外的全部干扰项并重新打乱顺序
+    var prev = (active.prevOrder || active.options || []).slice();
+    if (!active.seenWrong) active.seenWrong = {};
+    for (var pi = 0; pi < prev.length; pi++) {
+      if (prev[pi] !== active.correct) active.seenWrong[prev[pi]] = true;
+    }
+    var nextOpts = [];
+    var app = window.Cet46App;
+    var nextQ = app && app.getQuizOptions ? app.getQuizOptions(active.key, active.seenWrong) : null;
+    if (window.QuizOptions) {
+      var freshWrongs = [];
+      if (nextQ && nextQ.options) {
+        for (var ni = 0; ni < nextQ.options.length; ni++) {
+          if (nextQ.options[ni] !== active.correct) freshWrongs.push(nextQ.options[ni]);
+        }
+      }
+      if (!freshWrongs.length) {
+        for (var ri = 0; ri < prev.length; ri++) {
+          if (prev[ri] !== active.correct && freshWrongs.indexOf(prev[ri]) < 0) freshWrongs.push(prev[ri]);
+        }
+      }
+      nextOpts = window.QuizOptions.build(active.correct, freshWrongs, prev);
+    } else {
+      nextOpts = nextQ && nextQ.options ? nextQ.options.slice() : prev.slice();
+      if (nextOpts.length > 1) nextOpts.push(nextOpts.shift());
+    }
+    active.options = nextOpts;
+    active.prevOrder = nextOpts.slice();
+    renderOptions(nextOpts);
+    if (window.QuizOptions) window.QuizOptions.focusFirst($("cetQuizOptions"));
     if (!active.recordedWrong) {
       active.recordedWrong = true;
       if (window.playAnswerSound) {
@@ -215,7 +244,7 @@
         window.Cet46App.recordQuizResult(false, active.key);
       }
     }
-    $("cetQuizTip").textContent = "答错啦，再选一个试试";
+    $("cetQuizTip").textContent = "答错啦，换了一组新选项，再选一个试试";
   }
 
   function continueAfterQuiz() {

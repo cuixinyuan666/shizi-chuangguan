@@ -21,15 +21,22 @@
     pool = [];
     for (var i = 0; i < 10; i++) {
       var w = words[Math.floor(Math.random() * words.length)];
-      var others = shuffle(words.filter(function (x) { return x.zh !== w.zh && x.w !== w.w; })).slice(0, 3);
       var enToZh = (i % 2 === 0);
+      var enMode = enToZh ? "zh" : "en";
+      var correct = enToZh ? w.zh : w.w;
+      var others = shuffle(words.filter(function (x) { return x.zh !== w.zh && x.w !== w.w; })).slice(0, 3);
       var opts = enToZh
         ? shuffle([w.zh].concat(others.map(function (x) { return x.zh; })))
         : shuffle([w.w].concat(others.map(function (x) { return x.w; })));
+      if (window.QuizOptions) {
+        var freshInit = window.QuizOptions.freshEnglish(correct, enMode, {}, 3);
+        opts = window.QuizOptions.build(correct, freshInit, null);
+      }
       pool.push({
         q: enToZh ? ('单词 “' + w.w + '” 是什么意思？') : ('“' + w.zh + '” 对应的英文单词是？'),
         options: opts,
-        answer: enToZh ? w.zh : w.w,
+        answer: correct,
+        enMode: enMode,
         speak: enToZh ? w.w : null,
         explain: w.w + ' = ' + w.zh
       });
@@ -40,23 +47,49 @@
     render();
   }
 
+  function renderEnglishOptions(q, isRetry) {
+    var box = $("enQuizOptions");
+    box.innerHTML = "";
+    var prev = q._quizPrevOrder || (q.options || []).slice();
+    var answerText = String(q.answer);
+    var opts;
+    if (isRetry && window.QuizOptions) {
+      if (!q._quizSeenWrong) q._quizSeenWrong = {};
+      for (var i = 0; i < prev.length; i++) {
+        if (prev[i] !== answerText) q._quizSeenWrong[prev[i]] = true;
+      }
+      if (prev.length <= 2) {
+        opts = window.QuizOptions.shuffleOrder(prev, prev);
+      } else {
+        var fresh = window.QuizOptions.freshEnglish(answerText, q.enMode || "zh", q._quizSeenWrong, prev.length - 1);
+        opts = window.QuizOptions.build(answerText, fresh, prev);
+      }
+    } else {
+      opts = shuffle(prev);
+    }
+    q.options = opts;
+    q._quizPrevOrder = opts.slice();
+    opts.forEach(function (o) {
+      var b = document.createElement("button");
+      b.className = "math-opt"; b.textContent = o;
+      b.addEventListener("click", function () { answer(q, b, o); });
+      box.appendChild(b);
+    });
+    if (isRetry && window.QuizOptions) window.QuizOptions.focusFirst(box);
+  }
+
   function render() {
     var q = pool[idx];
     settled = false;
+    q._quizSeenWrong = {};
+    q._quizPrevOrder = null;
     $("enQuizProgress").textContent = "第 " + (idx + 1) + " / " + pool.length + " 题";
     $("enQuizFill").style.width = (idx / pool.length * 100) + "%";
     $("enQuizStem").textContent = q.q;
     $("enQuizFeedback").textContent = "";
     $("enQuizFeedback").className = "math-feedback";
     $("enQuizNextBtn").classList.add("hidden");
-    var box = $("enQuizOptions");
-    box.innerHTML = "";
-    q.options.forEach(function (o) {
-      var b = document.createElement("button");
-      b.className = "math-opt"; b.textContent = o;
-      b.addEventListener("click", function () { answer(q, b, o); });
-      box.appendChild(b);
-    });
+    renderEnglishOptions(q, false);
     // 自动朗读英文单词
     if (q.speak && window.speakEnglish) window.speakEnglish(q.speak);
   }
@@ -79,18 +112,13 @@
       }
       if (!kidRewardShown && window.playCorrectVoice) window.playCorrectVoice(1, false);
     } else {
-      btn.classList.add("wrong");
+      settled = false;
       $("enQuizFeedback").textContent = "再想想哦～";
       $("enQuizFeedback").className = "math-feedback bad";
       if (window.Progress && window.Progress.recordWrongQuestion) window.Progress.recordWrongQuestion("english:" + q.answer, "英语", q.q);
       if (window.playAnswerSound) window.playAnswerSound(false);
-      // 乱序重选
-      var box = $("enQuizOptions"); box.innerHTML = "";
-      shuffle(q.options).forEach(function (o) {
-        var b = document.createElement("button"); b.className = "math-opt"; b.textContent = o;
-        b.addEventListener("click", function () { answer(q, b, o); });
-        box.appendChild(b);
-      });
+      // 换掉全部错误选项并重新乱序重选
+      renderEnglishOptions(q, true);
     }
   }
 
