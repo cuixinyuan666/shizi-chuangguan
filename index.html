@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <!-- 必须：去掉 Referer，否则百度 TTS 反盗链返回空内容，备用发音源全部失效 -->
   <meta name="referrer" content="no-referrer" />
-  <meta name="app-version" content="2.44.0" />
+  <meta name="app-version" content="2.45.0" />
   <meta name="description" content="小学识字、1~6 年级英语、数学专项与常识练习，以及独立的四六级成人学习模块：点字发音、点词翻译、双语精读、艾宾浩斯背词与智能复习。" />
   <title>恩维安安</title>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -652,6 +652,17 @@
       <button class="theme-btn" data-theme="eye">🌿 护眼</button>
       <button class="theme-btn" data-theme="night">🌙 夜晚</button>
     </div>
+    <div id="bgmBox" class="parent-box bgm-box">
+      <div class="parent-box-title">🎵 背景轻音乐 · 儿童轻音乐 / 成人爵士</div>
+      <label class="parent-check bgm-toggle"><input id="bgmEnabled" type="checkbox" /> 开启背景音乐（轻柔播放，可随时切换曲目）</label>
+      <p class="field-tip bgm-tip">儿童轻音乐 10 首、成人爵士 10 首，全部离线内置；点击下方分类与曲目即可选择，选中的曲目开始播放，10 首播完自动循环；朗读与答题时会自动压低音量，看视频和玩游戏时自动暂停。</p>
+      <div class="bgm-cat-switch" role="group" aria-label="背景音乐分类">
+        <button type="button" class="bgm-cat-btn sel" data-bgm-cat="child" aria-pressed="true">👧 儿童轻音乐 · 10 首</button>
+        <button type="button" class="bgm-cat-btn" data-bgm-cat="jazz" aria-pressed="false">🎷 成人爵士 · 10 首</button>
+      </div>
+      <div id="bgmTrackList" class="bgm-track-list" role="group" aria-label="背景音乐曲目"></div>
+      <p id="bgmNowPlaying" class="field-tip bgm-now" aria-live="polite"></p>
+    </div>
     <div id="videoSettingsBox">
       <label class="field-label">奖励小视频地址（可选，联网 mp4 网址）</label>
       <input id="videoUrlInput" class="text-input" type="text" placeholder="留空 = 联网视频优先轮换，离线短片仅断网兜底" />
@@ -713,7 +724,7 @@
     <div id="appUpdateBox" class="parent-box update-box">
       <div class="parent-box-title">🔄 应用更新</div>
       <div class="update-head">
-        <span id="updateCurrent">当前版本：v2.44.0</span>
+        <span id="updateCurrent">当前版本：v2.45.0</span>
         <span id="updateBadge" class="update-badge hidden">有新版本</span>
       </div>
       <p id="updateStatus" class="field-tip update-status" aria-live="polite">点击「检查更新」获取最新版本；有新版本时可直接在应用内下载安装。</p>
@@ -729,7 +740,7 @@
       </label>
     </div>
     <p class="field-tip">换手机/重装前可先导出备份；导入后页面会自动刷新。</p>
-    <p class="version-tag settings-about">恩维安安快乐学习 · v2.44.0<br>手机版 + Android TV 遥控器横屏版（兼容 Android 6+ 老电视）</p>
+    <p class="version-tag settings-about">恩维安安快乐学习 · v2.45.0<br>手机版 + Android TV 遥控器横屏版（兼容 Android 6+ 老电视）</p>
     <div class="modal-actions">
       <button id="settingsCancel" class="ghost-btn">取消</button>
       <button id="settingsSave" class="big-btn small">保存</button>
@@ -764,6 +775,7 @@
 <script src="js/answer-sounds-data.js"></script>
 <script src="js/quiz-options.js"></script>
 <script src="js/app.js"></script>
+<script src="js/bgm.js"></script>
 <script src="js/math.js"></script>
 <script src="js/words.js"></script>
 <script src="js/math-variants.js"></script>

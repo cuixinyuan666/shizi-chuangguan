@@ -1674,3 +1674,42 @@ body[data-theme="night"] #settingsBtn.has-update::after { box-shadow: 0 0 0 2px 
   color: var(--primary-d);
 }
 .adv-tap-big { line-height: 1.12; }
+
+/* ============ v2.45.0 设置 · 背景轻音乐（儿童轻音乐 10 首 / 成人爵士 10 首） ============ */
+.bgm-box { border-color: #cfe3ff; background: linear-gradient(135deg, #f8fbff 0%, #eef7ff 100%); }
+.bgm-box .parent-box-title { color: #2568a8; }
+.bgm-toggle { margin-bottom: 6px; }
+.bgm-tip { margin: 4px 0 8px; font-size: 12px; }
+.bgm-cat-switch { display: flex; gap: 8px; margin: 8px 0 10px; }
+.bgm-cat-btn { flex: 1; min-height: 44px; border: 2px solid #cfe3ff; background: #ffffff; color: #33506e; border-radius: 12px; padding: 8px 4px; font-size: 12.5px; font-weight: 800; cursor: pointer; font-family: inherit; white-space: nowrap; }
+.bgm-cat-btn.sel { background: #2f80d8; color: #ffffff; border-color: #2f80d8; box-shadow: 0 4px 10px rgba(47, 128, 216, .22); }
+.bgm-cat-btn:active { transform: scale(.97); }
+.bgm-track-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
+.bgm-track-btn { display: flex; align-items: center; gap: 7px; min-height: 54px; border: 2px solid #d9e8f8; background: #ffffff; color: #29425c; border-radius: 12px; padding: 7px 8px; text-align: left; cursor: pointer; font-family: inherit; }
+.bgm-track-btn.sel { border-color: #ff9a4d; background: #fff6eb; box-shadow: 0 3px 9px rgba(255, 138, 61, .18); }
+.bgm-track-btn:active { transform: scale(.97); }
+.bgm-track-no { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 8px; background: #eaf4ff; color: #2f80d8; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+.bgm-track-btn.sel .bgm-track-no { background: #ff8a3d; color: #ffffff; }
+.bgm-track-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bgm-track-main b { font-size: 13px; line-height: 1.22; color: inherit; word-break: break-word; }
+.bgm-track-desc { font-size: 10.5px; color: #7890a8; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bgm-track-check { display: none; flex: 0 0 auto; font-size: 13px; color: #ff8a3d; font-weight: 900; }
+.bgm-track-btn.sel .bgm-track-check { display: inline; }
+.bgm-now { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: #2568a8; font-weight: 700; }
+body[data-theme="night"] .bgm-box { border-color: #4a466d; background: linear-gradient(135deg, #302c42 0%, #282538 100%); }
+body[data-theme="night"] .bgm-box .parent-box-title { color: #ffd38a; }
+body[data-theme="night"] .bgm-cat-btn { background: #34314a; color: #e8e6f0; border-color: #4a466d; }
+body[data-theme="night"] .bgm-cat-btn.sel { background: #ff9a5c; color: #241a12; border-color: #ff9a5c; }
+body[data-theme="night"] .bgm-track-btn { background: #2d2a40; border-color: #454166; color: #e8e6f0; }
+body[data-theme="night"] .bgm-track-btn.sel { background: #3b3450; border-color: #ffb27f; }
+body[data-theme="night"] .bgm-track-no { background: #3a3654; color: #cbd7ff; }
+body[data-theme="night"] .bgm-track-btn.sel .bgm-track-no { background: #ff9a5c; color: #241a12; }
+body[data-theme="night"] .bgm-track-desc { color: #b7b5c8; }
+body[data-theme="night"] .bgm-now { color: #ffd38a; }
+body[data-theme="eye"] .bgm-box { border-color: #c4d7b0; background: linear-gradient(135deg, #f2f6e6 0%, #e8efd8 100%); }
+body[data-theme="eye"] .bgm-box .parent-box-title { color: #4f7240; }
+body[data-theme="eye"] .bgm-cat-btn { border-color: #c4d7b0; color: #405a30; }
+body[data-theme="eye"] .bgm-cat-btn.sel { background: #6b9450; border-color: #6b9450; color: #ffffff; }
+body[data-theme="eye"] .bgm-track-btn { border-color: #cdddbc; color: #39502c; }
+body[data-theme="eye"] .bgm-track-btn.sel { border-color: #7a9e5c; background: #f0f6e4; }
+body[data-theme="eye"] .bgm-now { color: #4f7240; }

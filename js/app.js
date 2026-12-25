@@ -174,6 +174,8 @@
   function showScreen(name) {
     if (name !== state.screen) { try { cancelKidReward(); } catch (e) {} }
     state.screen = name;
+    // 奖励视频 / 游戏界面自动暂停背景音乐，离开奖励页后自动恢复
+    if (window.Bgm && window.Bgm.setSuppressed) { try { window.Bgm.setSuppressed("reward", name === "reward"); } catch (e) {} }
     if (name !== "reader" && readingLesson) stopReading();
     if (name !== "quiz") { clearQuizTimers(); stopAnnouncer(); }
     if (name !== "reward") stopUsageTicker();
@@ -2643,6 +2645,8 @@
     document.querySelectorAll(".theme-btn").forEach(function (b) {
       b.classList.toggle("sel", b.getAttribute("data-theme") === curTheme);
     });
+    // 背景轻音乐：载入已保存配置到设置草稿
+    if (window.Bgm && window.Bgm.openSettingsUI) { try { window.Bgm.openSettingsUI(); } catch (e) {} }
     $("settingsModal").classList.remove("hidden");
     // 应用内更新：打开设置时刷新版本信息并自动检查更新（无网络失败不打扰）
     if (window.AppUpdate && window.AppUpdate.onSettingsOpen) { try { window.AppUpdate.onSettingsOpen(); } catch (e) {} }
@@ -2660,6 +2664,7 @@
   }
   window.__openSettingsUnlocked = openSettingsUnlocked;
   function closeSettings() {
+    if (window.Bgm && window.Bgm.cancelSettings) { try { window.Bgm.cancelSettings(); } catch (e) {} }
     $("settingsModal").classList.add("hidden");
     if (window.ParentGate && window.ParentGate.refresh) { try { window.ParentGate.refresh(); } catch (e) {} }
   }
@@ -2687,6 +2692,8 @@
         rightGoal: $("gateRightGoal") ? $("gateRightGoal").value : 20
       });
     }
+    // 背景轻音乐配置保存（关闭弹窗时 cancelSettings 会保留刚提交的 saved）
+    if (window.Bgm && window.Bgm.commitSettings) { try { window.Bgm.commitSettings(); } catch (e) {} }
     closeSettings();
   }
 
@@ -2943,6 +2950,7 @@
       this.textContent = state.soundOn ? "🔊" : "🔇";
       this.setAttribute("aria-label", state.soundOn ? "声音开" : "声音关");
       if (!state.soundOn) stopSpeaking();
+      if (window.Bgm && window.Bgm.syncSound) { try { window.Bgm.syncSound(); } catch (e) {} }
     });
     $("settingsBtn").addEventListener("click", function () {
       if (window.ParentGate && window.ParentGate.openSettings) window.ParentGate.openSettings();

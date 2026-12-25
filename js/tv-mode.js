@@ -449,6 +449,41 @@
     if (!active) return null;
     if (active.id === "settingsCancel" && direction === "right") return $("settingsSave");
     if (active.id === "settingsSave" && direction === "left") return $("settingsCancel");
+    // 背景轻音乐（儿童轻音乐 / 成人爵士各 10 首）：分类按钮与 2 列曲目网格专用遥控导航
+    if (active.id === "bgmEnabled") {
+      if (direction === "up") return doc.querySelector(".theme-btn.sel") || doc.querySelector(".theme-btn");
+      if (direction === "down" || direction === "right") return doc.querySelector(".bgm-cat-btn.sel") || doc.querySelector(".bgm-cat-btn");
+      return active;
+    }
+    if (active.classList && active.classList.contains("bgm-cat-btn")) {
+      var isJazz = active.getAttribute("data-bgm-cat") === "jazz";
+      if (direction === "up") return $("bgmEnabled") || active;
+      if (direction === "left") return isJazz ? doc.querySelector('.bgm-cat-btn[data-bgm-cat="child"]') : active;
+      if (direction === "right") return isJazz ? active : doc.querySelector('.bgm-cat-btn[data-bgm-cat="jazz"]');
+      if (direction === "down") return doc.querySelector(".bgm-track-btn.sel") || doc.querySelector(".bgm-track-btn") || active;
+      return active;
+    }
+    if (active.classList && active.classList.contains("bgm-track-btn")) {
+      var bgmIdx = parseInt(active.getAttribute("data-bgm-track"), 10);
+      if (isNaN(bgmIdx) || bgmIdx < 0) bgmIdx = 0;
+      var bgmCol = bgmIdx % 2;
+      var bgmTotal = doc.querySelectorAll(".bgm-track-btn").length;
+      var bgmTarget = active;
+      if (direction === "left") {
+        bgmTarget = bgmCol === 1 ? doc.querySelector('.bgm-track-btn[data-bgm-track="' + (bgmIdx - 1) + '"]') : active;
+      } else if (direction === "right") {
+        bgmTarget = bgmCol === 0 ? doc.querySelector('.bgm-track-btn[data-bgm-track="' + (bgmIdx + 1) + '"]') : active;
+      } else if (direction === "up") {
+        bgmTarget = bgmIdx >= 2
+          ? doc.querySelector('.bgm-track-btn[data-bgm-track="' + (bgmIdx - 2) + '"]')
+          : doc.querySelector('.bgm-cat-btn[data-bgm-cat="' + (bgmCol === 0 ? "child" : "jazz") + '"]');
+      } else if (direction === "down") {
+        bgmTarget = (bgmIdx + 2 < bgmTotal)
+          ? doc.querySelector('.bgm-track-btn[data-bgm-track="' + (bgmIdx + 2) + '"]')
+          : ($("parentLimitEnabled") || active);
+      }
+      return bgmTarget || active;
+    }
     if (active.id === "parentLimitEnabled") {
       if (direction === "down" || direction === "right") return firstStepBtn("parentVideoMinStepper");
       if (direction === "up") return doc.querySelector(".theme-btn.sel") || doc.querySelector(".theme-btn");

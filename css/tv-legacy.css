@@ -6121,6 +6121,133 @@ body.tv-mode .adv-tap-char:active {
 body.tv-mode .adv-tap-big {
   line-height: 1.12;
 }
+body.tv-mode .bgm-box {
+  border-color: #cfe3ff;
+  background: linear-gradient(135deg, #f8fbff 0%, #eef7ff 100%);
+}
+body.tv-mode .bgm-box .parent-box-title {
+  color: #2568a8;
+}
+body.tv-mode .bgm-toggle {
+  margin-bottom: 6px;
+}
+body.tv-mode .bgm-tip {
+  margin: 4px 0 8px;
+  font-size: 12px;
+}
+body.tv-mode .bgm-cat-switch > * + * { margin-left: 8px; }
+body.tv-mode .bgm-cat-switch {
+  display: flex;
+  margin: 8px 0 10px;
+}
+body.tv-mode .bgm-cat-btn {
+  flex: 1;
+  min-height: 44px;
+  border: 2px solid #cfe3ff;
+  background: #ffffff;
+  color: #33506e;
+  border-radius: 12px;
+  padding: 8px 4px;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  font-family: inherit;
+  white-space: nowrap;
+}
+body.tv-mode .bgm-cat-btn.sel {
+  background: #2f80d8;
+  color: #ffffff;
+  border-color: #2f80d8;
+  box-shadow: 0 4px 10px rgba(47, 128, 216, .22);
+}
+body.tv-mode .bgm-cat-btn:active {
+  transform: scale(.97);
+}
+body.tv-mode .bgm-track-list {
+  display: flex; flex-direction: row; flex-wrap: wrap; align-items: stretch; align-content: flex-start;
+}
+body.tv-mode .bgm-track-list > * { flex: 0 0 calc((100% - 8px) / 2); width: calc((100% - 8px) / 2); max-width: none; min-width: 0; margin-left: 0; margin-top: 0; margin-right: 8px; margin-bottom: 8px; }
+body.tv-mode .bgm-track-list > *:nth-child(2n) { margin-right: 0; }
+body.tv-mode .bgm-track-list {
+  margin-top: 4px;
+}
+body.tv-mode .bgm-track-btn > * + * { margin-left: 7px; }
+body.tv-mode .bgm-track-btn {
+  display: flex;
+  align-items: center;
+  min-height: 54px;
+  border: 2px solid #d9e8f8;
+  background: #ffffff;
+  color: #29425c;
+  border-radius: 12px;
+  padding: 7px 8px;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+}
+body.tv-mode .bgm-track-btn.sel {
+  border-color: #ff9a4d;
+  background: #fff6eb;
+  box-shadow: 0 3px 9px rgba(255, 138, 61, .18);
+}
+body.tv-mode .bgm-track-btn:active {
+  transform: scale(.97);
+}
+body.tv-mode .bgm-track-no {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: #eaf4ff;
+  color: #2f80d8;
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+body.tv-mode .bgm-track-btn.sel .bgm-track-no {
+  background: #ff8a3d;
+  color: #ffffff;
+}
+body.tv-mode .bgm-track-main > * + * { margin-top: 2px; }
+body.tv-mode .bgm-track-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+body.tv-mode .bgm-track-main b {
+  font-size: 13px;
+  line-height: 1.22;
+  color: inherit;
+  word-break: break-word;
+}
+body.tv-mode .bgm-track-desc {
+  font-size: 10.5px;
+  color: #7890a8;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body.tv-mode .bgm-track-check {
+  display: none;
+  flex: 0 0 auto;
+  font-size: 13px;
+  color: #ff8a3d;
+  font-weight: 900;
+}
+body.tv-mode .bgm-track-btn.sel .bgm-track-check {
+  display: inline;
+}
+body.tv-mode .bgm-now {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #2568a8;
+  font-weight: 700;
+}
 body.tv-mode {
   --tv-pad: 30.72px;
   --tv-gap: 16px;
@@ -9397,6 +9524,60 @@ body.tv-mode .update-tip {
   font-size: 15px;
   line-height: 1.45;
   margin: 6px 0 0;
+}
+body.tv-mode .bgm-box {
+  padding: 11px 20.48px;
+  margin-bottom: 10px;
+}
+body.tv-mode .bgm-box .parent-box-title {
+  font-size: 21px;
+  margin-bottom: 5px;
+}
+body.tv-mode .bgm-toggle {
+  font-size: 20px;
+  margin-bottom: 4px;
+}
+body.tv-mode .bgm-tip {
+  font-size: 15px;
+  margin: 3px 0 7px;
+  line-height: 1.4;
+}
+body.tv-mode .bgm-cat-switch > * + * { margin-left: 12px; }
+body.tv-mode .bgm-cat-switch {
+  margin: 6px 0 9px;
+}
+body.tv-mode .bgm-cat-btn {
+  min-height: 46px;
+  font-size: 19px;
+  padding: 7px 10px;
+  border-radius: 14px;
+}
+body.tv-mode .bgm-track-list {
+  display: flex; flex-direction: row; flex-wrap: wrap; align-items: stretch; align-content: flex-start;
+}
+body.tv-mode .bgm-track-list > * { flex: 0 0 calc((100% - 7px) / 2); width: calc((100% - 7px) / 2); max-width: none; min-width: 0; margin-left: 0; margin-top: 0; margin-right: 7px; margin-bottom: 7px; }
+body.tv-mode .bgm-track-list > *:nth-child(2n) { margin-right: 0; }
+body.tv-mode .bgm-track-btn > * + * { margin-left: 10px; }
+body.tv-mode .bgm-track-btn {
+  min-height: 42px;
+  padding: 6px 12px;
+  border-radius: 14px;
+}
+body.tv-mode .bgm-track-no {
+  width: 28.16px;
+  height: 28.16px;
+  font-size: 15px;
+  border-radius: 10px;
+}
+body.tv-mode .bgm-track-main b {
+  font-size: 17px;
+}
+body.tv-mode .bgm-track-desc {
+  font-size: 13px;
+}
+body.tv-mode .bgm-now {
+  font-size: 16px;
+  margin-top: 6px;
 }
 
 /* 首页：float 实现左主卡 + 右三块 + 底部四六级通栏 */
