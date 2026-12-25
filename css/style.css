@@ -1657,3 +1657,22 @@ body[data-theme="night"] .update-box {
 body[data-theme="night"] .update-box .parent-box-title { color: #9fe0b5; }
 body[data-theme="night"] .update-progress { background: #3a4a3e; }
 body[data-theme="night"] #settingsBtn.has-update::after { box-shadow: 0 0 0 2px #2a2a3a; }
+
+/* ============ v2.41 语文/数学冒险岛题面点读 ============ */
+.adv-tap-char {
+  display: inline-block;
+  padding: 0 2px;
+  margin: 0 -1px;
+  border-radius: 6px;
+  cursor: pointer;
+  line-height: inherit;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: background-color .12s ease, color .12s ease;
+}
+.adv-tap-char:active {
+  background: rgba(255, 168, 76, .32);
+  color: var(--primary-d);
+}
+.adv-tap-big { line-height: 1.12; }

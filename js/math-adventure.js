@@ -137,6 +137,36 @@
   function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
   function soundOn() { try { return !window.isSoundOn || window.isSoundOn(); } catch (e) { return true; } }
   function stopSpeakingSafe() { try { if (window.stopSpeaking) window.stopSpeaking(); } catch (e) {} }
+  function isHanChar(ch) { return !!ch && ch.length === 1 && ch >= "\u4e00" && ch <= "\u9fff"; }
+  function tapCharSpan(text) {
+    var t = escapeHtml(text);
+    return '<span class="adv-tap-char" data-ma-action="tap-char" data-text="' + t + '">' + t + '</span>';
+  }
+  // 题目文字逐字可点：汉字按单字，数字/字母按连续片段，其余字符保持原样
+  function tapTextHTML(text) {
+    var s = String(text == null ? "" : text), out = "", i = 0;
+    while (i < s.length) {
+      var ch = s.charAt(i);
+      if (isHanChar(ch)) { out += tapCharSpan(ch); i++; continue; }
+      if (/[0-9A-Za-z]/.test(ch)) {
+        var j = i + 1;
+        while (j < s.length && /[0-9A-Za-z]/.test(s.charAt(j))) j++;
+        out += tapCharSpan(s.slice(i, j));
+        i = j; continue;
+      }
+      out += escapeHtml(ch);
+      i++;
+    }
+    return out;
+  }
+  function speakTapText(text) {
+    if (!text || !soundOn()) return;
+    stopSpeakingSafe();
+    if (isHanChar(text) && window.speakCharWithGroup) {
+      try { window.speakCharWithGroup(text); return; } catch (e) {}
+    }
+    if (window.speak) { try { window.speak(text); } catch (e) {} }
+  }
   function tvRefreshSoon(delay) { try { if (window.__tvRefreshSoon) window.__tvRefreshSoon(delay == null ? 50 : delay); } catch (e) {} }
   function currentMathGrade() {
     var g = 1;
@@ -684,7 +714,7 @@
       var imgCls = q.image.indexOf('width="100%"') >= 0 ? "madv-image madv-image-wide" : "madv-image madv-image-fixed";
       h += '<div class="' + imgCls + '">' + q.image + '</div>';
     }
-    h += '<p class="madv-stem">' + escapeHtml(q.stem) + '</p>';
+    h += '<p class="madv-stem">' + tapTextHTML(q.stem) + '</p>';
     return h;
   }
 
@@ -707,7 +737,7 @@
       '<span class="adv-kind-tag">' + escapeHtml(kindLabel(q)) + '</span></div>' +
       '<div class="adv-bar"><div class="adv-bar-fill" style="width:' + pct + '%"></div></div></div>';
     h += '<div class="adv-card">' +
-      '<div class="adv-prompt" id="maPrompt">' + promptHTML(q) + '</div>' +
+      '<div class="adv-prompt" id="maPrompt" data-ma-action="speak">' + promptHTML(q) + '</div>' +
       '<div class="adv-feedback" id="maFeedback" role="status" aria-live="polite">' + escapeHtml(defaultFeedback(q)) + '</div>' +
       '<div class="adv-options" id="maOptions">';
     for (var i = 0; i < q.options.length; i++) {
@@ -1008,6 +1038,8 @@
     } else if (action === "level") {
       var num = parseInt(target.getAttribute("data-level"), 10);
       if (num) startLevel(num);
+    } else if (action === "tap-char") {
+      speakTapText(target.getAttribute("data-text"));
     } else if (action === "speak") {
       speakQuestion(view.current);
     } else if (action === "option") {

@@ -107,6 +107,26 @@
   function starsText(n) { return repeat("★", Math.max(0, n || 0)) + repeat("☆", Math.max(0, 3 - (n || 0))); }
   function soundOn() { try { return !window.isSoundOn || window.isSoundOn(); } catch (e) { return true; } }
   function stopSpeakingSafe() { try { if (window.stopSpeaking) window.stopSpeaking(); } catch (e) {} }
+  function tapCharSpan(ch) {
+    var c = escapeHtml(ch);
+    return '<span class="adv-tap-char" data-adv-action="tap-char" data-text="' + c + '">' + c + '</span>';
+  }
+  function tapTextHTML(text) {
+    var s = String(text == null ? "" : text), out = "";
+    for (var i = 0; i < s.length; i++) {
+      var ch = s.charAt(i);
+      out += isHan(ch) ? tapCharSpan(ch) : escapeHtml(ch);
+    }
+    return out;
+  }
+  function speakTapChar(ch) {
+    if (!ch || !soundOn()) return;
+    stopSpeakingSafe();
+    if (window.speakCharWithGroup) {
+      try { window.speakCharWithGroup(ch); return; } catch (e) {}
+    }
+    if (window.speak) { try { window.speak(ch); } catch (e) {} }
+  }
   function tvRefreshSoon(delay) { try { if (window.__tvRefreshSoon) window.__tvRefreshSoon(delay == null ? 50 : delay); } catch (e) {} }
   function activeScreen() {
     var el = document.querySelector(".screen.active");
@@ -506,28 +526,28 @@
   }
   function promptHTML(q) {
     if (q.template === "listen") {
-      return '<p class="adv-prompt-label">听一听</p>' +
+      return '<p class="adv-prompt-label">' + tapTextHTML("听一听") + '</p>' +
         '<button type="button" class="adv-speak-btn" data-adv-action="speak" aria-label="播放读音">🔊</button>' +
-        '<p class="adv-prompt-main">找出你听到的汉字</p>' +
-        '<p class="adv-prompt-sub">没听清？点上面的喇叭再听一次</p>';
+        '<p class="adv-prompt-main">' + tapTextHTML("找出你听到的汉字") + '</p>' +
+        '<p class="adv-prompt-sub">' + tapTextHTML("没听清？点上面的喇叭再听一次") + '</p>';
     }
     if (q.template === "pick") {
       var chars = q.word.split(""), blanked = "";
       var blankedOnce = false;
       for (var i = 0; i < chars.length; i++) {
         if (!blankedOnce && chars[i] === q.ch) { blanked += '<span class="adv-blank" aria-label="缺字"></span>'; blankedOnce = true; }
-        else blanked += '<span>' + escapeHtml(chars[i]) + '</span>';
+        else blanked += tapTextHTML(chars[i]);
       }
       if (!blankedOnce) blanked = '<span class="adv-blank" aria-label="缺字"></span>';
-      return '<p class="adv-prompt-label">摘果子填字</p>' +
+      return '<p class="adv-prompt-label">' + tapTextHTML("摘果子填字") + '</p>' +
         '<div class="adv-word-blank" aria-label="' + escapeHtml(q.word) + '">' + blanked + '</div>' +
-        '<p class="adv-prompt-main">选一个字，把词语补完整</p>' +
+        '<p class="adv-prompt-main">' + tapTextHTML("选一个字，把词语补完整") + '</p>' +
         '<button type="button" class="adv-speak-mini" data-adv-action="speak">🔊 听词语</button>';
     }
-    return '<p class="adv-prompt-label">组词选择</p>' +
-      '<div class="adv-char-big">' + escapeHtml(q.ch) + '</div>' +
+    return '<p class="adv-prompt-label">' + tapTextHTML("组词选择") + '</p>' +
+      '<div class="adv-char-big"><span class="adv-tap-char adv-tap-big" data-adv-action="tap-char" data-text="' + escapeHtml(q.ch) + '">' + escapeHtml(q.ch) + '</span></div>' +
       '<div class="adv-pinyin">' + escapeHtml(q.py) + '</div>' +
-      '<p class="adv-prompt-main">哪个词里有这个字？</p>' +
+      '<p class="adv-prompt-main">' + tapTextHTML("哪个词里有这个字？") + '</p>' +
       '<button type="button" class="adv-speak-mini" data-adv-action="speak">🔊 听这个字</button>';
   }
   function defaultFeedback(q) {
@@ -563,7 +583,7 @@
       '<span class="adv-kind-tag">' + TEMPLATE_LABEL[q.template] + (q.kind === "review" ? " · 复习" : q.kind === "reinforce" ? " · 加练" : "") + '</span></div>' +
       '<div class="adv-bar"><div class="adv-bar-fill" style="width:' + pct + '%"></div></div></div>';
     h += '<div class="adv-card">' +
-      '<div class="adv-prompt" id="advPrompt">' + promptHTML(q) + '</div>' +
+      '<div class="adv-prompt" id="advPrompt" data-adv-action="speak">' + promptHTML(q) + '</div>' +
       '<div class="adv-feedback" id="advFeedback" role="status" aria-live="polite">' + escapeHtml(defaultFeedback(q)) + '</div>' +
       '<div class="adv-options" id="advOptions">';
     for (var i = 0; i < q.options.length; i++) {
@@ -816,6 +836,8 @@
     } else if (action === "level") {
       var num = parseInt(target.getAttribute("data-level"), 10);
       if (num) startLevel(num);
+    } else if (action === "tap-char") {
+      speakTapChar(target.getAttribute("data-text"));
     } else if (action === "speak") {
       speakQuestion(view.current, true);
     } else if (action === "option") {

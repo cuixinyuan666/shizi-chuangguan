@@ -6110,6 +6110,25 @@ body.tv-mode .update-tip {
   margin: 8px 0 0;
   font-size: 12px;
 }
+body.tv-mode .adv-tap-char {
+  display: inline-block;
+  padding: 0 2px;
+  margin: 0 -1px;
+  border-radius: 6px;
+  cursor: pointer;
+  line-height: inherit;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: background-color .12s ease, color .12s ease;
+}
+body.tv-mode .adv-tap-char:active {
+  background: rgba(255, 168, 76, .32);
+  color: var(--primary-d);
+}
+body.tv-mode .adv-tap-big {
+  line-height: 1.12;
+}
 body.tv-mode {
   --tv-pad: 30.72px;
   --tv-gap: 16px;
