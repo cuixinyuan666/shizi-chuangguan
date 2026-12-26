@@ -383,14 +383,21 @@
       if (prevOrder.length <= 2) {
         texts = window.QuizOptions.shuffleOrder(prevOrder, prevOrder);
       } else {
-        var wrongCount = prevOrder.length - 1;
+        var wrongCount = Math.max(1, prevOrder.length - 1);
         var fresh = window.QuizOptions.freshMath(answerText, prevOrder, q._quizSeenWrong,
           q.topic, q.grade || grade, wrongCount, problemStemText(q));
         texts = window.QuizOptions.build(answerText, fresh, prevOrder);
       }
     } else {
-      texts = shuffle(prevText);
+      var baseTexts = prevText.slice();
+      if (window.QuizOptions && window.QuizOptions.enrichMath) {
+        baseTexts = window.QuizOptions.enrichMath(answerText, baseTexts,
+          problemStemText(q), q.topic, q.grade || grade, 5);
+      }
+      texts = shuffle(baseTexts);
     }
+    if (texts.length >= 5) ansBox.classList.add("math-answer-5");
+    else ansBox.classList.remove("math-answer-5");
     q.options = texts.map(textToSegs);
     q._quizPrevOrder = texts.slice();
     texts.forEach(function (text, i) {
@@ -423,7 +430,6 @@
       (q.__isVariant ? " · 🔁 同类型巩固" : "") + " · " + (playlistIndex + 1) + "/" + playlist.length;
     // 巩固题：显眼提示"这题答对了才能继续往下做"
     if (q.__isVariant) showReinforceTip(TIP_VARIANT, true);
-    else if (awaitingCorrect) showReinforceTip(TIP_FIRST_WRONG, false);
     else clearReinforceTip();
     // 图片题：题干下方显示 SVG 图形
     var imgBox = $("mathImage");
@@ -570,10 +576,9 @@
       combo = 0;
       missed[currentQ.id] = true;
       awaitingCorrect = true; // 答对之前不让滑到下一类型
-      // 从第一次答错起就提醒：答对后还会再出一道同类型的题，那题也答对才能继续
-      if (!reinforceNotified) { reinforceNotified = true; showReinforceTip(TIP_FIRST_WRONG, true); }
-      // 答错：不给任何正确答案提示，只温和鼓励，换掉全部错误选项并重新打乱让孩子重选
-      fb.textContent = "再想想哦～";
+      // 答错：移除所有指导性提示，只中性提示换组重选，换掉全部错误选项并重新打乱
+      clearReinforceTip();
+      fb.textContent = "❌ 换一组新选项，再试一次～";
       fb.className = "math-feedback bad";
       if (window.playAnswerSound) window.playAnswerSound(false);
       settled = false; // 允许重新作答
@@ -582,9 +587,9 @@
         window.Progress.recordWrongQuestion("math:" + currentQ.id, "数学", problemStemText(currentQ));
       }
       renderMathOptions(currentQ, true); // 换新干扰项并重新乱序
-      // 显示详细引导式解析（讲方法，不直接给答案），逐字可点
-      showDetailedExplain(currentQ);
-      return; // 不自动跳题、不锁定选项
+      $("mathExplain").classList.add("hidden");
+      $("mathExplainText").innerHTML = "";
+      return; // 不自动跳题、不锁定选项，也不显示任何提示/解析
     }
     // 答对：显示详细解析（逐字可点），随后自动跳下一题
     showDetailedExplain(currentQ);
@@ -621,7 +626,6 @@
   function nextQuestion() {
     clearAutoNext();
     if (awaitingCorrect) {
-      showReinforceTip("小朋友，先把这道题答对哦～答对了才能继续答接下来的问题！", false);
       return;
     }
     if (playlistIndex + 1 < playlist.length) {

@@ -224,6 +224,10 @@
     }
     var answer = raw.answer == null ? "" : String(raw.answer);
     if (!answer || opts.indexOf(answer) < 0) return null;
+    var stemText0 = rawText(raw.stem);
+    if (window.QuizOptions && window.QuizOptions.enrichMath && opts.length > 2) {
+      opts = window.QuizOptions.enrichMath(answer, opts, stemText0, raw.topic || "mixed", 1, 5);
+    }
     var theme = TOPIC_META[raw.topic] || { name: "数学综合", short: "数学" };
     return {
       id: String(raw.id),
@@ -508,6 +512,9 @@
     if (!answer || opts.indexOf(answer) < 0) return null;
     var stem = rawText(raw.stem);
     if (!stem) return null;
+    if (window.QuizOptions && window.QuizOptions.enrichMath && opts.length > 2) {
+      opts = window.QuizOptions.enrichMath(answer, opts, stem, src.topic || "mixed", 1, 5);
+    }
     var meta = TOPIC_META[src.topic] || { name: "数学综合", short: "数学" };
     return {
       id: "var:" + (++varSeq) + ":" + origin,
@@ -603,6 +610,8 @@
     var box = $("maOptions");
     if (!box) return;
     box.innerHTML = "";
+    if (q.options.length >= 5) box.classList.add("adv-options-5");
+    else box.classList.remove("adv-options-5");
     for (var i = 0; i < q.options.length; i++) {
       var val = q.options[i];
       var cls = "adv-opt";
@@ -766,7 +775,7 @@
     h += '<div class="adv-card">' +
       '<div class="adv-prompt" id="maPrompt" data-ma-action="speak">' + promptHTML(q) + '</div>' +
       '<div class="adv-feedback" id="maFeedback" role="status" aria-live="polite">' + escapeHtml(defaultFeedback(q)) + '</div>' +
-      '<div class="adv-options" id="maOptions">';
+      '<div class="adv-options' + (q.options.length >= 5 ? ' adv-options-5' : '') + '" id="maOptions">';
     for (var i = 0; i < q.options.length; i++) {
       var val = q.options[i];
       var optCls = "adv-opt";
@@ -863,7 +872,7 @@
       if (q.kind !== "reinforce" && view.currentWrong === 1) view.starWrong++;
       recordMistake(q, view.level.num);
       queueReinforcement(q);
-      setFeedback("❌ 换一组新选项，再想一想～ " + questionHint(q), "bad");
+      setFeedback("❌ 换一组新选项，再试一次～", "bad");
       if (window.playAnswerSound) {
         try { window.playAnswerSound(false); } catch (e8) {}
       }

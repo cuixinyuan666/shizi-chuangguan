@@ -328,62 +328,239 @@
     }, 900);
   }
 
-  // ---------- 题目生成 ----------
-  function wordPool(ch, correct) {
-    var pool = [], seen = {};
-    for (var i = 0; i < SAFE_WORD_LIST.length; i++) {
-      var w = SAFE_WORD_LIST[i];
-      if (!w || w === correct || w.indexOf(ch) >= 0 || seen[w]) continue;
-      seen[w] = 1; pool.push(w);
+  // ---------- 题目生成（v2.47：语文混淆项增强）----------
+  var VISUAL_GROUPS = [
+    ["日", "目", "旦", "白", "旧", "自", "百"],
+    ["田", "由", "甲", "申", "电"],
+    ["木", "本", "禾", "末", "未", "术", "林", "休", "来", "米"],
+    ["人", "入", "八"],
+    ["大", "太", "天", "夫", "头"],
+    ["买", "卖", "实"],
+    ["土", "士", "工", "干", "于"],
+    ["千", "午", "牛", "半", "年"],
+    ["口", "日", "目", "白", "百", "中", "古", "回"],
+    ["石", "右", "左", "后"],
+    ["青", "清", "晴", "情", "请", "睛", "精", "静"],
+    ["包", "跑", "泡", "抱", "饱", "炮", "袍"],
+    ["马", "妈", "码", "吗", "蚂", "鸟", "乌"],
+    ["方", "放", "房", "防", "访", "芳", "旁"],
+    ["王", "玉", "主", "住", "注", "柱", "往", "汪"],
+    ["元", "园", "远", "玩", "完", "院", "原", "圆"],
+    ["早", "草", "桌", "卓", "朝"],
+    ["看", "着", "春"],
+    ["羊", "样", "洋", "阳", "鲜", "美", "半"],
+    ["分", "份", "粉", "芬", "纷", "盆"],
+    ["采", "彩", "菜", "踩", "番"],
+    ["古", "故", "苦", "姑", "估", "枯"],
+    ["交", "校", "较", "郊", "饺", "咬"],
+    ["每", "海", "梅", "悔", "诲", "敏"],
+    ["京", "景", "凉", "惊", "就", "影"],
+    ["相", "想", "箱", "厢", "香", "乡"],
+    ["见", "现", "观", "觉", "视", "规", "贝"],
+    ["平", "苹", "评", "萍", "秤"],
+    ["令", "冷", "领", "铃", "邻", "怜"],
+    ["成", "城", "诚", "盛"],
+    ["比", "批", "披", "皮", "此", "些"],
+    ["反", "饭", "板", "返", "版"],
+    ["丁", "打", "灯", "订", "厅", "宁"],
+    ["白", "百", "柏", "伯", "怕", "拍"],
+    ["他", "她", "地", "池", "也"],
+    ["下", "上", "卡", "不", "正", "止"],
+    ["小", "少", "水", "术", "木", "沙"],
+    ["月", "用", "同", "肉", "内", "目", "日"],
+    ["云", "去", "会", "公", "虫", "台"],
+    ["水", "永", "冰", "求", "汉", "汗"],
+    ["火", "灭", "灯", "秋", "炒", "灰"],
+    ["山", "出", "仙", "岁", "岩", "岸"],
+    ["石", "右", "左", "后", "古", "口"],
+    ["门", "问", "间", "闪", "闭", "们"],
+    ["子", "了", "字", "仔", "好", "学"],
+    ["儿", "几", "元", "兄", "先", "光"],
+    ["车", "东", "连", "军", "库", "阵"],
+    ["飞", "风", "气", "汽", "几", "凤"],
+    ["长", "张", "帐", "账", "弓", "毛"],
+    ["手", "毛", "看", "着", "养", "笔"],
+    ["果", "课", "颗", "棵", "裸", "页"],
+    ["鱼", "渔", "鲜", "羊", "美", "鲁"],
+    ["鸟", "乌", "马", "鸡", "鸭", "鹅", "鸣"],
+    ["花", "化", "华", "草", "茶", "菜"],
+    ["走", "足", "是", "起", "赶", "跑", "跳"],
+    ["跑", "跳", "跟", "路", "足", "桃", "逃", "挑"],
+    ["星", "生", "青", "晴", "期", "其", "棋", "旗"],
+    ["球", "求", "救", "玩", "王", "元"],
+    ["完", "元", "园", "玩", "远", "院", "原", "圆"],
+    ["金", "全", "会", "合", "今", "含"],
+    ["立", "音", "六", "产", "位", "章"],
+    ["文", "字", "学", "子", "交", "齐"],
+    ["字", "子", "学", "写", "家", "安"],
+    ["家", "加", "象", "字", "安", "架"],
+    ["象", "像", "橡", "家", "条", "做"],
+    ["做", "作", "坐", "座", "昨", "样"],
+    ["坐", "座", "做", "作", "从", "广"],
+    ["广", "厂", "庆", "床", "店", "庄"],
+    ["店", "点", "站", "占", "广", "热"],
+    ["术", "木", "本", "禾", "米", "末", "未"]
+  ];
+  var VISUAL_MAP = null;
+  var CHAR_CONFUSION_CANDIDATES = null;
+  var FALLBACK_WORDS = ["大山", "小鸟", "白云", "太阳", "月亮", "春天", "花园", "花朵", "大树", "河水", "树叶", "天空", "大海", "田野", "朋友", "老师", "同学", "学校", "教室", "书包", "铅笔", "尺子", "橡皮", "衣服", "鞋子", "帽子", "苹果", "香蕉", "西瓜", "桃子", "小猫", "小狗", "小兔", "小猴", "小鸭", "小鸡", "小鱼", "青蛙", "蝴蝶", "蜜蜂", "蜻蜓", "松鼠", "小鹿", "小象", "老虎", "狮子", "熊猫", "猴子", "兔子", "山羊", "白马", "黄牛", "我们", "你们", "他们", "她们", "什么", "怎么", "那么", "这么"];
+  function getVisualMap() {
+    if (VISUAL_MAP) return VISUAL_MAP;
+    VISUAL_MAP = {};
+    for (var i = 0; i < VISUAL_GROUPS.length; i++) {
+      var g = VISUAL_GROUPS[i];
+      for (var j = 0; j < g.length; j++) {
+        var ch = g[j];
+        if (!VISUAL_MAP[ch]) VISUAL_MAP[ch] = {};
+        for (var k = 0; k < g.length; k++) if (g[k] !== ch) VISUAL_MAP[ch][g[k]] = 1;
+      }
     }
-    return pool;
+    return VISUAL_MAP;
+  }
+  function getCharPy(ch) {
+    if (ALL_CHARS[ch] && ALL_CHARS[ch].py) return ALL_CHARS[ch].py;
+    if (window.WORD_PINYIN && window.WORD_PINYIN[ch]) return window.WORD_PINYIN[ch];
+    return "";
+  }
+  function stripTonePy(py) {
+    var M = { "ā": "a", "á": "a", "ǎ": "a", "à": "a", "ē": "e", "é": "e", "ě": "e", "è": "e",
+      "ī": "i", "í": "i", "ǐ": "i", "ì": "i", "ō": "o", "ó": "o", "ǒ": "o", "ò": "o",
+      "ū": "u", "ú": "u", "ǔ": "u", "ù": "u", "ǖ": "ü", "ǘ": "ü", "ǚ": "ü", "ǜ": "ü" };
+    var out = "";
+    for (var i = 0; i < py.length; i++) out += (M[py.charAt(i)] || py.charAt(i));
+    return out;
+  }
+  function pyParts(py) {
+    var base = stripTonePy(String(py || "").toLowerCase());
+    var inis = ["zh", "ch", "sh", "b", "p", "m", "f", "d", "t", "n", "l", "g", "k", "h", "j", "q", "x", "r", "z", "c", "s", "y", "w"];
+    var ini = "";
+    for (var i = 0; i < inis.length; i++) {
+      if (base.indexOf(inis[i]) === 0) { ini = inis[i]; break; }
+    }
+    var fin = base.slice(ini.length);
+    var nearFin = { "an": "ang", "ang": "an", "en": "eng", "eng": "en", "in": "ing", "ing": "in", "un": "ong", "ong": "un", "ie": "ei", "ei": "ie", "ui": "iu", "iu": "ui" };
+    return { base: base, ini: ini, fin: fin, nearFin: nearFin[fin] || "" };
+  }
+  function getConfusionCandidates() {
+    if (CHAR_CONFUSION_CANDIDATES) return CHAR_CONFUSION_CANDIDATES;
+    var list = [], seen = {};
+    function add(c) {
+      if (!isHan(c) || seen[c] || !getCharPy(c)) return;
+      seen[c] = 1; list.push(c);
+    }
+    for (var i = 0; i < ALL_CHAR_LIST.length; i++) add(ALL_CHAR_LIST[i]);
+    if (window.WORD_PINYIN) {
+      var keys = Object.keys(window.WORD_PINYIN);
+      for (var j = 0; j < keys.length; j++) add(keys[j]);
+    }
+    CHAR_CONFUSION_CANDIDATES = list;
+    return list;
+  }
+  var NEAR_INIS = {
+    "n": "l", "l": "n", "zh": "z", "z": "zh", "ch": "c", "c": "ch", "sh": "s", "s": "sh",
+    "f": "h", "h": "f", "b": "p", "p": "b", "d": "t", "t": "d", "g": "k", "k": "g",
+    "j": "q", "q": "j", "r": "l", "m": "n"
+  };
+  function charConfusionScore(targetCh, candCh, template) {
+    var tpy = getCharPy(targetCh), cpy = getCharPy(candCh);
+    if (!tpy || !cpy) return 0;
+    var score = 0, visual = getVisualMap();
+    if (visual[targetCh] && visual[targetCh][candCh]) score = Math.max(score, 92);
+    if (cpy === tpy) {
+      if (template === "listen") return 0; // 听音找字不能用完全同音同调的字，否则无法分辨
+      return 100;
+    }
+    var tp = pyParts(tpy), cp = pyParts(cpy);
+    if (tp.base === cp.base) score = Math.max(score, template === "listen" ? 96 : 86); // 同音节不同声调
+    else {
+      var nearIni = !!(tp.ini && cp.ini && NEAR_INIS[tp.ini] === cp.ini);
+      if (tp.fin && tp.fin === cp.fin) score = Math.max(score, nearIni ? 84 : 46);
+      else if (tp.nearFin && tp.nearFin === cp.fin) score = Math.max(score, nearIni ? 74 : 42);
+      if (nearIni) score = Math.max(score, 68); // n/l、zh/z、ch/c、sh/s、f/h 等平翘舌/鼻边音混淆
+      else if (tp.ini && tp.ini === cp.ini) score = Math.max(score, 50); // 同声母
+    }
+    return score;
+  }
+  function wordPool(ch, correct, excludeSeen) {
+    var seen = excludeSeen || {};
+    var tpy = getCharPy(ch), tp = pyParts(tpy), visual = getVisualMap()[ch] || {};
+    var correctOther = correct ? correct.replace(ch, "") : "";
+    var buckets = [[], [], [], []], used = {};
+    var allWords = SAFE_WORD_LIST.concat(FALLBACK_WORDS);
+    for (var i = 0; i < allWords.length; i++) {
+      var w = allWords[i];
+      if (!w || w === correct || w.indexOf(ch) >= 0 || seen[w] || used[w]) continue;
+      used[w] = 1;
+      var score = 0;
+      for (var j = 0; j < w.length; j++) {
+        var c = w.charAt(j);
+        if (c === ch) continue;
+        var cpy = getCharPy(c);
+        if (visual[c]) score = Math.max(score, 96);
+        if (cpy) {
+          if (cpy === tpy) score = Math.max(score, 90);
+          else {
+            var cp = pyParts(cpy);
+            var nearIniW = !!(tp.ini && cp.ini && NEAR_INIS[tp.ini] === cp.ini);
+            if (tp.base && cp.base === tp.base) score = Math.max(score, 78);
+            else if (tp.fin && cp.fin === tp.fin) score = Math.max(score, nearIniW ? 68 : 48);
+            else if (tp.nearFin && cp.fin === tp.nearFin) score = Math.max(score, nearIniW ? 60 : 44);
+            if (nearIniW) score = Math.max(score, 56);
+            else if (tp.ini && cp.ini === tp.ini) score = Math.max(score, 42);
+          }
+        }
+        if (correctOther && correctOther.indexOf(c) >= 0) score = Math.max(score, Math.min(70, score + 28));
+      }
+      if (score >= 90) buckets[0].push(w);
+      else if (score >= 70) buckets[1].push(w);
+      else if (score >= 45) buckets[2].push(w);
+      else buckets[3].push(w);
+    }
+    var out = [];
+    for (var b = 0; b < buckets.length; b++) {
+      var arr = shuffle(buckets[b]);
+      for (var k = 0; k < arr.length; k++) out.push(arr[k]);
+    }
+    return out;
   }
   function charPool(ch, template, word, levelNum, exclude) {
-    var banned = {};
+    var banned = {}, excludeSeen = exclude || {};
     banned[ch] = 1;
     if (template === "pick" && word) {
       var chars = word.split("");
       for (var i = 0; i < chars.length; i++) banned[chars[i]] = 1;
     }
-    if (exclude) {
-      Object.keys(exclude).forEach(function (k) { if (exclude[k]) banned[k] = 1; });
+    Object.keys(excludeSeen).forEach(function (k) { if (excludeSeen[k]) banned[k] = 1; });
+    var targetPy = getCharPy(ch);
+    var cands = getConfusionCandidates();
+    var scored = [], fallback = [];
+    for (var ci = 0; ci < cands.length; ci++) {
+      var c = cands[ci];
+      if (banned[c] || c === ch) continue;
+      var cpy = getCharPy(c);
+      if (template === "listen" && targetPy && cpy === targetPy) continue;
+      var sc = charConfusionScore(ch, c, template) + Math.random() * 0.01;
+      if (sc > 1) scored.push({ c: c, s: sc });
+      else fallback.push(c);
     }
-    var targetPy = ALL_CHARS[ch] ? ALL_CHARS[ch].py : "";
-    var pool = [], seen = {};
-    function addFrom(list) {
-      for (var j = 0; j < list.length; j++) {
-        var c = list[j];
-        if (seen[c] || banned[c]) continue;
-        if (ALL_CHARS[c] && ALL_CHARS[c].py === targetPy) continue;
-        seen[c] = 1; pool.push(c);
-      }
-    }
-    var lv = levelByNum(levelNum);
-    if (lv && lv.poolChars) addFrom(shuffle(lv.poolChars));
-    if (pool.length < 3) addFrom(shuffle(ALL_CHAR_LIST));
-    return pool;
+    scored.sort(function (a, b) { return b.s - a.s; });
+    var out = [];
+    for (var si = 0; si < scored.length; si++) out.push(scored[si].c);
+    fallback = shuffle(fallback);
+    for (var fi = 0; fi < fallback.length; fi++) out.push(fallback[fi]);
+    return out;
   }
   function makeQuestion(ch, template, kind, levelNum) {
     var info = ALL_CHARS[ch];
     if (!info) return null;
     var options;
     if (template === "word") {
-      var wp = [], seenW = {};
-      var lv = levelByNum(levelNum);
-      var safe = shuffle(wordPool(ch, info.word));
-      if (lv) {
-        for (var si = 0; si < safe.length && wp.length < 3; si++) {
-          if (wordTouchesLevel(safe[si], lv)) { seenW[safe[si]] = 1; wp.push(safe[si]); }
-        }
-      }
-      for (var wi = 0; wi < safe.length && wp.length < 3; wi++) {
-        if (!seenW[safe[wi]]) { seenW[safe[wi]] = 1; wp.push(safe[wi]); }
-      }
-      if (wp.length < 3) {
-        var fallback = ["大山", "小鸟", "白云", "太阳", "月亮"];
-        for (var fi = 0; fi < fallback.length && wp.length < 3; fi++) {
-          var fw = fallback[fi];
-          if (!seenW[fw] && fw !== info.word && fw.indexOf(ch) < 0) { seenW[fw] = 1; wp.push(fw); }
+      var ranked = wordPool(ch, info.word);
+      var wp = ranked.slice(0, 3);
+      for (var fi = 0; fi < FALLBACK_WORDS.length && wp.length < 3; fi++) {
+        var fw = FALLBACK_WORDS[fi];
+        if (fw !== info.word && fw.indexOf(ch) < 0 && wp.indexOf(fw) < 0) {
+          if (wp.length < 3) wp.push(fw);
         }
       }
       options = wp.slice(0, 3).concat([info.word]);
@@ -398,28 +575,42 @@
       _wrong: 0, _queued: false
     };
   }
-  // 答错重做：除了正确答案外的 3 个干扰项全部换新，并重新打乱顺序
+  // 答错重做：除了正确答案外的 3 个干扰项全部换新（优先下一批高混淆项），并重新打乱顺序
   function freshAdventureOptions(q) {
     var seen = q._seenWrong || {};
     var wrongs = [], used = {};
     used[q.answer] = 1;
-    function addCandidates(list, allowSeen) {
-      list = shuffle(list || []);
+    function addCandidates(list) {
       for (var i = 0; i < list.length && wrongs.length < 3; i++) {
         var v = list[i];
-        if (!v || used[v]) continue;
-        if (!allowSeen && seen[v]) continue;
+        if (!v || used[v] || seen[v]) continue;
         used[v] = 1;
         wrongs.push(v);
       }
     }
     if (q.template === "word") {
-      addCandidates(wordPool(q.ch, q.word), false);
-      if (wrongs.length < 3) addCandidates(["大山", "小鸟", "白云", "太阳", "月亮", "春天", "花园"], false);
-      if (wrongs.length < 3) addCandidates(wordPool(q.ch, q.word), true);
+      addCandidates(wordPool(q.ch, q.word, seen));
+      if (wrongs.length < 3) {
+        var rest = shuffle(SAFE_WORD_LIST.concat(FALLBACK_WORDS));
+        for (var ri = 0; ri < rest.length && wrongs.length < 3; ri++) {
+          var rw = rest[ri];
+          if (!rw || rw === q.word || rw.indexOf(q.ch) >= 0 || used[rw] || seen[rw]) continue;
+          used[rw] = 1; wrongs.push(rw);
+        }
+      }
     } else {
-      addCandidates(charPool(q.ch, q.template, q.word, q.levelNum, seen), false);
-      if (wrongs.length < 3) addCandidates(charPool(q.ch, q.template, q.word, q.levelNum, null), true);
+      addCandidates(charPool(q.ch, q.template, q.word, q.levelNum, seen));
+      if (wrongs.length < 3) {
+        // 不在已出现错误项里回捞，保证旧干扰项一个都不重复
+        var restC = shuffle(getConfusionCandidates());
+        var tpy = getCharPy(q.ch);
+        for (var rci = 0; rci < restC.length && wrongs.length < 3; rci++) {
+          var rc = restC[rci];
+          if (rc === q.ch || used[rc] || seen[rc] || rc === q.word) continue;
+          if (q.template === "listen" && tpy && getCharPy(rc) === tpy) continue;
+          used[rc] = 1; wrongs.push(rc);
+        }
+      }
     }
     return window.QuizOptions.build(q.answer, wrongs, q.options);
   }

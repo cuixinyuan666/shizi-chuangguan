@@ -225,7 +225,11 @@
         texts = window.QuizOptions.build(answerText, wrongs, prevOrder);
       }
     } else {
-      texts = shuffle(prevOrder);
+      var baseMixed = prevOrder.slice();
+      if (q.retryKind === "math" && window.QuizOptions && window.QuizOptions.enrichMath) {
+        baseMixed = window.QuizOptions.enrichMath(answerText, baseMixed, segText(q.stem), q.topic, q.grade, 5);
+      }
+      texts = shuffle(baseMixed);
     }
     q.options = texts.map(textToSegs);
     q._quizPrevOrder = texts.slice();

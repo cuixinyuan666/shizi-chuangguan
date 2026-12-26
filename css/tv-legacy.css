@@ -1148,6 +1148,11 @@ body.tv-mode .math-answer-area {
 }
 body.tv-mode .math-answer-area > * { flex: 0 0 calc((100% - 10px) / 2); width: calc((100% - 10px) / 2); max-width: none; min-width: 0; margin-left: 0; margin-top: 0; margin-right: 10px; margin-bottom: 10px; }
 body.tv-mode .math-answer-area > *:nth-child(2n) { margin-right: 0; }
+body.tv-mode .math-answer-area.math-answer-5 .math-opt:nth-child(5) {
+  justify-self: center;
+  width: calc(50% - 5px);
+  box-sizing: border-box;
+}
 body.tv-mode #mathNextBtn {
   margin-top: 12px;
 }
@@ -5770,6 +5775,9 @@ body.tv-mode .adv-options {
   flex-wrap: wrap;
   margin: 0 -5px;
 }
+body.tv-mode .adv-options.adv-options-5 {
+  justify-content: center;
+}
 body.tv-mode .adv-opt {
   width: calc(50% - 10px);
   min-height: 76px;
@@ -8129,6 +8137,26 @@ body.tv-mode .math-answer-area > * { flex: 0 0 calc((100% - 10.88px) / 2); width
 body.tv-mode .math-answer-area > *:nth-child(2n) { margin-right: 0; }
 body.tv-mode .math-answer-area {
   margin-top: 16px;
+}
+body.tv-mode .math-answer-area.math-answer-5 {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  align-content: flex-start;
+}
+body.tv-mode .math-answer-area.math-answer-5 .math-opt {
+  flex: 0 0 calc(33.333% - 16px);
+  width: calc(33.333% - 16px);
+  margin: 8px;
+  box-sizing: border-box;
+}
+body.tv-mode .math-answer-area.math-answer-5 .math-opt:nth-child(5) {
+  justify-self: auto;
+  flex: 0 0 calc(33.333% - 16px);
+  width: calc(33.333% - 16px);
+  margin: 8px;
+  box-sizing: border-box;
 }
 body.tv-mode .math-opt {
   font-size: 21.12px;
@@ -10507,6 +10535,12 @@ body.tv-mode .adv-feedback {
 }
 body.tv-mode .adv-options {
   margin: 0 -7px;
+}
+body.tv-mode .adv-options.adv-options-5 {
+  justify-content: center;
+}
+body.tv-mode .adv-options.adv-options-5 .adv-opt {
+  width: calc(33.333% - 14px);
 }
 body.tv-mode .adv-opt {
   width: calc(25% - 14px);
