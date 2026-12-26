@@ -480,6 +480,7 @@
   }
   function speakQuestion(q) {
     if (!q || !soundOn()) return;
+    if (window.stopEncouragementAudio) { try { window.stopEncouragementAudio(); } catch (e0) {} }
     stopSpeakingSafe();
     if (window.speak && q.stem) {
       try { window.speak(q.stem); } catch (e) {}

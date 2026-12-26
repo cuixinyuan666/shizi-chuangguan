@@ -804,6 +804,10 @@
     var playEl = $("advPlayView");
     if (!playEl || view.mode !== "play") return;
     if (view.qIndex >= view.questions.length) { finishLevel(); return; }
+    // 进入新题：先清掉上一题的鼓励语音/小朋友表扬/延迟激励俏皮话，保证自动发音不被叠音
+    clearSpeakTimer();
+    if (window.stopEncouragementAudio) { try { window.stopEncouragementAudio(); } catch (e0) {} }
+    stopSpeakingSafe();
     var q = view.questions[view.qIndex];
     view.current = q;
     q._seenWrong = {};
@@ -849,6 +853,8 @@
   function speakQuestion(q, manual) {
     if (!q) return;
     if (!manual && !soundOn()) return;
+    clearSpeakTimer();
+    if (window.stopEncouragementAudio) { try { window.stopEncouragementAudio(); } catch (e0) {} }
     stopSpeakingSafe();
     var text = q.template === "pick" ? q.word : q.ch;
     if (window.speak && soundOn()) {

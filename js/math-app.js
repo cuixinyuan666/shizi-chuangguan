@@ -458,7 +458,9 @@
   function speakCurrentQuestion() {
     if (!currentQ) return;
     var txt = problemStemText(currentQ);
-    if (txt) speak(txt);
+    if (!txt) return;
+    if (window.stopEncouragementAudio) { try { window.stopEncouragementAudio(); } catch (e0) {} }
+    speak(txt);
   }
 
   // ---------- 详细引导式解析（讲方法，不直接给答案；逐字可点）----------

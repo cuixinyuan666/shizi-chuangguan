@@ -83,6 +83,9 @@
     settled = false;
     q._quizSeenWrong = {};
     q._quizPrevOrder = null;
+    // 进入新题自动读英文前：先停掉上一题的鼓励播报/小朋友表扬/延迟激励语音，避免叠音
+    if (window.stopEncouragementAudio) { try { window.stopEncouragementAudio(); } catch (e0) {} }
+    if (window.stopSpeaking) { try { window.stopSpeaking(); } catch (e1) {} }
     $("enQuizProgress").textContent = "第 " + (idx + 1) + " / " + pool.length + " 题";
     $("enQuizFill").style.width = (idx / pool.length * 100) + "%";
     $("enQuizStem").textContent = q.q;

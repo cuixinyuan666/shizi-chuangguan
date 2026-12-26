@@ -45,6 +45,11 @@
     "继续继续！{n}题之后是专属快乐时光～"
   ];
   var cheerLastIdx = -1, cheerLastAt = 0;
+  var cheerTimer = null, cheerToken = 0;
+  function cancelCheer() {
+    cheerToken++;
+    if (cheerTimer) { clearTimeout(cheerTimer); cheerTimer = null; }
+  }
   function nextCheerIdx() {
     var i = Math.floor(Math.random() * CHEERS.length);
     if (i === cheerLastIdx) i = (i + 1 + Math.floor(Math.random() * (CHEERS.length - 1))) % CHEERS.length;
@@ -89,7 +94,11 @@
     if (!force && (now - cheerLastAt < 20000 || Math.random() > 0.42)) return;
     cheerLastAt = now;
     var text = cheerText();
-    setTimeout(function () {
+    cancelCheer();
+    var token = cheerToken;
+    cheerTimer = setTimeout(function () {
+      cheerTimer = null;
+      if (token !== cheerToken) return;
       if (!window.speak || !soundEnabled()) return;
       if (window.KidReward && window.KidReward.isBusy && window.KidReward.isBusy()) return;
       if (!isLearningNow()) return;
@@ -713,7 +722,7 @@
     notice: notice, closeNotice: closeNotice, isNoticeOpen: isNoticeOpen,
     hasPendingReward: hasPendingReward, saveQuotaFromReward: saveQuotaFromReward,
     openSettings: openSettings, openPin: openPin, closePin: closePin, isPinOpen: isPinOpen,
-    maybeCheer: maybeCheer, cheerText: cheerText, CHEERS: CHEERS,
+    maybeCheer: maybeCheer, cancelCheer: cancelCheer, cheerText: cheerText, CHEERS: CHEERS,
     tick: tick, isLearningNow: isLearningNow
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

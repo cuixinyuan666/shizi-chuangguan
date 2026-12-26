@@ -261,6 +261,8 @@
   var activeLoaders = [];
   var ttsToken = 0;
   var speakSeq = 0;
+  var systemSpeakActive = false;
+  var systemSpeakToken = 0;
   var TTS_PREF_KEY = "shizi_tts_pref_v1";
   var ttsPref = {};
   try {
@@ -374,13 +376,28 @@
   function stopSpeaking() {
     speakSeq++;
     ttsToken++;
+    systemSpeakToken++;
+    systemSpeakActive = false;
+    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
     stopActive();
     stopAnnouncer();
   }
+  // 取消尚未触发的激励俏皮话语音（避免延迟到下一题自动发音时突然插话）
+  function cancelPendingCheer() {
+    try { if (window.ParentGate && window.ParentGate.cancelCheer) window.ParentGate.cancelCheer(); } catch (e) {}
+  }
+  // 进入带自动发音的题目/手动读题前调用：清掉可能残留的鼓励语音、激励计时器和小朋友表扬语音
+  function stopEncouragementAudio() {
+    cancelPendingCheer();
+    stopAnnouncer();
+    try { if (window.KidReward && window.KidReward.cancel) window.KidReward.cancel(); } catch (e) {}
+  }
+  window.stopEncouragementAudio = stopEncouragementAudio;
 
   // 系统自带 TTS（最后兜底，不依赖网络）；lang 用于中/英文切换
   function systemSpeak(text, onDone, onFail, lang) {
     if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { if (onFail) onFail(); return; }
+    var sysId = ++systemSpeakToken;
     try {
       var u = new SpeechSynthesisUtterance(text);
       u.lang = lang || "zh-CN";
@@ -390,11 +407,12 @@
           if (vs[i] && /^en[-_]/i.test(vs[i].lang || "")) { u.voice = vs[i]; u.lang = vs[i].lang; break; }
         }
       }
-      u.onend = function () { if (onDone) onDone(); };
-      u.onerror = function () { if (onFail) onFail(); };
+      systemSpeakActive = true;
+      u.onend = function () { if (sysId === systemSpeakToken) systemSpeakActive = false; if (onDone) onDone(); };
+      u.onerror = function () { if (sysId === systemSpeakToken) systemSpeakActive = false; if (onFail) onFail(); };
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(u);
-    } catch (e) { if (onFail) onFail(); }
+    } catch (e) { if (sysId === systemSpeakToken) systemSpeakActive = false; if (onFail) onFail(); }
   }
 
   // 预加载一段文本的音频（只下载缓冲、不播放）：自动按源切换
@@ -574,6 +592,7 @@
 
   function speakWith(text, sources, lang, prefix, onDone, onFail) {
     if (!state.soundOn || !text) { if (onFail) onFail(); return; }
+    cancelPendingCheer();
     stopAnnouncer();
     var token = ++ttsToken;
     stopActive();
@@ -592,6 +611,7 @@
   // onZhStart 可选：中文开始播放时触发；全部音频都失败才走 onFail
   function speakDual(en, zh, onDone, onFail, onZhStart) {
     if (!state.soundOn) { if (onFail) onFail(); return; }
+    cancelPendingCheer();
     stopAnnouncer();
     var token = ++ttsToken;
     stopActive();
@@ -623,6 +643,7 @@
     }
     var seq = ++speakSeq;
     var token = ++ttsToken;
+    cancelPendingCheer();
     stopActive();
     stopAnnouncer();
     var i = 0, ok = 0;
@@ -965,6 +986,7 @@
 
   // 统一判断答题语音是否还在播放，供奖励进度激励语音避开答题播报/小朋友表扬
   function isAnswerVoiceBusy() {
+    if (systemSpeakActive) return true;
     if (wrongVoiceTimer) return true;
     if (currentAnnouncer) {
       try { if (!currentAnnouncer.paused && !currentAnnouncer.ended) return true; } catch (e) { return true; }
