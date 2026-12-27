@@ -222,7 +222,10 @@
       try { el.focus(); } catch (e2) { return false; }
     }
     var r = el.getBoundingClientRect();
-    if (r.top < 78 || r.bottom > window.innerHeight - 96 || r.left < 8 || r.right > window.innerWidth - 8) {
+    // 卡片弹窗 / 图鉴为居中浮层且高度已适配电视视口，不自动滚动面板，避免顶部标题被滚出视野
+    var fixedOverlay = null;
+    try { fixedOverlay = el.closest ? el.closest("#cardRewardModal, #cardAlbumModal") : null; } catch (e0) {}
+    if (!fixedOverlay && (r.top < 78 || r.bottom > window.innerHeight - 96 || r.left < 8 || r.right > window.innerWidth - 8)) {
       try { el.scrollIntoView({ block: "center", inline: "nearest", behavior: "auto" }); } catch (e3) {}
     }
     return true;
@@ -1681,7 +1684,7 @@
       '<div class="tv-home-util">' +
         '<button id="tvGoReview" class="tv-util-btn" type="button">📌 复习闯关</button>' +
         '<button id="tvGoWrongBook" class="tv-util-btn" type="button">📕 错题本</button>' +
-        '<button id="tvGoCards" class="tv-util-btn" type="button">🃏 卡片图鉴<small id="tvCardsSub" class="tv-util-sub">已收集 0 / 12</small></button>' +
+        '<button id="tvGoCards" class="tv-util-btn" type="button">🃏 卡片图鉴<small id="tvCardsSub" class="tv-util-sub">已收集 0 / 16</small></button>' +
       '</div>';
     home.insertBefore(wrap, home.firstChild);
     var ids = ["tvGoChinese", "tvGoMath", "tvGoEnglish", "tvGoGeneral", "tvGoMixed", "tvGoCet46", "tvGoReview", "tvGoWrongBook", "tvGoCards"];

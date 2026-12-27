@@ -1,0 +1,25 @@
+{
+  "version": "2.49.0",
+  "tag": "v2.49.0",
+  "name": "恩维安安快乐学习 v2.49.0",
+  "notes": "萌可卡片系列上线，4 大系列 × 4 张共 16 张卡牌图鉴\n卡背蓄力 → 3D 翻牌揭晓 → 星爆彩纸出场动画，升级合成音效与分阶段语音\n系列徽章 + 下一张进度提示，收藏奖励机制全面升级\n应用内更新支持大陆免 VPN 多线路下载，自动重试并校验安装包",
+  "htmlUrl": "https://github.com/cuixinyuan666/shizi-chuangguan/releases/tag/v2.49.0",
+  "mirrors": [
+    "https://ghproxy.net/",
+    "https://gh-proxy.com/",
+    "https://gh-proxy.org/",
+    "https://hk.gh-proxy.com/"
+  ],
+  "assets": {
+    "phone": {
+      "name": "shizi-chuangguan-v2.49.0-phone.apk",
+      "size": 53648137,
+      "sha256": "d50500921d9bc009a616483bdae81b005ee1ca598d2aae7c3afb3a16007161af"
+    },
+    "tv": {
+      "name": "shizi-chuangguan-v2.49.0-tv.apk",
+      "size": 53817426,
+      "sha256": "1f661f0335634a027b2304741a28fd83f76c74f02150e604806c88eded7213f3"
+    }
+  }
+}

@@ -1,7 +1,8 @@
 /* =========================================================
    应用内更新（v2.40.0）
-   - 手机版 / 电视版：原生桥接检查 GitHub 最新 Release，应用内下载对应 APK 并调起系统安装
-   - 浏览器 / PWA：直接请求 GitHub API 检查，发现新版本后打开下载页面
+   - 手机版 / 电视版：原生桥接检查 GitHub 最新 Release，并在大陆网络受限时自动回退到
+     可直连的 update.json 元数据；下载优先走大陆加速镜像线路，多线路自动重试 + 大小/SHA-256 校验
+   - 浏览器 / PWA：GitHub API 失败时同样回退元数据镜像，打开下载页优先使用镜像地址
    - 仅在 APK 内启用后台静默检查（12 小时节流），发现新版本时给设置按钮加红点
    ========================================================= */
 (function () {
@@ -13,7 +14,22 @@
   var CACHE_KEY = "shizi_update_cache_v1";
   var AUTO_CHECK_INTERVAL = 12 * 60 * 60 * 1000; // 12 小时后台检查一次
   var CACHE_FRESH = 10 * 60 * 1000; // 设置页 10 分钟内不重复自动检查
-  var CHECK_TIMEOUT = 20000;
+  var CHECK_TIMEOUT = 32000;
+  var META_URLS = [
+    "https://cdn.jsdelivr.net/gh/cuixinyuan666/shizi-chuangguan@main/update.json",
+    "https://fastly.jsdelivr.net/gh/cuixinyuan666/shizi-chuangguan@main/update.json",
+    "https://gcore.jsdelivr.net/gh/cuixinyuan666/shizi-chuangguan@main/update.json",
+    "https://cdn.statically.io/gh/cuixinyuan666/shizi-chuangguan/main/update.json",
+    "https://raw.githubusercontent.com/cuixinyuan666/shizi-chuangguan/main/update.json"
+  ];
+  var DEFAULT_MIRRORS = [
+    "https://ghproxy.net/",
+    "https://gh-proxy.com/",
+    "https://gh-proxy.org/",
+    "https://hk.gh-proxy.com/",
+    "https://ghfast.top/",
+    "https://ghproxy.cc/"
+  ];
   var DEFAULT_STATUS = "点击「检查更新」获取最新版本；有新版本时可直接在应用内下载安装。";
 
   var $ = function (id) { return document.getElementById(id); };
@@ -41,6 +57,8 @@
     downloadedBytes: 0,
     totalBytes: 0,
     cacheAt: 0,
+    mirrors: [],
+    downloadUrls: [],
     checkTimer: null,
     checkSeq: 0
   };
@@ -84,7 +102,7 @@
       }
     }
     var meta = document.querySelector ? document.querySelector('meta[name="app-version"]') : null;
-    var webVersion = meta && meta.getAttribute("content") ? meta.getAttribute("content") : "2.48.0";
+    var webVersion = meta && meta.getAttribute("content") ? meta.getAttribute("content") : "2.49.0";
     var tv = info ? !!info.tv : !!window.__TV_EDITION__;
     var current = info && info.version ? info.version : webVersion;
     return {
@@ -141,8 +159,9 @@
         var a = raw.assets[i] || {};
         assets.push({
           name: String(a.name || ""),
-          url: String(a.url || a.browser_download_url || ""),
-          size: Number(a.size) || 0
+          url: String(a.browser_download_url || a.url || ""),
+          size: Number(a.size) || 0,
+          sha256: String(a.sha256 || a.sha || "")
         });
       }
     }
@@ -152,8 +171,82 @@
       name: String(raw.name || tag),
       notes: String(raw.notes || raw.body || ""),
       htmlUrl: String(raw.htmlUrl || raw.html_url || ""),
-      assets: assets
+      assets: assets,
+      mirrors: sanitizeMirrors(raw.mirrors)
     };
+  }
+
+  function sanitizeMirrors(list) {
+    var out = [];
+    if (!list || !list.length) return out;
+    for (var i = 0; i < list.length && out.length < 8; i++) {
+      var s = String(list[i] || "").replace(/^\s+|\s+$/g, "");
+      if (!/^https:\/\/[^\/\s]+/i.test(s)) continue;
+      if (s.charAt(s.length - 1) !== "/") s += "/";
+      if (out.indexOf(s) < 0) out.push(s);
+    }
+    return out;
+  }
+
+  // update.json 元数据（大陆可直连的 jsDelivr / Statically 等）→ 标准 release 结构
+  function normalizeMeta(raw) {
+    raw = raw || {};
+    var tag = String(raw.tag || "").replace(/^\s+|\s+$/g, "");
+    var version = normalizeVersion(raw.version || tag);
+    if (!tag && version) tag = "v" + version;
+    if (!version) version = normalizeVersion(tag);
+    var assets = [];
+    var srcAssets = raw.assets || {};
+    function pushAsset(a) {
+      if (!a || !a.name) return;
+      var url = String(a.url || "");
+      if (!url && tag) url = "https://github.com/" + REPO + "/releases/download/" + tag + "/" + a.name;
+      assets.push({
+        name: String(a.name),
+        url: url,
+        size: Number(a.size) || 0,
+        sha256: String(a.sha256 || a.sha || "")
+      });
+    }
+    if (Object.prototype.toString.call(srcAssets) === "[object Array]") {
+      for (var i = 0; i < srcAssets.length; i++) pushAsset(srcAssets[i]);
+    } else {
+      pushAsset(srcAssets.phone);
+      pushAsset(srcAssets.tv);
+    }
+    return normalizeRelease({
+      tag: tag,
+      version: version,
+      name: raw.name || tag,
+      notes: raw.notes || "",
+      htmlUrl: raw.htmlUrl || (tag ? "https://github.com/" + REPO + "/releases/tag/" + tag : RELEASE_PAGE),
+      assets: assets,
+      mirrors: raw.mirrors || DEFAULT_MIRRORS
+    });
+  }
+
+  // 下载线路：大陆加速镜像在前，GitHub 官方直连放最后兜底
+  function buildDownloadUrls(asset, mirrors) {
+    var out = [];
+    if (!asset || !asset.url) return out;
+    var canonical = String(asset.url);
+    var ms = sanitizeMirrors(mirrors);
+    if (!ms.length) ms = sanitizeMirrors(DEFAULT_MIRRORS);
+    for (var i = 0; i < ms.length; i++) {
+      var u = ms[i] + canonical;
+      if (out.indexOf(u) < 0) out.push(u);
+    }
+    if (out.indexOf(canonical) < 0) out.push(canonical);
+    return out;
+  }
+
+  function preferredDownloadUrl() {
+    if (state.downloadUrls && state.downloadUrls.length) return state.downloadUrls[0];
+    if (state.asset && state.asset.url) {
+      var urls = buildDownloadUrls(state.asset, state.mirrors);
+      if (urls.length) return urls[0];
+    }
+    return (state.latest && state.latest.htmlUrl) || RELEASE_PAGE;
   }
 
   function cleanNotes(text) {
@@ -219,6 +312,7 @@
     state.asset = null;
     state.noAsset = false;
     state.lastError = "";
+    state.mirrors = sanitizeMirrors(release.mirrors && release.mirrors.length ? release.mirrors : DEFAULT_MIRRORS);
     if (state.available) {
       state.asset = pickAsset(release, state.tv);
       if (state.asset) {
@@ -387,6 +481,35 @@
     webCheck(seq);
   }
 
+  function fetchJsonUrl(url, timeout, accept, cb) {
+    var done = false;
+    function fin(err, data) {
+      if (done) return;
+      done = true;
+      cb(err, data);
+    }
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open("GET", url, true);
+      xhr.timeout = timeout || 8000;
+      if (accept) xhr.setRequestHeader("Accept", accept);
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) return;
+        if (xhr.status === 200) {
+          try { fin(null, JSON.parse(xhr.responseText)); }
+          catch (e) { fin("更新服务器返回数据异常"); }
+        } else {
+          fin("HTTP " + xhr.status);
+        }
+      };
+      xhr.ontimeout = function () { fin("timeout"); };
+      xhr.onerror = function () { fin("network"); };
+      xhr.send();
+    } catch (e) {
+      fin("network");
+    }
+  }
+
   function webCheck(seq) {
     var done = false;
     function cb(err, data) {
@@ -396,26 +519,26 @@
       if (err) finishCheck({ ok: false, error: err });
       else finishCheck(data);
     }
-    try {
-      var xhr = new XMLHttpRequest();
-      xhr.open("GET", API_URL, true);
-      xhr.timeout = 15000;
-      xhr.setRequestHeader("Accept", "application/vnd.github+json");
-      xhr.onreadystatechange = function () {
-        if (xhr.readyState !== 4) return;
-        if (xhr.status === 200) {
-          try { cb(null, JSON.parse(xhr.responseText)); }
-          catch (e) { cb("更新服务器返回数据异常"); }
+    var metaIdx = 0;
+    function tryMeta() {
+      if (metaIdx >= META_URLS.length) {
+        cb("无法连接更新服务器，请检查网络后重试");
+        return;
+      }
+      var url = META_URLS[metaIdx++];
+      fetchJsonUrl(url, 6000, "application/json, text/plain, */*", function (err, data) {
+        if (!err && data && (data.version || data.tag)) {
+          cb(null, normalizeMeta(data));
         } else {
-          cb("无法连接更新服务器，请检查网络后重试");
+          tryMeta();
         }
-      };
-      xhr.ontimeout = function () { cb("检查更新超时，请稍后重试"); };
-      xhr.onerror = function () { cb("无法连接更新服务器，请检查网络后重试"); };
-      xhr.send();
-    } catch (e) {
-      cb("无法连接更新服务器，请检查网络后重试");
+      });
     }
+    // 先试 GitHub API（成功时信息最全），失败自动回退大陆可直连的元数据镜像
+    fetchJsonUrl(API_URL, 7000, "application/vnd.github+json", function (err, data) {
+      if (!err && data && (data.tag_name || data.version)) cb(null, data);
+      else tryMeta();
+    });
   }
 
   // ---------------------------------------------------------------------
@@ -423,22 +546,34 @@
   // ---------------------------------------------------------------------
   function startNativeDownload() {
     var bridge = window.ShiziAppUpdate;
-    if (!bridge || typeof bridge.downloadAndInstall !== "function" || !state.asset || !state.latest) return;
+    if (!bridge || (typeof bridge.downloadAndInstall !== "function" && typeof bridge.downloadAndInstallFromSources !== "function") || !state.asset || !state.latest) return;
     resetDownloadState();
     state.downloading = true;
     state.percent = 0;
     state.indeterminate = false;
-    setStatus("准备下载 v" + state.latest.version + "…", "");
+    state.downloadUrls = buildDownloadUrls(state.asset, state.mirrors);
+    setStatus("准备下载 v" + state.latest.version + "…（已启用大陆加速线路，自动切换）", "");
     render();
     try {
-      bridge.downloadAndInstall(state.asset.url, state.asset.name || "shizi-update.apk", state.latest.version);
+      if (typeof bridge.downloadAndInstallFromSources === "function") {
+        bridge.downloadAndInstallFromSources(
+          state.asset.url,
+          state.asset.name || "shizi-update.apk",
+          state.latest.version,
+          JSON.stringify(state.downloadUrls),
+          state.asset.sha256 || "",
+          String(state.asset.size || 0)
+        );
+      } else {
+        bridge.downloadAndInstall(state.asset.url, state.asset.name || "shizi-update.apk", state.latest.version);
+      }
     } catch (e) {
       onNativeEvent("error", "无法开始下载，请重试");
     }
   }
 
   function openWebDownload() {
-    var url = (state.asset && state.asset.url) || (state.latest && state.latest.htmlUrl) || RELEASE_PAGE;
+    var url = preferredDownloadUrl();
     try {
       window.open(url, "_blank", "noopener");
       setStatus("已打开下载页面，下载 APK 后安装即可完成更新。", "new");
@@ -506,6 +641,13 @@
   }
 
   function onNativeEvent(stage, message) {
+    if (stage === "source") {
+      if (state.downloading) {
+        setStatus("正在下载 v" + (state.latest ? state.latest.version : "") + "… " + (message || "正在切换下载线路…"), "");
+        render();
+      }
+      return;
+    }
     if (stage === "downloaded") {
       state.downloading = false;
       state.downloaded = true;
@@ -537,6 +679,7 @@
       state.installing = false;
       state.percent = 0;
       state.indeterminate = false;
+      state.downloadUrls = [];
       var msg = message || "请检查网络后重试";
       state.lastError = msg;
       setStatus("更新失败：" + msg, "err");
@@ -621,7 +764,9 @@
         percent: state.percent,
         statusText: state.statusText,
         statusKind: state.statusKind,
-        lastError: state.lastError
+        lastError: state.lastError,
+        mirrors: state.mirrors,
+        downloadUrls: state.downloadUrls
       };
     }
   };
