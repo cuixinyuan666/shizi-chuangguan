@@ -1,7 +1,8 @@
 /* =========================================================
-   卡片收藏奖励机制（v2.49）
-   - 萌可卡 / 奥特曼卡 / 宇宙护卫队·风暴卡 / 咖宝车神卡，共 4 系列 × 4 张 = 16 张
+   卡片收藏奖励机制（v2.50）
+   - 萌可卡 / 奥特曼卡 / 宇宙护卫队·风暴卡 / 咖宝车神卡，共 4 系列 × 4 张 = 16 张，每个名字对应独立卡面
    - 不依赖家长门槛：答对题目或累计学习时间均可推进卡片进度
+   - 减少机制：每道题第一次答错扣掉最近收集的 1 张卡片，并把下一张卡的答题/学习进度重新累计
    - 卡背蓄力 → 3D 翻牌揭晓 → 星爆彩纸 + 主题音效 + 分级语音
    - 每张卡片解锁后弹出精美卡牌弹窗：先展示新卡，确定后展示系列徽章 / 下一张进度
    - 优先级低于「学习达标 → 视频/游戏选择页」，奖励选择页结束后再弹出卡片
@@ -10,28 +11,31 @@
   "use strict";
   var KEY = "shizi_card_collection_v1";
   var $ = function (id) { return document.getElementById(id); };
+  var lossToast = null;
+  var lossTimer = null;
+  var lastLostId = "";
   var TYPES = {
     mengke: {
       label: "萌可", short: "萌可", hero: "萌可", badge: "萌可卡", mark: "萌",
-      img: "assets/cards/card-mengke.jpg", theme: "mengke",
+      imgs: ["assets/cards/card-mengke-1.jpg", "assets/cards/card-mengke-2.jpg", "assets/cards/card-mengke-3.jpg", "assets/cards/card-mengke-4.jpg"], theme: "mengke",
       cards: ["星光萌可", "甜心萌可", "梦幻萌可", "奇迹萌可"],
       opener: "哇哦！可爱的萌可来啦！"
     },
     ultraman: {
       label: "奥特曼", short: "奥特曼", hero: "光之巨人", badge: "奥特曼卡", mark: "光",
-      img: "assets/cards/card-light.svg", theme: "light",
+      imgs: ["assets/cards/card-ultraman-1.jpg", "assets/cards/card-ultraman-2.jpg", "assets/cards/card-ultraman-3.jpg", "assets/cards/card-ultraman-4.jpg"], theme: "light",
       cards: ["光之勇者", "闪耀星辉", "银河守护", "传说之光"],
       opener: "光之力量闪耀！"
     },
     storm: {
       label: "宇宙护卫队", short: "风暴", hero: "风暴", badge: "风暴卡", mark: "风",
-      img: "assets/cards/card-storm.jpg", theme: "storm",
+      imgs: ["assets/cards/card-storm-1.jpg", "assets/cards/card-storm-2.jpg", "assets/cards/card-storm-3.jpg", "assets/cards/card-storm-4.jpg"], theme: "storm",
       cards: ["风之新星", "勇气之拳", "守护之力", "风暴力量"],
       opener: "风暴能量启动！"
     },
     kabao: {
       label: "咖宝车神", short: "咖宝", hero: "咖宝", badge: "咖宝车神卡", mark: "车",
-      img: "assets/cards/card-kabao.jpg", theme: "kabao",
+      imgs: ["assets/cards/card-kabao-1.jpg", "assets/cards/card-kabao-2.jpg", "assets/cards/card-kabao-3.jpg", "assets/cards/card-kabao-4.jpg"], theme: "kabao",
       cards: ["出发！咖宝", "极速救援", "变形伙伴", "全能车神"],
       opener: "咖宝变形出发！"
     }
@@ -67,7 +71,7 @@
   var initBound = false;
 
   function defaultStore() {
-    return { v: 1, collected: {}, seen: {}, sinceRight: 0, sinceStudySec: 0, totalRight: 0, totalStudySec: 0 };
+    return { v: 1, collected: {}, seen: {}, sinceRight: 0, sinceStudySec: 0, totalRight: 0, totalStudySec: 0, lostTotal: 0, lastLost: "" };
   }
   function load() {
     var raw = null;
@@ -79,6 +83,8 @@
     raw.sinceStudySec = Math.max(0, parseInt(raw.sinceStudySec, 10) || 0);
     raw.totalRight = Math.max(0, parseInt(raw.totalRight, 10) || 0);
     raw.totalStudySec = Math.max(0, parseInt(raw.totalStudySec, 10) || 0);
+    raw.lostTotal = Math.max(0, parseInt(raw.lostTotal, 10) || 0);
+    raw.lastLost = typeof raw.lastLost === "string" && ORDER.indexOf(raw.lastLost) >= 0 ? raw.lastLost : "";
     Object.keys(raw.collected).forEach(function (id) {
       if (ORDER.indexOf(id) < 0) delete raw.collected[id];
     });
@@ -99,7 +105,7 @@
     return {
       id: id, type: type, idx: idx, no: no,
       typeLabel: conf.label, hero: conf.hero, badge: conf.badge, mark: conf.mark,
-      title: conf.cards[idx - 1], img: conf.img, theme: conf.theme,
+      title: conf.cards[idx - 1], img: conf.imgs[idx - 1] || conf.imgs[0], theme: conf.theme,
       rarity: rarity.code, rarityLabel: rarity.label,
       displayName: conf.label + " · " + conf.hero + " · " + conf.cards[idx - 1]
     };
@@ -172,6 +178,93 @@
     store.totalStudySec += sec;
     if (!checkUnlock()) save();
     updateEntry();
+  }
+
+  // ---------- 第一次答错扣卡 ----------
+  function latestCollectedCard() {
+    if (!store) return null;
+    var best = null, bestTs = -1;
+    for (var i = 0; i < ORDER.length; i++) {
+      var id = ORDER[i];
+      if (!store.collected[id]) continue;
+      var ts = Number(store.collected[id]) || 0;
+      if (!best || ts > bestTs || (ts === bestTs && i > ORDER.indexOf(best.id))) {
+        best = cardById(id);
+        bestTs = ts;
+      }
+    }
+    return best;
+  }
+  function ensureLossToast() {
+    if (lossToast) return lossToast;
+    lossToast = document.createElement("div");
+    lossToast.id = "cardLossToast";
+    lossToast.className = "card-loss-toast hidden";
+    lossToast.setAttribute("role", "status");
+    lossToast.setAttribute("aria-live", "polite");
+    lossToast.innerHTML =
+      '<div id="cltArt" class="clt-art"><img id="cltImg" alt="" /></div>' +
+      '<div class="clt-text"><b id="cltTitle"></b><small id="cltSub"></small></div>' +
+      '<span id="cltIcon" class="clt-icon" aria-hidden="true">💔</span>';
+    document.body.appendChild(lossToast);
+    return lossToast;
+  }
+  function hideLossToast() {
+    if (lossTimer) { clearTimeout(lossTimer); lossTimer = null; }
+    if (!lossToast) return;
+    lossToast.classList.remove("is-in");
+    lossToast.classList.add("hidden");
+  }
+  function showLossToast(card) {
+    var el = ensureLossToast();
+    if (lossTimer) { clearTimeout(lossTimer); lossTimer = null; }
+    var art = $("cltArt"), img = $("cltImg"), icon = $("cltIcon");
+    if (card) {
+      img.src = card.img;
+      img.alt = card.displayName;
+      art.className = "clt-art card-theme-" + card.theme;
+      el.className = "card-loss-toast card-theme-" + card.theme;
+      $("cltTitle").textContent = "第一次答错，扣掉 1 张卡片";
+      $("cltSub").textContent = "失去「" + card.displayName + "」 · 当前 " + collectedCount() + " / " + TOTAL + " 张";
+      icon.textContent = "💔";
+    } else {
+      img.removeAttribute("src");
+      img.alt = "";
+      art.className = "clt-art is-empty";
+      el.className = "card-loss-toast is-empty";
+      $("cltTitle").textContent = "第一次答错啦，还没有卡片可扣";
+      $("cltSub").textContent = "继续加油，答对就能收集卡片！";
+      icon.textContent = "💪";
+    }
+    el.classList.remove("hidden", "is-in");
+    try { void el.offsetWidth; } catch (e) {}
+    el.classList.add("is-in");
+    if (window.__tvRefreshSoon) window.__tvRefreshSoon(30);
+    lossTimer = setTimeout(function () {
+      lossTimer = null;
+      if (lossToast) lossToast.classList.remove("is-in");
+      setTimeout(function () { if (lossToast && !lossToast.classList.contains("is-in")) lossToast.classList.add("hidden"); }, 260);
+    }, 3600);
+  }
+  // 每道题第一次答错时调用一次：扣掉最近收集的 1 张卡；没有卡则返回 deducted:null
+  function onWrongQuestion() {
+    if (!store) return { first: true, deducted: null, count: 0 };
+    var lost = latestCollectedCard();
+    if (lost) {
+      delete store.collected[lost.id];
+      delete store.seen[lost.id];
+      store.sinceRight = 0;
+      store.sinceStudySec = 0;
+      store.lostTotal = (store.lostTotal || 0) + 1;
+      store.lastLost = lost.id;
+      lastLostId = lost.id;
+      save();
+      updateEntry();
+      showLossToast(lost);
+      return { first: true, deducted: lost, count: collectedCount() };
+    }
+    showLossToast(null);
+    return { first: true, deducted: null, count: collectedCount() };
   }
 
   // ---------- 合成音效（卡背蓄力 / 翻牌揭晓 / 收卡 / 图鉴 / 系列集齐） ----------
@@ -848,6 +941,8 @@
   }
   function reset() {
     try { localStorage.removeItem(KEY); } catch (e) {}
+    lastLostId = "";
+    hideLossToast();
     store = defaultStore();
     save();
     updateEntry();
@@ -863,6 +958,7 @@
     init: init,
     onRight: onRight,
     onStudySec: onStudySec,
+    onWrongQuestion: onWrongQuestion,
     maybeShow: maybeShow,
     onScreenChange: onScreenChange,
     dismissForReward: dismissForReward,
@@ -881,7 +977,8 @@
         albumOpen: albumOpen, sinceRight: store ? store.sinceRight : 0,
         sinceStudySec: store ? store.sinceStudySec : 0, totalRight: store ? store.totalRight : 0,
         totalStudySec: store ? store.totalStudySec : 0, pending: pendingCard() ? pendingCard().id : null,
-        revealing: revealPending
+        revealing: revealPending,
+        lostTotal: store ? store.lostTotal : 0, lastLost: lastLostId || (store ? store.lastLost : "")
       };
     }
   };

@@ -284,6 +284,7 @@
     if (!qs || !qs.length) return;
     if (returnTo !== "round") roundInfo = null;
     playlist = qs.slice();
+    for (var qi = 0; qi < playlist.length; qi++) { playlist[qi]._hadWrong = false; playlist[qi]._cardLost = false; }
     playlistIndex = Math.max(0, Math.min(startIdx || 0, playlist.length - 1));
     playlistReturn = returnTo;
     combo = 0;
@@ -414,20 +415,28 @@
     if (correct) {
       combo++;
       sessionCorrect++;
-      fb.textContent = "✅ 答对啦！" + (combo >= 2 ? " 连对 " + combo + " 题！" : "");
+      var afterWrong = !!currentQ._hadWrong;
+      fb.textContent = (afterWrong ? "✅ 这次答对啦，继续加油！" : "✅ 答对啦！" + (combo >= 2 ? " 连对 " + combo + " 题！" : ""));
       fb.className = "math-feedback good";
-      if (window.playAnswerSound) window.playAnswerSound(true, combo, { voice: false, firstInSession: sessionCorrect === 1 });
+      if (window.playAnswerSound) window.playAnswerSound(true, combo, { voice: false, firstInSession: sessionCorrect === 1, afterWrong: afterWrong });
       if (window.ParentGate && window.ParentGate.onRight) window.ParentGate.onRight();
       var kidRewardShown = false;
-      if (window.maybeKidReward) {
+      if (!afterWrong && window.maybeKidReward) {
         try { kidRewardShown = window.maybeKidReward(combo, { firstInSession: sessionCorrect === 1 }); } catch (e) {}
       }
-      if (!kidRewardShown && window.playCorrectVoice) window.playCorrectVoice(combo, sessionCorrect === 1);
+      if (!kidRewardShown && window.playCorrectVoice) window.playCorrectVoice(combo, sessionCorrect === 1, null, { afterWrong: afterWrong });
     } else {
       combo = 0;
+      var firstWrong = !currentQ._hadWrong;
+      if (firstWrong) {
+        currentQ._hadWrong = true;
+        var lossRes = null;
+        try { lossRes = window.notifyFirstWrong ? window.notifyFirstWrong() : null; } catch (eLoss) { lossRes = null; }
+        currentQ._cardLost = !!(lossRes && lossRes.deducted);
+      }
       fb.textContent = "再想想哦～";
       fb.className = "math-feedback bad";
-      if (window.playAnswerSound) window.playAnswerSound(false);
+      if (window.playAnswerSound) window.playAnswerSound(false, 0, firstWrong ? { firstWrong: true, cardLost: !!currentQ._cardLost } : undefined);
       settled = false; // 允许重选
       if (window.Progress && window.Progress.recordWrongQuestion) {
         window.Progress.recordWrongQuestion("general:" + currentQ.id, "常识", problemStemText(currentQ));

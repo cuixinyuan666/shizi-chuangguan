@@ -1,9 +1,9 @@
 {
-  "version": "2.49.0",
-  "tag": "v2.49.0",
-  "name": "恩维安安快乐学习 v2.49.0",
-  "notes": "萌可卡片系列上线，4 大系列 × 4 张共 16 张卡牌图鉴\n卡背蓄力 → 3D 翻牌揭晓 → 星爆彩纸出场动画，升级合成音效与分阶段语音\n系列徽章 + 下一张进度提示，收藏奖励机制全面升级\n应用内更新支持大陆免 VPN 多线路下载，自动重试并校验安装包",
-  "htmlUrl": "https://github.com/cuixinyuan666/shizi-chuangguan/releases/tag/v2.49.0",
+  "version": "2.50.0",
+  "tag": "v2.50.0",
+  "name": "恩维安安快乐学习 v2.50.0",
+  "notes": "4 大卡片系列 16 个名字各自对应独立卡面，每张卡片都是专属插画\n新增扣卡机制：每道题第一次答错扣掉最近收集的 1 张卡片，并重新累计下一张进度\n答题音效分级：第一次答错后第二次答对只播轻柔鼓励音和「继续加油」语音，不再大奖式夸奖\n数学森林、数学专项、语文测试、英语测试、综合测验同步接入扣卡与温和鼓励逻辑",
+  "htmlUrl": "https://github.com/cuixinyuan666/shizi-chuangguan/releases/tag/v2.50.0",
   "mirrors": [
     "https://ghproxy.net/",
     "https://gh-proxy.com/",
@@ -12,14 +12,14 @@
   ],
   "assets": {
     "phone": {
-      "name": "shizi-chuangguan-v2.49.0-phone.apk",
-      "size": 53648137,
-      "sha256": "d50500921d9bc009a616483bdae81b005ee1ca598d2aae7c3afb3a16007161af"
+      "name": "shizi-chuangguan-v2.50.0-phone.apk",
+      "size": 56435229,
+      "sha256": "587c6192750af597f722ee1461ad40962e22f3a5818d58996f259d11ac1b74a9"
     },
     "tv": {
-      "name": "shizi-chuangguan-v2.49.0-tv.apk",
-      "size": 53817426,
-      "sha256": "1f661f0335634a027b2304741a28fd83f76c74f02150e604806c88eded7213f3"
+      "name": "shizi-chuangguan-v2.50.0-tv.apk",
+      "size": 56604519,
+      "sha256": "d8b9791b823a4de265ba7958150a32433844508ec9627fde2a37b9a81d9f687d"
     }
   }
 }

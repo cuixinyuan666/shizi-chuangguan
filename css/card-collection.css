@@ -732,7 +732,55 @@ body.tv-mode .card-reward-modal.crc-revealing .crc-primary:focus { box-shadow: n
   to { transform: translateY(-4px); }
 }
 
+/* ---------- 第一次答错扣卡提示（非阻断浮层，手机 / 电视共用） ---------- */
+.card-loss-toast {
+  position: fixed; top: 10px; left: 50%; z-index: 190;
+  display: -webkit-box; display: -webkit-flex; display: flex;
+  -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+  max-width: 92vw; width: 420px; padding: 9px 12px 9px 9px; box-sizing: border-box;
+  border-radius: 18px; pointer-events: none;
+  background: linear-gradient(160deg, #2b2358 0%, #3a1d4e 100%);
+  border: 2px solid rgba(255, 170, 190, .68);
+  box-shadow: 0 12px 30px rgba(10, 6, 30, .45);
+  color: #fff; text-align: left;
+  opacity: 0; -webkit-transform: translate(-50%, -20px) scale(.96); transform: translate(-50%, -20px) scale(.96);
+  -webkit-transition: opacity .24s ease, -webkit-transform .28s cubic-bezier(.2, 1.3, .4, 1);
+  transition: opacity .24s ease, transform .28s cubic-bezier(.2, 1.3, .4, 1);
+}
+.card-loss-toast.hidden { display: none; }
+.card-loss-toast.is-in { opacity: 1; -webkit-transform: translate(-50%, 0) scale(1); transform: translate(-50%, 0) scale(1); }
+.card-loss-toast.card-theme-storm { border-color: rgba(120, 220, 255, .72); background: linear-gradient(160deg, #1a2b58 0%, #26184c 100%); }
+.card-loss-toast.card-theme-kabao { border-color: rgba(255, 180, 100, .75); background: linear-gradient(160deg, #3a2340 0%, #2d1b48 100%); }
+.card-loss-toast.card-theme-light { border-color: rgba(255, 224, 140, .75); background: linear-gradient(160deg, #2b2256 0%, #351b4e 100%); }
+.card-loss-toast.is-empty { border-color: rgba(160, 210, 255, .62); background: linear-gradient(160deg, #22305c 0%, #2b2358 100%); }
+.clt-art {
+  -webkit-box-flex: 0; -webkit-flex: 0 0 auto; flex: 0 0 auto;
+  width: 42px; height: 56px; padding: 2px; box-sizing: border-box; border-radius: 10px;
+  background: linear-gradient(135deg, #fff6bd, #ffc23d 34%, #ff6b6b 66%, #7bdcff);
+  box-shadow: 0 5px 12px rgba(0, 0, 0, .36);
+  -webkit-filter: grayscale(.25); filter: grayscale(.25);
+  -webkit-transform: rotate(-5deg); transform: rotate(-5deg);
+}
+.clt-art.card-theme-storm { background: linear-gradient(135deg, #d9f7ff, #38bdf8 34%, #2457e6 66%, #fef08a); }
+.clt-art.card-theme-kabao { background: linear-gradient(135deg, #fff0c2, #ff9a3d 34%, #ff5e3a 66%, #2ec4b6); }
+.clt-art img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 8px; background: #14143c; }
+.clt-art.is-empty { background: linear-gradient(135deg, #e0f2fe, #93c5fd); -webkit-filter: none; filter: none; text-align: center; }
+.clt-art.is-empty img { display: none; }
+.clt-art.is-empty::after { content: "空"; display: block; font-size: 13px; line-height: 52px; font-weight: 900; color: #1e3a8a; }
+.clt-text { -webkit-box-flex: 1; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; margin-left: 10px; }
+.clt-text b { display: block; font-size: 14px; line-height: 1.3; font-weight: 900; color: #fff; }
+.clt-text small { display: block; margin-top: 3px; font-size: 11px; line-height: 1.35; font-weight: 700; color: #ffd9e4; }
+.card-loss-toast.is-empty .clt-text small { color: #d5e6ff; }
+.clt-icon { -webkit-box-flex: 0; -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-left: 8px; font-size: 24px; line-height: 1; }
+body.tv-mode .card-loss-toast { top: 20px; width: auto; max-width: 72vw; padding: 12px 22px 12px 14px; border-radius: 22px; border-width: 3px; }
+body.tv-mode .clt-art { width: 58px; height: 76px; border-radius: 13px; }
+body.tv-mode .clt-art.is-empty::after { font-size: 18px; line-height: 72px; }
+body.tv-mode .clt-text b { font-size: 23px; }
+body.tv-mode .clt-text small { font-size: 17px; margin-top: 4px; }
+body.tv-mode .clt-icon { font-size: 34px; margin-left: 14px; }
+
 @media (prefers-reduced-motion: reduce) {
   .crc-rays, .crc-ring, .crc-flash, .crc-burst-spark, .crc-card-flip, .crc-card-frame, .crc-back-star { -webkit-animation: none !important; animation: none !important; }
   .crc-revealing .crc-card-flip { -webkit-animation: none !important; animation: none !important; }
+  .card-loss-toast { -webkit-transition: none !important; transition: none !important; }
 }

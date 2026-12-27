@@ -103,23 +103,31 @@
     var correct = (val === q.answer);
     if (correct) {
       btn.classList.add("correct");
-      $("enQuizFeedback").textContent = "✅ 答对啦！" + q.explain;
+      var afterWrong = !!q._hadWrong;
+      $("enQuizFeedback").textContent = afterWrong ? ("✅ 这次答对啦，继续加油！" + q.explain) : ("✅ 答对啦！" + q.explain);
       $("enQuizFeedback").className = "math-feedback good";
       if (window.Progress && window.Progress.recordRightQuestion) window.Progress.recordRightQuestion("english:" + q.answer, "英语");
       $("enQuizNextBtn").classList.remove("hidden");
-      if (window.playAnswerSound) window.playAnswerSound(true, 1, { voice: false });
+      if (window.playAnswerSound) window.playAnswerSound(true, 1, { voice: false, afterWrong: afterWrong });
       if (window.ParentGate && window.ParentGate.onRight) window.ParentGate.onRight();
       var kidRewardShown = false;
-      if (window.maybeKidReward) {
-        try { kidRewardShown = window.maybeKidReward(1, {}); } catch (e) {}
+      if (!afterWrong && window.maybeKidReward) {
+        try { kidRewardShown = window.maybeKidReward(1, { afterWrong: afterWrong }); } catch (e) {}
       }
-      if (!kidRewardShown && window.playCorrectVoice) window.playCorrectVoice(1, false);
+      if (!kidRewardShown && window.playCorrectVoice) window.playCorrectVoice(1, false, null, { afterWrong: afterWrong });
     } else {
       settled = false;
+      var firstWrong = !q._hadWrong;
+      if (firstWrong) {
+        q._hadWrong = true;
+        var lossRes = null;
+        try { lossRes = window.notifyFirstWrong ? window.notifyFirstWrong() : null; } catch (eLoss) { lossRes = null; }
+        q._cardLost = !!(lossRes && lossRes.deducted);
+      }
       $("enQuizFeedback").textContent = "再想想哦～";
       $("enQuizFeedback").className = "math-feedback bad";
       if (window.Progress && window.Progress.recordWrongQuestion) window.Progress.recordWrongQuestion("english:" + q.answer, "英语", q.q);
-      if (window.playAnswerSound) window.playAnswerSound(false);
+      if (window.playAnswerSound) window.playAnswerSound(false, 0, firstWrong ? { firstWrong: true, cardLost: !!q._cardLost } : undefined);
       // 换掉全部错误选项并重新乱序重选
       renderEnglishOptions(q, true);
     }

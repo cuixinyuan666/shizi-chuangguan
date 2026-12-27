@@ -764,7 +764,13 @@
     zh_bu_yao_hui_xin: "不要灰心，再来一次吧。",
     zh_zi_xi_kan_kan: "仔细看看题目，再想一想。",
     zh_cuo_wu_ye_shi_xue_xi: "没关系，错误也是学习哦。",
-    zh_man_man_xiang: "慢慢想，你一定可以的。"
+    zh_man_man_xiang: "慢慢想，你一定可以的。",
+    zh_da_cuo_kou_ka: "第一次答错，扣掉一张卡片，继续加油哦！",
+    zh_da_cuo_wu_ka: "第一次答错啦，还没有卡片可以扣，继续加油哦！",
+    zh_jiayou_correct_1: "答对啦，继续加油！",
+    zh_jiayou_correct_2: "不错哦，再努力一下！",
+    zh_jiayou_correct_3: "这次答对啦，继续加油！",
+    zh_jiayou_correct_4: "有进步，继续加油哦！"
   };
   (function () {
     var z = AS_DATA.zhTexts || {};
@@ -792,14 +798,19 @@
   var COMBO_ALT_KEYS = ["great_answer", "well_played", "top_marks", "brilliant", "impressive", "proud_of_you", "you_nailed_it", "spot_on", "yes_you_did_it", "zh_piao_liang", "zh_you_da_dui", "zh_wei_ni_dian_zan"];
   var EN_WRONG_NEW_KEYS = AS_DATA.enWrongNew || ["not_quite", "almost_there", "so_close", "give_it_another_try", "dont_give_up", "think_again", "no_worries", "you_can_do_it", "nice_try", "good_effort"];
   var WRONG_KEYS = unionKeys(["oops", "try_again", "keep_going"], EN_WRONG_NEW_KEYS, ZH_WRONG_KEYS);
+  // v2.50：第一次答错后第二次答对，只给温和鼓励，不再使用「太棒了 / 真聪明 / 奖励小红花」等大奖式夸奖
+  var ENCOURAGE_CORRECT_KEYS = AS_DATA.zhEncourageCorrect || ["zh_jiayou_correct_1", "zh_jiayou_correct_2", "zh_jiayou_correct_3", "zh_jiayou_correct_4"];
+  var CARD_LOST_KEY = AS_DATA.zhCardLost || "zh_da_cuo_kou_ka";
+  var NO_CARD_LOST_KEY = AS_DATA.zhNoCardLost || "zh_da_cuo_wu_ka";
 
   // 仅预加载核心播报，其余按需加载，避免旧电视启动时创建过多音频对象
-  var PRELOAD_KEYS = ["unbelievable", "first_blood", "unstoppable", "legendary", "excellent", "amazing", "awesome", "well_done", "good_job", "nice", "perfect", "oops", "try_again", "keep_going", "victory", "bravo", "fantastic", "zh_tai_bang", "zh_da_dui", "zh_mei_guan_xi"];
+  var PRELOAD_KEYS = ["unbelievable", "first_blood", "unstoppable", "legendary", "excellent", "amazing", "awesome", "well_done", "good_job", "nice", "perfect", "oops", "try_again", "keep_going", "victory", "bravo", "fantastic", "zh_tai_bang", "zh_da_dui", "zh_mei_guan_xi", "zh_jiayou_correct_1", "zh_da_cuo_kou_ka", "zh_da_cuo_wu_ka"];
   var announcerPool = {};
   var currentAnnouncer = null;
   var wrongVoiceTimer = null;
   var lastCorrectVoiceKey = "";
   var lastWrongVoiceKey = "";
+  var lastEncourageVoiceKey = "";
   // 播报音频时长（毫秒，实测值），用于语文测试答对后等播报念完再自动跳下一题
   var ANNOUNCER_MS = {
     unbelievable: 1700, first_blood: 1000, unstoppable: 1100, legendary: 1750,
@@ -830,6 +841,25 @@
     if (key) lastWrongVoiceKey = key;
     return key;
   }
+  function pickEncourageCorrectKey() {
+    var key = pickAvoid(ENCOURAGE_CORRECT_KEYS, lastEncourageVoiceKey);
+    if (key) lastEncourageVoiceKey = key;
+    return key;
+  }
+  function notifyFirstWrong() {
+    var res = { first: true, deducted: null, count: 0 };
+    try {
+      if (window.CardCollection && window.CardCollection.onWrongQuestion) {
+        res = window.CardCollection.onWrongQuestion() || res;
+      }
+    } catch (e) {}
+    return res;
+  }
+  window.notifyFirstWrong = notifyFirstWrong;
+  function firstWrongSoundOpts(res) {
+    return { firstWrong: true, cardLost: !!(res && res.deducted) };
+  }
+  window.firstWrongSoundOpts = firstWrongSoundOpts;
 
   function preloadAnnouncers() {
     if (!window.Audio) return;
@@ -915,6 +945,25 @@
     if (correctSfxStyleIdx % 2 === 1) sfxTone(base * 3, tailAt + 0.09, 0.18, "sine", 0.045);
   }
 
+  // 二答答对（先答错过一次）：3 套轻柔鼓励音，短促温和，不和第一次答对的大奖励音混淆
+  var ENCOURAGE_SFX_STYLES = [
+    { notes: [523.25, 659.25], step: 0.11, dur: 0.2, wave: "sine", peak: 0.09, tail: 0.22 },
+    { notes: [587.33, 783.99], step: 0.1, dur: 0.2, wave: "sine", peak: 0.085, tail: 0.2 },
+    { notes: [493.88, 659.25], step: 0.11, dur: 0.22, wave: "triangle", peak: 0.075, tail: 0.22 }
+  ];
+  var encourageSfxStyleIdx = -1;
+  function playEncourageSfx() {
+    if (!state.soundOn) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    encourageSfxStyleIdx = (encourageSfxStyleIdx + 1) % ENCOURAGE_SFX_STYLES.length;
+    var style = ENCOURAGE_SFX_STYLES[encourageSfxStyleIdx];
+    style.notes.forEach(function (f, i) {
+      sfxTone(f, i * style.step, style.dur, style.wave, style.peak);
+    });
+    sfxTone(style.notes[style.notes.length - 1] * 2, 0.1 + style.step, style.tail, "sine", 0.028);
+  }
+
   // 答错音：6 套柔和音型轮换（下滑两声 / 轻 boop / 双木鱼 / 软软叹气 / 轻木琴 / 下行铃音），不刺耳
   var WRONG_SFX_STYLES = [
     [{ f: 330, to: 237.6, off: 0, dur: 0.28, wave: "triangle", peak: 0.16 }, { f: 262, to: 188.6, off: 0.16, dur: 0.28, wave: "triangle", peak: 0.16 }],
@@ -998,8 +1047,14 @@
     playAnnouncer(forcedKey || correctAnnouncerFor(combo, firstInSession));
   }
   // 供各科在「未触发小朋友表扬」时播放普通答对播报，避免先播普通播报又被表扬语音打断
-  function playCorrectVoice(combo, firstInSession, forcedKey) {
+  // opts.afterWrong=true：先前答错过一次，本次只播温和鼓励语音，不触发小朋友大奖表扬
+  function playCorrectVoice(combo, firstInSession, forcedKey, opts) {
     if (!state.soundOn) return;
+    opts = opts || {};
+    if (opts.afterWrong) {
+      playAnnouncer(forcedKey || pickEncourageCorrectKey());
+      return;
+    }
     if (window.KidReward && window.KidReward.isBusy && window.KidReward.isBusy()) return;
     if (window.ParentGate && window.ParentGate.isOpen && window.ParentGate.isOpen()) return;
     playCorrectAnnouncer(combo, firstInSession, forcedKey);
@@ -1026,13 +1081,19 @@
   window.isAnswerVoiceBusy = isAnswerVoiceBusy;
 
   // 统一答题音效入口：
-  // correct=true 先播成功连击音，普通播报可由各科在确认未触发小朋友奖励后用 playCorrectVoice 播放；
-  // false 先播柔和失败音，等失败音收尾后再播 31 条中英文鼓励/提示，避免两条语音叠在一起
+  // correct=true 且 afterWrong 未设置：先播成功连击音，普通播报可由各科在确认未触发小朋友奖励后用 playCorrectVoice 播放；
+  // correct=true 且 afterWrong=true：只播轻柔鼓励音和「继续加油」类鼓励语音，不播大奖播报；
+  // false：先播柔和失败音，等失败音收尾后再播中英文鼓励/提示；若 firstWrong=true 则播报第一次答错扣卡提示
   function playAnswerSound(correct, combo, opts) {
     opts = opts || {};
     if (!state.soundOn) return;
     stopSpeaking();
     if (correct) {
+      if (opts.afterWrong) {
+        playEncourageSfx();
+        if (opts.voice !== false) playAnnouncer(opts.correctKey || pickEncourageCorrectKey());
+        return;
+      }
       playCorrectSfx(combo);
       if (opts.voice !== false) playCorrectAnnouncer(combo, opts.firstInSession, opts.correctKey);
       // v2.28：奖励音效里穿插俏皮的「还差几题就能玩」话术（多话术轮换，忙时自动让路）
@@ -1042,7 +1103,9 @@
     } else {
       var sfxMs = playWrongSfx() || 520;
       if (opts.voice !== false) {
-        var key = opts.wrongKey || pickWrongVoiceKey();
+        var key = opts.firstWrong
+          ? (opts.cardLost ? CARD_LOST_KEY : NO_CARD_LOST_KEY)
+          : (opts.wrongKey || pickWrongVoiceKey());
         var delay = typeof opts.voiceDelay === "number" ? opts.voiceDelay : Math.max(320, sfxMs - 40);
         wrongVoiceTimer = setTimeout(function () {
           wrongVoiceTimer = null;
@@ -1069,15 +1132,20 @@
     starterPool: CORRECT_STARTER_KEYS.slice(),
     comboAltPool: COMBO_ALT_KEYS.slice(),
     wrongPool: WRONG_KEYS.slice(),
+    encouragePool: ENCOURAGE_CORRECT_KEYS.slice(),
+    cardLostKey: CARD_LOST_KEY,
+    noCardLostKey: NO_CARD_LOST_KEY,
     victoryPerfectPool: VICTORY_PERFECT_KEYS.slice(),
     victoryClearPool: VICTORY_CLEAR_KEYS.slice(),
     durationsMs: ANNOUNCER_MS,
     texts: ANNOUNCER_TEXT,
     correctSfxStyles: CORRECT_SFX_STYLES.length,
+    encourageSfxStyles: ENCOURAGE_SFX_STYLES.length,
     wrongSfxStyles: WRONG_SFX_STYLES.length,
     victorySfxStyles: VICTORY_SFX_STYLES.length,
     pickCorrect: correctAnnouncerFor,
     pickWrong: pickWrongVoiceKey,
+    pickEncourage: pickEncourageCorrectKey,
     pickVictory: pickVictoryVoice,
     playAnnouncer: playAnnouncer,
     stopAnnouncer: stopAnnouncer,
@@ -1474,6 +1542,7 @@
   }
   function maybeKidReward(combo, opts) {
     opts = opts || {};
+    if (opts.afterWrong) return false; // 先答错再答对只给温和鼓励，不触发大奖式表扬
     if (state.screen === "cet46") return false;
     if (window.ParentGate && window.ParentGate.isOpen && window.ParentGate.isOpen()) return false;
     if (!opts.force && (kidRewardOpen || kidRewardBusy)) return false;
@@ -1822,6 +1891,7 @@
     state.quizMissed = false;
     state.quizResolved = false;
     state.quizWrongCredited = false;
+    state.quizCardLost = false;
     state.quizCombo = 0;
     state.quizSessionCorrect = 0;
 
@@ -1888,6 +1958,7 @@
     state.quizResolved = false;
     state.quizMissed = false;
     state.quizWrongCredited = false;
+    state.quizCardLost = false;
     $("quizProgress").textContent = "第 " + (state.quizIdx + 1) + " / " + state.quizWords.length + " 字";
     $("quizFill").style.width = (state.quizIdx / state.quizWords.length * 100) + "%";
     $("quizChar").textContent = item.ch;
@@ -1917,18 +1988,19 @@
       state.quizSessionCorrect++;
       var firstInSession = state.quizSessionCorrect === 1;
       var comboNow = state.quizCombo;
+      var afterWrong = !!state.quizMissed;
       btn.classList.add("correct");
       // 最终答对就记一次 right（用于掌握度）；是否一次答对单独统计
       window.Progress.recordRight(item.ch);
-      if (!state.quizMissed) {
+      if (!afterWrong) {
         state.quizFirstTry++;
         $("quizStars").textContent = repeat("⭐", state.quizFirstTry);
       }
-      setFeedback(pickPraise() + (comboNow >= 2 ? " 连对" + comboNow + "题！" : ""), "good");
-      // 成功连击音（不加英文播报，避免盖住汉字读音）；汉字读音结束后再播英文播报
-      playAnswerSound(true, comboNow, { voice: false, firstInSession: firstInSession });
+      setFeedback(afterWrong ? "✅ 这次答对啦，继续加油！" : pickPraise() + (comboNow >= 2 ? " 连对" + comboNow + "题！" : ""), "good");
+      // 成功连击音（二答答对只播轻柔鼓励音，避免盖住汉字读音）；汉字读音结束后再播对应播报
+      playAnswerSound(true, comboNow, { voice: false, firstInSession: firstInSession, afterWrong: afterWrong });
       var kidRewardShown = false;
-      if (window.maybeKidReward) {
+      if (!afterWrong && window.maybeKidReward) {
         try { kidRewardShown = window.maybeKidReward(comboNow, { firstInSession: firstInSession }); } catch (e) { kidRewardShown = false; }
       }
       // 答对计数可能刚好达标：下一帧刷新家长门槛；若表扬弹窗正在显示，会自动等它结束后再弹出奖励选择页
@@ -1936,7 +2008,7 @@
         if (window.ParentGate && window.ParentGate.refresh) { try { window.ParentGate.refresh(); } catch (e) {} }
       }, 0);
       var answeredIdx = state.quizIdx;
-      var voiceKey = correctAnnouncerFor(comboNow, firstInSession);
+      var voiceKey = afterWrong ? pickEncourageCorrectKey() : correctAnnouncerFor(comboNow, firstInSession);
       var voiceStarted = false;
       function scheduleAdvance(ms) {
         if (quizAdvanceTimer) clearTimeout(quizAdvanceTimer);
@@ -1979,16 +2051,19 @@
       // 答错：只标红所点项，不揭示答案、不锁定；稍后重新洗牌从头再选
       state.quizMissed = true;
       state.quizCombo = 0;
-      if (!state.quizWrongCredited) {
+      var firstWrong = !state.quizWrongCredited;
+      if (firstWrong) {
         state.quizWrongCredited = true;
         window.Progress.recordWrong(item.ch);
         if (window.Progress.recordWrongQuestion) {
           window.Progress.recordWrongQuestion("chinese:" + item.ch, "语文", item.ch + "（" + item.py + "）");
         }
+        var lossRes = window.notifyFirstWrong ? window.notifyFirstWrong() : null;
+        state.quizCardLost = !!(lossRes && lossRes.deducted);
       }
       if (!state.quizSeenWrong) state.quizSeenWrong = {};
       (state.quizPrevOrder || []).forEach(function (p) { if (p !== item.py) state.quizSeenWrong[p] = true; });
-      playAnswerSound(false);
+      playAnswerSound(false, 0, firstWrong ? { firstWrong: true, cardLost: !!state.quizCardLost } : undefined);
       setFeedback("再想想～", "bad");
       var cur = item;
       if (quizWrongTimer) clearTimeout(quizWrongTimer);

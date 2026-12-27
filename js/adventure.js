@@ -798,10 +798,11 @@
     if (q.template === "pick") return "小提示：再读一读这个词语，想想缺的是哪个字。";
     return "小提示：再听一遍读音，注意声调和韵母。";
   }
-  function successFeedback(q) {
-    if (q.template === "word") return "✅ 答对啦！「" + q.word + "」里有「" + q.ch + "」，读 " + q.py + "。";
-    if (q.template === "pick") return "✅ 答对啦！「" + q.word + "」补完整了，" + q.ch + " 读 " + q.py + "。";
-    return "✅ 答对啦！「" + q.ch + "」读 " + q.py + "，可以组词「" + q.word + "」。";
+  function successFeedback(q, afterWrong) {
+    var lead = afterWrong ? "✅ 这次答对啦，继续加油！" : "✅ 答对啦！";
+    if (q.template === "word") return lead + "「" + q.word + "」里有「" + q.ch + "」，读 " + q.py + "。";
+    if (q.template === "pick") return lead + "「" + q.word + "」补完整了，" + q.ch + " 读 " + q.py + "。";
+    return lead + "「" + q.ch + "」读 " + q.py + "，可以组词「" + q.word + "」。";
   }
   function renderQuestion() {
     var playEl = $("advPlayView");
@@ -816,6 +817,7 @@
     q._seenWrong = {};
     view.currentAnswered = false;
     view.currentWrong = 0;
+    view.currentCardLost = false;
     var totalQ = view.questions.length;
     var pct = totalQ ? Math.round((view.qIndex / totalQ) * 100) : 0;
     var h = "";
@@ -909,18 +911,19 @@
         delete store.mistakes[q.ch];
         saveStore();
       }
-      setFeedback(successFeedback(q), "ok");
+      var afterWrong = view.currentWrong > 0;
+      setFeedback(successFeedback(q, afterWrong), "ok");
       showNextButton();
       var firstInSession = view.sessionCorrect === 1;
       if (window.playAnswerSound) {
-        try { window.playAnswerSound(true, view.combo, { voice: false, firstInSession: firstInSession }); } catch (e3) {}
+        try { window.playAnswerSound(true, view.combo, { voice: false, firstInSession: firstInSession, afterWrong: afterWrong }); } catch (e3) {}
       }
       var kidShown = false;
-      if (window.maybeKidReward) {
+      if (!afterWrong && window.maybeKidReward) {
         try { kidShown = window.maybeKidReward(view.combo, { firstInSession: firstInSession }); } catch (e4) { kidShown = false; }
       }
       if (!kidShown && window.playCorrectVoice) {
-        try { window.playCorrectVoice(view.combo, firstInSession); } catch (e5) {}
+        try { window.playCorrectVoice(view.combo, firstInSession, null, { afterWrong: afterWrong }); } catch (e5) {}
       }
       if (kidShown && window.KidReward && window.KidReward.whenDone) {
         try { window.KidReward.whenDone(function () { focusNextSoon(100); }); } catch (e6) { focusNextSoon(300); }
@@ -941,8 +944,13 @@
       recordMistake(q, view.level.num);
       queueReinforcement(q);
       setFeedback("❌ 换一组新选项，再想一想～ " + questionHint(q), "bad");
+      var firstWrong = view.currentWrong === 1;
+      if (firstWrong) {
+        var lossRes = window.notifyFirstWrong ? window.notifyFirstWrong() : null;
+        view.currentCardLost = !!(lossRes && lossRes.deducted);
+      }
       if (window.playAnswerSound) {
-        try { window.playAnswerSound(false); } catch (e8) {}
+        try { window.playAnswerSound(false, 0, firstWrong ? { firstWrong: true, cardLost: !!view.currentCardLost } : undefined); } catch (e8) {}
       }
       var advBox = $("advOptions");
       if (window.QuizOptions && advBox) window.QuizOptions.focusFirst(advBox);

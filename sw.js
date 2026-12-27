@@ -1,6 +1,6 @@
 // 小学生识字闯关 —— Service Worker（缓存应用外壳，支持离线当 App 用）
 // 发布新版本时请同步修改 CACHE 版本号，旧缓存会在 activate 时清理
-const CACHE = "shizi-v2.49.0";
+const CACHE = "shizi-v2.50.0";
 const SHELL = [
   "./",
   "./index.html",
@@ -194,12 +194,18 @@ const SHELL = [
   "./assets/announcer/zh_bu_zhao_ji.mp3",
   "./assets/announcer/zh_cha_yi_dian.mp3",
   "./assets/announcer/zh_cuo_wu_ye_shi_xue_xi.mp3",
+  "./assets/announcer/zh_da_cuo_kou_ka.mp3",
   "./assets/announcer/zh_da_cuo_mei_guan_xi.mp3",
+  "./assets/announcer/zh_da_cuo_wu_ka.mp3",
   "./assets/announcer/zh_da_de_zhen_zhun.mp3",
   "./assets/announcer/zh_da_dui.mp3",
   "./assets/announcer/zh_dong_dong_xiao_nao_dai.mp3",
   "./assets/announcer/zh_hao_cong_ming.mp3",
   "./assets/announcer/zh_hao_yang_de.mp3",
+  "./assets/announcer/zh_jiayou_correct_1.mp3",
+  "./assets/announcer/zh_jiayou_correct_2.mp3",
+  "./assets/announcer/zh_jiayou_correct_3.mp3",
+  "./assets/announcer/zh_jiayou_correct_4.mp3",
   "./assets/announcer/zh_jiu_cha_yi_dian.mp3",
   "./assets/announcer/zh_man_man_xiang.mp3",
   "./assets/announcer/zh_mei_guan_xi.mp3",
@@ -288,10 +294,22 @@ const SHELL = [
   "./assets/adventure/math-peak.jpg",
   "./css/card-collection.css",
   "./js/card-collection.js",
-  "./assets/cards/card-light.svg",
-  "./assets/cards/card-storm.jpg",
-  "./assets/cards/card-kabao.jpg",
-  "./assets/cards/card-mengke.jpg"
+  "./assets/cards/card-mengke-1.jpg",
+  "./assets/cards/card-mengke-2.jpg",
+  "./assets/cards/card-mengke-3.jpg",
+  "./assets/cards/card-mengke-4.jpg",
+  "./assets/cards/card-ultraman-1.jpg",
+  "./assets/cards/card-ultraman-2.jpg",
+  "./assets/cards/card-ultraman-3.jpg",
+  "./assets/cards/card-ultraman-4.jpg",
+  "./assets/cards/card-storm-1.jpg",
+  "./assets/cards/card-storm-2.jpg",
+  "./assets/cards/card-storm-3.jpg",
+  "./assets/cards/card-storm-4.jpg",
+  "./assets/cards/card-kabao-1.jpg",
+  "./assets/cards/card-kabao-2.jpg",
+  "./assets/cards/card-kabao-3.jpg",
+  "./assets/cards/card-kabao-4.jpg"
 ];
 
 self.addEventListener("install", function (e) {

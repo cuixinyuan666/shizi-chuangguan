@@ -543,6 +543,7 @@
     if (!isVariant) { answered[currentQ.id] = correct; saveAnswered(); }
     if (roundInfo && correct && !isVariant) roundInfo.right++;
     var wasMissed = !!missed[currentQ.id];
+    var afterWrong = wasMissed;
     var fb = $("mathFeedback");
     if (correct) {
       combo++;
@@ -563,26 +564,31 @@
           lab.textContent = lab.textContent.replace(/\d+\/\d+$/, (playlistIndex + 1) + "/" + playlist.length);
         }
       }
-      fb.textContent = "✅ 答对啦！" + (combo >= 2 ? " 连对 " + combo + " 题！" : "") + extra;
+      fb.textContent = (afterWrong ? "✅ 这次答对啦，继续加油！" : "✅ 答对啦！" + (combo >= 2 ? " 连对 " + combo + " 题！" : "")) + extra;
       fb.className = "math-feedback good";
       if (window.playAnswerSound) {
-        window.playAnswerSound(true, combo, { voice: false, firstInSession: sessionCorrect === 1 });
+        window.playAnswerSound(true, combo, { voice: false, firstInSession: sessionCorrect === 1, afterWrong: afterWrong });
       }
       if (window.ParentGate && window.ParentGate.onRight) window.ParentGate.onRight();
       var kidRewardShown = false;
-      if (window.maybeKidReward) {
+      if (!afterWrong && window.maybeKidReward) {
         try { kidRewardShown = window.maybeKidReward(combo, { firstInSession: sessionCorrect === 1 }); } catch (e) {}
       }
-      if (!kidRewardShown && window.playCorrectVoice) window.playCorrectVoice(combo, sessionCorrect === 1);
+      if (!kidRewardShown && window.playCorrectVoice) window.playCorrectVoice(combo, sessionCorrect === 1, null, { afterWrong: afterWrong });
     } else {
       combo = 0;
+      var firstWrong = !missed[currentQ.id];
       missed[currentQ.id] = true;
       awaitingCorrect = true; // 答对之前不让滑到下一类型
       // 答错：移除所有指导性提示，只中性提示换组重选，换掉全部错误选项并重新打乱
       clearReinforceTip();
       fb.textContent = "❌ 换一组新选项，再试一次～";
       fb.className = "math-feedback bad";
-      if (window.playAnswerSound) window.playAnswerSound(false);
+      var lossRes = null;
+      if (firstWrong) {
+        try { lossRes = window.notifyFirstWrong ? window.notifyFirstWrong() : null; } catch (eLoss) { lossRes = null; }
+      }
+      if (window.playAnswerSound) window.playAnswerSound(false, 0, firstWrong ? { firstWrong: true, cardLost: !!(lossRes && lossRes.deducted) } : undefined);
       settled = false; // 允许重新作答
       // 记入全局错题本（巩固题是临时题，不写无效 id）
       if (!isVariant && window.Progress && window.Progress.recordWrongQuestion) {
