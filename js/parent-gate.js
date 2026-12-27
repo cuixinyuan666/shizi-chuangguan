@@ -122,6 +122,7 @@
     if ($("gateNoticeModal") && !$("gateNoticeModal").classList.contains("hidden")) return false;
     if ($("reward-screen") && $("reward-screen").classList.contains("active")) return false;
     if ($("settingsModal") && !$("settingsModal").classList.contains("hidden")) return false;
+    if (window.CardCollection && window.CardCollection.isOpen && window.CardCollection.isOpen()) return false;
     if (window.KidReward && window.KidReward.isBusy && window.KidReward.isBusy()) return false;
     return LEARN_SCREENS.indexOf(activeScreen()) >= 0;
   }
@@ -331,25 +332,44 @@
     }
     return false;
   }
+  // 仅 PIN / 设置弹窗与四六级成人模块会暂缓奖励自动弹出；其余场景奖励选择页均为最高优先级
   function isBlockingForRewardPopup() {
     if ($("reward-screen") && $("reward-screen").classList.contains("active")) return true;
-    if (anyVisible(["pinModal", "settingsModal", "kidRewardModal", "popupCharScreen", "mathCharModal", "englishWordModal", "generalCharModal", "cetQuizModal", "cetWordModal", "cetTransModal", "gateRewardModal", "gateNoticeModal"])) return true;
-    if (window.KidReward && window.KidReward.isBusy && window.KidReward.isBusy()) return true;
+    if (anyVisible(["pinModal", "settingsModal"])) return true;
+    if (activeScreen() === "cet46") return true;
     return false;
+  }
+  // 防止残留标记导致奖励选择页永远不再弹出：标记为 true 但对应界面并不可见时自动复位
+  function syncRewardPromptFlag() {
+    if (!rewardPromptOpen) return;
+    var onReward = !!($("reward-screen") && $("reward-screen").classList.contains("active"));
+    if (!onReward && !isRewardDialogOpen()) rewardPromptOpen = false;
   }
   function hasPendingReward() {
     var st = P && P.gateStatus ? P.gateStatus() : null;
     return !!(st && st.active && (st.progressUnlocked || st.tempPass > 0));
   }
+  // 奖励选择页最高优先级：清理小朋友表扬弹窗/语音、鼓励语音、字符弹窗、提示弹窗、卡片弹窗
+  function clearCompetingForReward() {
+    try { if (window.KidReward && window.KidReward.cancel) window.KidReward.cancel(); } catch (e0) {}
+    try { cancelCheer(); } catch (e1) {}
+    try { if (window.stopSpeaking) window.stopSpeaking(); } catch (e2) {}
+    try { if (window.stopEncouragementAudio) window.stopEncouragementAudio(); } catch (e3) {}
+    try { if (window.CardCollection && window.CardCollection.dismissForReward) window.CardCollection.dismissForReward(); } catch (e4) {}
+    var ids = ["popupCharScreen", "mathCharModal", "englishWordModal", "generalCharModal"];
+    for (var i = 0; i < ids.length; i++) {
+      var el = $(ids[i]);
+      if (el && !el.classList.contains("hidden")) el.classList.add("hidden");
+    }
+    if (isNoticeOpen()) { try { closeNotice(); } catch (e5) {} }
+  }
   function maybeAutoOffer() {
+    syncRewardPromptFlag();
     if (rewardPromptOpen) return;
     if (!P || !P.gateStatus) return;
     var st = P.gateStatus();
     if (!st.active) return;
     if (!hasPendingReward()) return;
-    // 识字冒险岛关卡进行中不打断，关卡结算后再自动弹出奖励选择页
-    if (window.AdventureApp && window.AdventureApp.isPlaying && window.AdventureApp.isPlaying()) return;
-    if (window.MathAdventureApp && window.MathAdventureApp.isPlaying && window.MathAdventureApp.isPlaying()) return;
     if (isBlockingForRewardPopup()) return;
     var title, reason, canSave = !!st.progressUnlocked;
     if (st.progressUnlocked) {
@@ -362,7 +382,8 @@
       title = "家长临时放行一次";
       reason = "家长已临时放行一次，本次可以直接使用奖励～";
     }
-    // 达标后直接自动弹出「视频 / 游戏」选择页；选择页里的「自动存储额度」才触发存储
+    // 达标后立即抢占所有非必要弹窗，自动弹出「视频 / 游戏」选择页；冒险岛关卡会被暂停并在奖励结束后恢复
+    clearCompetingForReward();
     rewardPromptOpen = true;
     var opened = false;
     if (typeof window.__openGateRewardChoice === "function") {
@@ -420,7 +441,9 @@
   function isRewardDialogOpen() { var m = $("gateRewardModal"); return !!(m && !m.classList.contains("hidden")); }
   function isBusy() {
     if (rewardPromptOpen) return true;
-    return hasPendingReward();
+    if (hasPendingReward()) return true;
+    try { if (window.CardCollection && window.CardCollection.isOpen && window.CardCollection.isOpen()) return true; } catch (e) {}
+    return false;
   }
 
   // ---------- 统一语音提示弹窗（未达标、存储成功、时长用完等）----------
@@ -449,6 +472,7 @@
     if (m) m.classList.add("hidden");
     noticeOpen = false;
     if (window.__tvRefreshSoon) window.__tvRefreshSoon(30);
+    try { if (window.CardCollection && window.CardCollection.maybeShow) setTimeout(function () { window.CardCollection.maybeShow(); }, 260); } catch (e) {}
   }
   function notice(msg, opts) {
     ensureNodes();

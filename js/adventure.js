@@ -85,6 +85,7 @@
     result: null
   };
   var gateFlushTimer = null, pendingGateCorrect = 0;
+  var pausedForReward = false;
 
   function defaultStore() {
     return { levels: {}, stickers: {}, mistakes: {}, lastPlayed: 0 };
@@ -301,7 +302,7 @@
     else el.textContent = "已通关 " + Object.keys(store.levels).length + "/" + LEVELS.length + " · ⭐ " + totalStars() + "/" + (LEVELS.length * 3) + " · 贴纸 " + stickerCount() + "/12";
   }
   function syncPageMode() {
-    var playing = view.mode === "play";
+    var playing = view.mode === "play" && !pausedForReward;
     document.body.classList.toggle("adventure-playing", playing);
   }
   function clearSpeakTimer() {
@@ -696,6 +697,7 @@
   }
   function renderMap() {
     clearSpeakTimer();
+    pausedForReward = false;
     view.mode = "map";
     syncPageMode();
     var mapEl = $("advMapView"), playEl = $("advPlayView"), resEl = $("advResultView");
@@ -737,6 +739,7 @@
     if (!level || !levelUnlocked(num)) return;
     clearSpeakTimer();
     stopSpeakingSafe();
+    pausedForReward = false;
     view.mode = "play";
     syncPageMode();
     flushGateCorrect();
@@ -897,6 +900,10 @@
       view.combo++;
       view.sessionCorrect++;
       view.gateCorrect++;
+      // v2.48：每答对一题即时累计奖励进度（原为整关结算才批量累计，导致达标后不能立刻自动弹出奖励选择页/卡片）
+      if (window.Progress && window.Progress.addRewardRight) {
+        try { window.Progress.addRewardRight(1); } catch (eGate) {}
+      }
       if (q.kind === "base" && view.currentWrong === 0) view.firstTryBase++;
       if (q.kind !== "reinforce" && view.currentWrong === 0 && store.mistakes[q.ch]) {
         delete store.mistakes[q.ch];
@@ -979,7 +986,6 @@
       }
     }
     saveStore();
-    pendingGateCorrect += view.gateCorrect;
     view.result = {
       levelNum: lv.num, title: lv.title, stars: stars, bestStars: bestStars,
       firstTryBase: view.firstTryBase, baseTotal: view.baseTotal,
@@ -990,7 +996,6 @@
     syncPageMode();
     renderResult();
     if (window.playVictorySound) { try { window.playVictorySound(stars === 3); } catch (e) {} }
-    scheduleGateFlush();
     updateEntry();
   }
   function renderResult() {
@@ -1039,6 +1044,7 @@
     clearSpeakTimer();
     stopSpeakingSafe();
     flushGateCorrect();
+    pausedForReward = false;
     view.mode = "map";
     syncPageMode();
     renderMap();
@@ -1052,8 +1058,38 @@
     clearSpeakTimer();
     stopSpeakingSafe();
     flushGateCorrect();
+    pausedForReward = false;
     if (view.mode === "play") view.mode = "idle";
     syncPageMode();
+  }
+  // 奖励选择页最高优先级：关卡进行中被奖励打断时暂停（不丢题、不重置），奖励结束后原题恢复
+  function pauseForReward() {
+    if (view.mode !== "play") { pausedForReward = false; return false; }
+    if (!pausedForReward) {
+      pausedForReward = true;
+      clearSpeakTimer();
+      stopSpeakingSafe();
+      flushGateCorrect();
+      syncPageMode();
+    }
+    return true;
+  }
+  function resumeAfterReward() {
+    if (!pausedForReward) { syncPageMode(); return; }
+    pausedForReward = false;
+    syncPageMode();
+    if (view.mode === "play" && view.current && !view.currentAnswered) {
+      clearSpeakTimer();
+      if (soundOn()) {
+        var idx = view.qIndex;
+        view.speakTimer = setTimeout(function () {
+          view.speakTimer = null;
+          if (pausedForReward || view.mode !== "play" || view.qIndex !== idx || view.currentAnswered) return;
+          speakQuestion(view.current, false);
+        }, 420);
+      }
+    }
+    tvRefreshSoon(60);
   }
   function reset() {
     clearSpeakTimer();
@@ -1062,6 +1098,7 @@
     pendingGateCorrect = 0;
     store = defaultStore();
     try { localStorage.removeItem(KEY); } catch (e) {}
+    pausedForReward = false;
     view.mode = "map"; view.result = null; view.current = null;
     syncPageMode();
     if ($("adventure-screen") && $("adventure-screen").classList.contains("active")) renderMap();
@@ -1125,7 +1162,10 @@
     handleBack: handleBack,
     reset: reset,
     updateEntry: updateEntry,
-    isPlaying: function () { return view.mode === "play"; },
+    isPlaying: function () { return view.mode === "play" && !pausedForReward; },
+    pauseForReward: pauseForReward,
+    resumeAfterReward: resumeAfterReward,
+    isPausedForReward: function () { return pausedForReward; },
     getDebugState: function () {
       var q = view.current;
       return {

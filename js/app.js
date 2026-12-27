@@ -188,8 +188,21 @@
     if (name !== "english" && window.EnglishApp && window.EnglishApp.leave) window.EnglishApp.leave();
     if (name !== "general" && window.GeneralApp && window.GeneralApp.leave) window.GeneralApp.leave();
     if (name !== "cet46" && window.Cet46App && window.Cet46App.leave) window.Cet46App.leave();
-    if (name !== "adventure" && window.AdventureApp && window.AdventureApp.leave) window.AdventureApp.leave();
-    if (name !== "math-adventure" && window.MathAdventureApp && window.MathAdventureApp.leave) window.MathAdventureApp.leave();
+    if (name !== "adventure" && window.AdventureApp && window.AdventureApp.leave) {
+      // 奖励选择页优先级最高：冒险岛关卡进行中被奖励打断时暂停保留进度，奖励结束后可原题恢复
+      var pausedAdv = false;
+      if (name === "reward" && window.AdventureApp.pauseForReward) {
+        try { pausedAdv = window.AdventureApp.pauseForReward(); } catch (eP1) { pausedAdv = false; }
+      }
+      if (!pausedAdv) window.AdventureApp.leave();
+    }
+    if (name !== "math-adventure" && window.MathAdventureApp && window.MathAdventureApp.leave) {
+      var pausedMathAdv = false;
+      if (name === "reward" && window.MathAdventureApp.pauseForReward) {
+        try { pausedMathAdv = window.MathAdventureApp.pauseForReward(); } catch (eP2) { pausedMathAdv = false; }
+      }
+      if (!pausedMathAdv) window.MathAdventureApp.leave();
+    }
     document.body.classList.toggle("cet46-mode", name === "cet46");
     // v2.37：阅读 / 答题沉浸模式（隐藏底部导航，保留页面内返回/退出按钮）
     document.body.classList.toggle("immersive-mode", name === "reader" || name === "quiz");
@@ -207,6 +220,15 @@
     }
     if (window.ParentGate && window.ParentGate.onScreenChange) {
       try { window.ParentGate.onScreenChange(name); } catch (e) {}
+    }
+    if (name === "adventure" && window.AdventureApp && window.AdventureApp.resumeAfterReward) {
+      try { window.AdventureApp.resumeAfterReward(); } catch (eR1) {}
+    }
+    if (name === "math-adventure" && window.MathAdventureApp && window.MathAdventureApp.resumeAfterReward) {
+      try { window.MathAdventureApp.resumeAfterReward(); } catch (eR2) {}
+    }
+    if (window.CardCollection && window.CardCollection.onScreenChange) {
+      try { window.CardCollection.onScreenChange(name); } catch (eC) {}
     }
   }
 
@@ -2164,6 +2186,7 @@
     else if (prev === "list") { renderList(); showScreen("list"); }
     else { showScreen(prev); }
     if (window.ParentGate && window.ParentGate.refresh) { try { window.ParentGate.refresh(); } catch (e) {} }
+    if (window.CardCollection && window.CardCollection.maybeShow) { try { setTimeout(function () { window.CardCollection.maybeShow(); }, 720); } catch (e) {} }
   }
   // 奖励选择面板：达标后可直接自动进入；「自动存储额度」是唯一存储入口
   function showRewardChoice(opts) {
@@ -2742,6 +2765,8 @@
   }
   window.__appBack = function () {
     try {
+      // 卡片奖励弹窗 / 卡片图鉴优先响应返回：阶段一确认收卡，阶段二关闭，图鉴关闭
+      if (window.CardCollection && window.CardCollection.handleBack && window.CardCollection.handleBack()) return true;
       // 语音提示弹窗（未达标 / 存储成功 / 时长用完等）可先按返回关闭
       if (window.ParentGate && window.ParentGate.isNoticeOpen && window.ParentGate.isNoticeOpen()) {
         window.ParentGate.closeNotice(); return true;

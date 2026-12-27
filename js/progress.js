@@ -169,7 +169,9 @@
       localStorage.removeItem("shizi_general_answered_v1");
       localStorage.removeItem("shizi_adventure_v1");
       localStorage.removeItem("shizi_math_adventure_v1");
+      localStorage.removeItem("shizi_card_collection_v1");
     } catch (e) {}
+    try { if (window.CardCollection && window.CardCollection.reset) window.CardCollection.reset(); } catch (e) {}
   }
 
   // ---------- 家长控制：每日视频 / 游戏时长 ----------
@@ -361,14 +363,17 @@
     c.studySec += sec;
     saveParent();
     notifyGateSoon();
+    try { if (window.CardCollection && window.CardCollection.onStudySec) window.CardCollection.onStudySec(sec); } catch (e) {}
     return c.studySec;
   }
   // 累计答对题数：四科统一埋点（答错不计数，答错后重选答对也算 +1）
   function addRewardRight(n) {
     var c = freshParent();
-    c.rightCount += (Number(n) || 1);
+    var added = (Number(n) || 1);
+    c.rightCount += added;
     saveParent();
     notifyGateSoon();
+    try { if (window.CardCollection && window.CardCollection.onRight) window.CardCollection.onRight(added); } catch (e) {}
     return c.rightCount;
   }
   function gateStatus() {
@@ -448,7 +453,7 @@
     "shizi_progress_v2", "shizi_reward_v2", "shizi_math_answered_v1", "shizi_math_grade_v1",
     "shizi_english_v1", "shizi_general_answered_v1",
     "shizi_tts_pref_v1", "shizi_sound_on", "rewardVideoUrl", "shizi_parent_control_v1",
-    "shizi_adventure_v1", "shizi_math_adventure_v1"
+    "shizi_adventure_v1", "shizi_math_adventure_v1", "shizi_card_collection_v1"
   ];
   function exportBackup() {
     var out = { app: "shizi-chuangguan", version: 1, exportedAt: new Date().toISOString(), data: {} };

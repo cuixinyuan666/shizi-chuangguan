@@ -17,7 +17,7 @@
   var EXTRA_SELECTOR = ".hz, .m-hz, .mw-char, .en-word, .cet-token, .review-chip, .rr-ch, .adv-tap-char";
   var OVERLAY_IDS = [
     "kidRewardModal", "gateRewardModal", "gateNoticeModal", "pinModal", "cetQuizModal", "settingsModal", "cetWordModal", "cetTransModal",
-    "popupCharScreen", "mathCharModal", "englishWordModal", "generalCharModal"
+    "popupCharScreen", "mathCharModal", "englishWordModal", "generalCharModal", "cardRewardModal", "cardAlbumModal"
   ];
 
   // 老款 Android 6 电视系统字体缺少的新版 Emoji 兼容映射（避免显示方框）
@@ -53,7 +53,8 @@
     tvGoMixed: { up: "tvGoEnglish", right: "tvGoCet46", left: null, down: "tvGoReview" },
     tvGoCet46: { up: "tvGoGeneral", left: "tvGoMixed", right: null, down: "tvGoWrongBook" },
     tvGoReview: { right: "tvGoWrongBook", up: "tvGoMixed", left: null, down: null },
-    tvGoWrongBook: { left: "tvGoReview", up: "tvGoCet46", right: null, down: null }
+    tvGoWrongBook: { left: "tvGoReview", up: "tvGoCet46", right: "tvGoCards", down: null },
+    tvGoCards: { left: "tvGoWrongBook", up: "tvGoCet46", right: null, down: null }
   };
   var HOME_NAV = {
     startReadBtn: { down: "startQuizHomeBtn", up: "settingsBtn" },
@@ -249,6 +250,8 @@
     }
     else if (id === "gateRewardModal") el = $("gateRewardNow") || $("gateRewardSave");
     else if (id === "gateNoticeModal") el = $("gateNoticeOk");
+    else if (id === "cardRewardModal") el = firstMatching(cands, ".crc-primary");
+    else if (id === "cardAlbumModal") el = $("cardAlbumCloseBtn");
     else if (id === "pinModal") el = $("pinKey1") || overlayEl.querySelector(".pin-key");
     else if (id === "settingsModal") el = overlayEl.querySelector(".theme-btn") || overlayEl.querySelector("button, input");
     if (el && cands.indexOf(el) >= 0) return el;
@@ -886,6 +889,12 @@
       else if (active === aN && (direction === "left" || direction === "up")) kTarget = eW;
       if (kTarget && visible(kTarget) && !disabled(kTarget)) { focusEl(kTarget); return; }
       return; // 方向键不离开弹窗，必须先选一位小朋友
+    }
+    if (overlay && overlay.el.id === "cardRewardModal") {
+      return; // 卡片奖励弹窗焦点锁定在当前阶段的主按钮（阶段一收卡 / 阶段二继续加油）
+    }
+    if (overlay && overlay.el.id === "cardAlbumModal") {
+      return; // 卡片图鉴仅关闭按钮可操作，焦点不离开图鉴
     }
     if (overlay && overlay.el.id === "gateRewardModal") {
       var nowBtn = $("gateRewardNow"), saveBtn = $("gateRewardSave");
@@ -1618,6 +1627,7 @@
     if (id === "tvGoCet46") { var c = $("homeGoCet46"); if (c) c.click(); return; }
     if (id === "tvGoReview") { var r = $("homeReviewBtn"); if (r) r.click(); return; }
     if (id === "tvGoWrongBook") { var w = $("homeWrongBookBtn"); if (w) w.click(); return; }
+    if (id === "tvGoCards") { var cb = $("homeCardAlbumBtn"); if (cb) cb.click(); return; }
     // v2.29：电视首页不再提供直接进入视频/小游戏的入口；达标后由奖励确认弹窗选择
   }
   function updateTvHomeStats() {
@@ -1638,6 +1648,14 @@
       var m = /(\d+)/.exec(title);
       var label = "📌 复习闯关" + (m ? " · " + m[1] + " 字" : "");
       if (reviewBtn.textContent !== label) reviewBtn.textContent = label;
+    }
+    var cardsSub = $("tvCardsSub");
+    if (cardsSub && window.CardCollection && window.CardCollection.getState) {
+      try {
+        var cs = window.CardCollection.getState();
+        var cTxt = "已收集 " + cs.collected + " / " + cs.total;
+        if (cardsSub.textContent !== cTxt) cardsSub.textContent = cTxt;
+      } catch (eC) {}
     }
   }
   function buildTvHome() {
@@ -1663,9 +1681,10 @@
       '<div class="tv-home-util">' +
         '<button id="tvGoReview" class="tv-util-btn" type="button">📌 复习闯关</button>' +
         '<button id="tvGoWrongBook" class="tv-util-btn" type="button">📕 错题本</button>' +
+        '<button id="tvGoCards" class="tv-util-btn" type="button">🃏 卡片图鉴<small id="tvCardsSub" class="tv-util-sub">已收集 0 / 12</small></button>' +
       '</div>';
     home.insertBefore(wrap, home.firstChild);
-    var ids = ["tvGoChinese", "tvGoMath", "tvGoEnglish", "tvGoGeneral", "tvGoMixed", "tvGoCet46", "tvGoReview", "tvGoWrongBook"];
+    var ids = ["tvGoChinese", "tvGoMath", "tvGoEnglish", "tvGoGeneral", "tvGoMixed", "tvGoCet46", "tvGoReview", "tvGoWrongBook", "tvGoCards"];
     ids.forEach(function (id) {
       var b = $(id);
       if (b) b.addEventListener("click", function () { tvHomeTap(id); });

@@ -99,6 +99,7 @@
   var store = null;
   var pendingGateCorrect = 0;
   var gateFlushTimer = null;
+  var pausedForReward = false;
   var varSeq = 0;
   var repSeq = 0;
 
@@ -455,7 +456,7 @@
     if (view.speakTimer) { clearTimeout(view.speakTimer); view.speakTimer = null; }
   }
   function syncPageMode() {
-    var playing = view.mode === "play";
+    var playing = view.mode === "play" && !pausedForReward;
     document.body.classList.toggle("adventure-playing", playing);
   }
   function flushGateCorrect() {
@@ -652,6 +653,7 @@
   }
   function renderMap() {
     clearSpeakTimer();
+    pausedForReward = false;
     view.mode = "map";
     view.current = null;
     syncPageMode();
@@ -695,6 +697,7 @@
     if (!level || !levelUnlocked(num)) return;
     clearSpeakTimer();
     stopSpeakingSafe();
+    pausedForReward = false;
     view.mode = "play";
     syncPageMode();
     flushGateCorrect();
@@ -836,6 +839,10 @@
       view.combo++;
       view.sessionCorrect++;
       view.gateCorrect++;
+      // v2.48：每答对一题即时累计奖励进度（数学森林达标后立即自动弹出视频/游戏选择页，并可推进卡片收集）
+      if (window.Progress && window.Progress.addRewardRight) {
+        try { window.Progress.addRewardRight(1); } catch (eGate) {}
+      }
       if (q.kind === "base" && view.currentWrong === 0) view.firstTryBase++;
       var mid = q.originId || q.id;
       if (q.kind !== "reinforce" && view.currentWrong === 0 && store.mistakes[mid]) {
@@ -922,7 +929,6 @@
       }
     }
     saveStore();
-    pendingGateCorrect += view.gateCorrect;
     view.result = {
       levelNum: lv.num,
       title: lv.title,
@@ -938,7 +944,6 @@
     syncPageMode();
     renderResult();
     if (window.playVictorySound) { try { window.playVictorySound(stars === 3); } catch (e) {} }
-    scheduleGateFlush();
     updateEntry();
   }
 
@@ -1013,6 +1018,7 @@
     clearSpeakTimer();
     stopSpeakingSafe();
     flushGateCorrect();
+    pausedForReward = false;
     view.mode = "map";
     view.current = null;
     syncPageMode();
@@ -1044,8 +1050,26 @@
     clearSpeakTimer();
     stopSpeakingSafe();
     flushGateCorrect();
+    pausedForReward = false;
     if (view.mode === "play") view.mode = "idle";
     syncPageMode();
+  }
+  function pauseForReward() {
+    if (view.mode !== "play") { pausedForReward = false; return false; }
+    if (!pausedForReward) {
+      pausedForReward = true;
+      clearSpeakTimer();
+      stopSpeakingSafe();
+      flushGateCorrect();
+      syncPageMode();
+    }
+    return true;
+  }
+  function resumeAfterReward() {
+    if (!pausedForReward) { syncPageMode(); return; }
+    pausedForReward = false;
+    syncPageMode();
+    if (window.__tvRefreshSoon) window.__tvRefreshSoon(60);
   }
   function reset() {
     clearSpeakTimer();
@@ -1054,6 +1078,7 @@
     pendingGateCorrect = 0;
     store = defaultStore();
     try { localStorage.removeItem(KEY); } catch (e) {}
+    pausedForReward = false;
     view.mode = "map";
     view.result = null;
     view.current = null;
@@ -1123,8 +1148,11 @@
     updateEntry: updateEntry,
     isPlaying: function () {
       var scr = $("math-adventure-screen");
-      return !!(scr && scr.classList.contains("active") && view.mode === "play");
+      return !!(scr && scr.classList.contains("active") && view.mode === "play" && !pausedForReward);
     },
+    pauseForReward: pauseForReward,
+    resumeAfterReward: resumeAfterReward,
+    isPausedForReward: function () { return pausedForReward; },
     getDebugState: function () {
       var q = view.current;
       return {

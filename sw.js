@@ -1,6 +1,6 @@
 // 小学生识字闯关 —— Service Worker（缓存应用外壳，支持离线当 App 用）
 // 发布新版本时请同步修改 CACHE 版本号，旧缓存会在 activate 时清理
-const CACHE = "shizi-v2.47.1";
+const CACHE = "shizi-v2.48.0";
 const SHELL = [
   "./",
   "./index.html",
@@ -35,6 +35,7 @@ const SHELL = [
   "./js/cet46-articles.js",
   "./js/cet46-words-data.js",
   "./js/tv-mode.js",
+  "./js/parent-gate.js",
   "./manifest.webmanifest",
   "./assets/icon-192.png",
   "./assets/icon-512.png",
@@ -284,7 +285,12 @@ const SHELL = [
   "./assets/adventure/adv-island3.jpg",
   "./assets/adventure/math-sun.jpg",
   "./assets/adventure/math-stream.jpg",
-  "./assets/adventure/math-peak.jpg"
+  "./assets/adventure/math-peak.jpg",
+  "./css/card-collection.css",
+  "./js/card-collection.js",
+  "./assets/cards/card-light.svg",
+  "./assets/cards/card-storm.jpg",
+  "./assets/cards/card-kabao.jpg"
 ];
 
 self.addEventListener("install", function (e) {
